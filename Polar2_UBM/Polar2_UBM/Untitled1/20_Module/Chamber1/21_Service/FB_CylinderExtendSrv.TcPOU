@@ -154,6 +154,7 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+
 IF (Cylinder = 0) OR_ELSE NOT Cylinder.M_IsResourceOwner(OwnerId := ServiceId) THEN
 	M_StopAndRelease := E_PackMLHookResult.Done;
 	RETURN;
@@ -165,18 +166,21 @@ IF bFirstScan THEN
 END_IF
 
 _StopTimer(IN := TRUE, PT := _ActiveTimeout);
+
 // Cylinder stop is synchronous. A rejected call can be retried until timeout.
 bStopped := Cylinder.M_Stop(OwnerId := ServiceId);
+
+IF _StopTimer.Q AND NOT bStopped THEN
+	M_AddError(cStopTimeout, 0, 'Cylinder stop timed out.');
+END_IF
+
 IF NOT bStopped AND NOT _StopTimer.Q THEN
 	RETURN;
 END_IF
 
-IF NOT bStopped THEN
-	M_AddError(cStopTimeout, 0, 'Cylinder stop timed out.');
-END_IF
-
 _StopTimer(IN := FALSE);
 Cylinder.M_ReleaseResource(OwnerId := ServiceId);
+
 IF bAbortOnFailure AND NOT bStopped THEN
 	RequestSafetyAbort();
 ELSE
