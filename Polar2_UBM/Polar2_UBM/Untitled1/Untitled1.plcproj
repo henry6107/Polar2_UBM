@@ -312,6 +312,9 @@
     <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveAbsSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_CylinderExtendSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\FB_Chamber1.TcPOU">
       <SubType>Code</SubType>
     </Compile>

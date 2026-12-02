@@ -14,6 +14,24 @@
 - Starting 必須確認 Acquire 成功。取得資源後，主要命令與 Stop 每個 scan 各自依序判斷 **Error → Done → Timeout**。Error 記錄設備回傳的錯誤碼；Done 和 Timeout 在同一個 scan 成立時採 Done；其餘維持 Busy。
 - 本專案的 Service 不為命令的 Accepted、Reject、CommandAborted 設獨立分支。Acquire 確認 ownership；軸庫 1.0.0.46 仍會檢查啟用狀態、定位參考等條件。若只有拒絕或中斷、一直沒有 Error 或 Done，Service 在該階段的 Timeout 到期時才告警。
 
+### 等待與逾時的判斷寫法
+
+對需要逐 scan 重試、且成功與逾時都要執行相同收尾的命令，使用兩個同層的 `IF`。以氣缸的同步 `M_Stop` 為例，方法預設回傳 Busy。第一個 `IF` 在停止尚未成功且計時未到時直接 `RETURN`，保留資源供下一個 scan 重試。走到第二個 `IF` 時，停止仍未成功就代表已逾時，這時才告警。計時器復位與資源釋放放在兩個判斷之後。若停止成功與計時到期落在同一個 scan，按成功處理。
+
+```iecst
+bStopped := Cylinder.M_Stop(OwnerId := ServiceId);
+IF NOT bStopped AND NOT _StopTimer.Q THEN
+    RETURN;
+END_IF
+
+IF NOT bStopped THEN
+    M_AddError(cStopTimeout, 0, 'Cylinder stop timed out.');
+END_IF
+
+_StopTimer(IN := FALSE);
+Cylinder.M_ReleaseResource(OwnerId := ServiceId);
+```
+
 ### 各狀態的責任
 
 | Hook | 流程 |
