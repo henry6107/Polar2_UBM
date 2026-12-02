@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="MAIN" Id="{3c61ebc4-e70f-4041-9a34-63363f81db48}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	_Chamber1 : FB_Chamber1;
+	
+	_UtcClock : FB_UtcClock;
+	_PersistentWriteCoordinator : FB_PersistentWriteCoordinator;
+	_SystemContext : ST_SystemContext;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[_UtcClock(UtcDateTime => _SystemContext.UtcDateTime);
+
+_SystemContext.ModuleHeartbeatTimeout := Param_Config.ModuleHeartbeat_Timeout;
+
+_PersistentWriteCoordinator.M_Cyclic();
+
+// 1. 更新實體 Input
+
+// 2. 更新 Machine / Module Instance
+_Chamber1(
+	ModuleCtrl:= GVL_Module.Chamber1[1].ModuleCtrl, 
+	SystemContext:= _SystemContext, 
+	HeartbeatIndex:= GVL_Module.Chamber1[1].HeartbeatIndex, 
+	ModuleId:= E_ModuleId.Chamber1, 
+	ModuleType:= GVL_Constant.cChamber1Type, 
+	PersistentWriteCoordinator:= _PersistentWriteCoordinator, 
+	ModuleStatus=> GVL_Module.Chamber1[1].ModuleStatus, 
+	ModuleVariableList=> GVL_Module.Chamber1[1].ModuleVariableList, 
+	ModuleAlarmList=> GVL_Module.Chamber1[1].ModuleAlarmList, 
+	ModuleDataList=> GVL_Module.Chamber1[1].ModuleDataList, 
+	ModuleConfigParamList=> GVL_Module.Chamber1[1].ModuleConfigParamList, 
+	ServiceCtrl:= GVL_Module.Chamber1[1].ServiceCtrl, 
+	ServiceParam:= GVL_Module.Chamber1[1].ServiceParam, 
+	ServiceStatus=> GVL_Module.Chamber1[1].ServiceStatus);
+
+// 3. 更新實體 Output]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

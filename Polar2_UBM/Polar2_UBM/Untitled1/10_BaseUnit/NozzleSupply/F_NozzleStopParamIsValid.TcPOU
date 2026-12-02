@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_NozzleStopParamIsValid" Id="{35f04020-cb93-42dc-8681-bf0494aa8cc2}" SpecialFunc="None">
+    <Declaration><![CDATA[(*
+	Stop 參數是否在有效範圍：兩個 Gap 為 T#0MS～T#60S，回吸開度為 0～Supply 開度 %（降到的開度不能高於 Supply 開度），
+	Supply 開度本身為 0～100 %（NaN 視為無效）。
+	BaseUnit 在接受 Stop 前自己檢查，不把無效值丟給 FB_Valve_Proportional（超出範圍會鎖 Error 7301）。
+*)
+FUNCTION F_NozzleStopParamIsValid : BOOL
+VAR_INPUT
+	Param : ST_NozzleSuckbackStopParam;
+	SupplyPercent : LREAL; // Supply 時回吸閥開度 (%), 0～100；Stop 降到的開度不得高於它。
+END_VAR
+VAR CONSTANT
+	cMaxGapTime : TIME := T#60S;
+	cMinPercent : LREAL := 0.0;
+	cMaxPercent : LREAL := 100.0;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_NozzleStopParamIsValid := (Param.CutDownToSuckbackGap <= cMaxGapTime)
+	AND (Param.SuckbackToPipeheadGap <= cMaxGapTime)
+	AND (Param.SuckbackTargetPercent >= cMinPercent)
+	AND (Param.SuckbackTargetPercent <= SupplyPercent)
+	AND (SupplyPercent <= cMaxPercent);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

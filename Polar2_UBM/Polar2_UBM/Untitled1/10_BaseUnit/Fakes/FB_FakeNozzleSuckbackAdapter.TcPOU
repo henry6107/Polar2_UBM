@@ -1,0 +1,113 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_FakeNozzleSuckbackAdapter" Id="{2da86130-b6c5-4a40-b0bd-abecff9937b0}" SpecialFunc="None">
+    <Declaration><![CDATA[(*
+	測 FB_NozzleSupplySuckbackBase_Temp 用的 adapter：記錄每次送出的輸出，輸出改變後經過 ReachDelayScans 個 scan 才回報到位，
+	可注入設備錯誤。不碰任何實體閥。每 scan 呼叫一次 body（SUPER^()）。
+*)
+FUNCTION_BLOCK FB_FakeNozzleSuckbackAdapter EXTENDS FB_NozzleSupplySuckbackBase_Temp
+VAR_INPUT
+	HasPipeheadConfig : BOOL := TRUE;
+	ReachDelayScans : UDINT; // 輸出改變後再等幾個 scan 才回報到位；0 = 下一個 scan；很大的值 = 一直不到位。
+	FaultInjected : BOOL;
+	FaultSourceId : UDINT;
+END_VAR
+VAR_OUTPUT
+	AppliedCutDownOpen : BOOL;
+	AppliedSuckbackPercent : LREAL;
+	AppliedPipeheadOpen : BOOL;
+	ApplyCount : UDINT; // H_ApplyOutputs 被呼叫次數。
+	SafeOutputCount : UDINT; // H_SetSafeOutputs 被呼叫次數。
+END_VAR
+VAR
+	_ScansSinceChange : UDINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[SUPER^();
+
+IF _ScansSinceChange < 16#FFFF_FFF0 THEN
+	_ScansSinceChange := _ScansSinceChange + 1;
+END_IF
+]]></ST>
+    </Implementation>
+    <Method Name="H_ApplyOutputs" Id="{41c92eea-dc19-427c-b765-7d6e216a908f}">
+      <Declaration><![CDATA[METHOD PROTECTED H_ApplyOutputs
+VAR_INPUT
+	CutDownOpen : BOOL;
+	SuckbackPercent : LREAL;
+	PipeheadOpen : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[ApplyCount := ApplyCount + 1;
+M_Record(
+	CutDownOpen := CutDownOpen,
+	SuckbackPercent := SuckbackPercent,
+	PipeheadOpen := PipeheadOpen);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_GetDeviceFault" Id="{5f4089ec-2e2d-4331-9c56-52587e58b09a}">
+      <Declaration><![CDATA[METHOD PROTECTED H_GetDeviceFault : BOOL
+VAR_OUTPUT
+	ErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_GetDeviceFault := FaultInjected;
+ErrorId := FaultSourceId;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_HasPipehead" Id="{4861b8a6-c34b-47fb-abe4-1a93d6ddb868}">
+      <Declaration><![CDATA[METHOD PROTECTED H_HasPipehead : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_HasPipehead := HasPipeheadConfig;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OutputsReached" Id="{d5311e6d-604c-4b8d-a891-0f23841dda42}">
+      <Declaration><![CDATA[METHOD PROTECTED H_OutputsReached : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OutputsReached := _ScansSinceChange > ReachDelayScans;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_SetSafeOutputs" Id="{52df8633-f4ef-4944-95ba-5dfd87f5dd19}">
+      <Declaration><![CDATA[METHOD PROTECTED H_SetSafeOutputs
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SafeOutputCount := SafeOutputCount + 1;
+M_Record(
+	CutDownOpen := FALSE,
+	SuckbackPercent := 0.0,
+	PipeheadOpen := FALSE);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Record" Id="{a4cf98bd-d857-441c-b922-9f0da1f195f2}">
+      <Declaration><![CDATA[(* 記錄送出的輸出；輸出改變時重新計算到位延遲。 *)
+METHOD PRIVATE M_Record
+VAR_INPUT
+	CutDownOpen : BOOL;
+	SuckbackPercent : LREAL;
+	PipeheadOpen : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF (CutDownOpen <> AppliedCutDownOpen)
+	OR (PipeheadOpen <> AppliedPipeheadOpen)
+	OR (ABS(SuckbackPercent - AppliedSuckbackPercent) > 0.001) THEN
+	_ScansSinceChange := 0;
+END_IF
+AppliedCutDownOpen := CutDownOpen;
+AppliedSuckbackPercent := SuckbackPercent;
+AppliedPipeheadOpen := PipeheadOpen;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

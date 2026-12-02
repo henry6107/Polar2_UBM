@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_ValveY_2OnOff_Temp" Id="{ed7c6bea-0ca8-46c8-8d97-9b192cc19fdc}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ValveY_2OnOff_Temp EXTENDS FB_BaseUnit_PackML IMPLEMENTS I_Valve_Y_Temp
+VAR CONSTANT
+	cNotImplementedErrorId : UDINT := 16#8000_0001;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateBaseUnitPackML();
+]]></ST>
+    </Implementation>
+    <Property Name="CurSelectChl" Id="{5d3a03e2-ba2a-4276-afe1-07aca669b136}">
+      <Declaration><![CDATA[PROPERTY CurSelectChl : E_ValveY_Chl
+]]></Declaration>
+      <Get Name="Get" Id="{7f413c18-4978-4614-9693-10ff770b7bb9}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[CurSelectChl := E_ValveY_Chl.None;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_ClearError" Id="{3e583e88-538c-4e82-96ed-a69bfa4e0505}">
+      <Declaration><![CDATA[METHOD PROTECTED M_ClearError : BOOL
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Temporary adapter 沒有 device fault latch；只允許 framework 清除自己的錯誤紀錄。
+M_ClearError := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SelectChl" Id="{29700ac6-2e5c-4924-b28d-87fb2e3af626}">
+      <Declaration><![CDATA[METHOD M_SelectChl : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+	SelectChl : E_ValveY_Chl;
+END_VAR
+VAR_OUTPUT
+	Busy : BOOL;
+	Done : BOOL;
+	Error : BOOL;
+	ErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_SelectChl := FALSE;
+Busy := FALSE;
+Done := FALSE;
+Error := TRUE;
+ErrorId := cNotImplementedErrorId;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

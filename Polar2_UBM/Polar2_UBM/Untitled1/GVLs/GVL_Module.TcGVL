@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <GVL Name="GVL_Module" Id="{22ac6c4d-2410-4618-b4cd-eb8e2d8ea1a3}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	Chamber1 : ARRAY[1..1] OF ST_Chamber1_CtrlStatus;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <Itf Name="I_VariableFlowDevice_Temp" Id="{49736681-4803-4bc3-a34c-292a2d2d1de6}">
+    <Declaration><![CDATA[INTERFACE I_VariableFlowDevice_Temp EXTENDS I_VariableSpeedDevice_Temp]]></Declaration>
+    <Property Name="ActualFlow" Id="{c0d92b21-242d-487a-80f3-ff121adea5e7}">
+      <Declaration><![CDATA[PROPERTY ActualFlow : LREAL]]></Declaration>
+      <Get Name="Get" Id="{589a67dc-39bc-4573-a455-380d3f3e4fd2}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="FlowSetpoint" Id="{11174ab5-3a59-4e2a-86c8-4bc2e97380d6}">
+      <Declaration><![CDATA[PROPERTY FlowSetpoint : LREAL]]></Declaration>
+      <Get Name="Get" Id="{d0dd7cf4-e00a-4dde-84dd-14ab63392e49}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_SetFlow" Id="{245c4996-1adc-40b5-a076-0cde6c351e28}">
+      <Declaration><![CDATA[METHOD M_SetFlow : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+	Setpoint : LREAL;
+END_VAR
+
+VAR_OUTPUT
+	Busy	: BOOL;
+	Done	: BOOL;
+	Error	: BOOL;
+	ErrorId	: UDINT;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

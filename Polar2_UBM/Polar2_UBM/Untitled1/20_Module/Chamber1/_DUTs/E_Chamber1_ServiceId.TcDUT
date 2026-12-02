@@ -1,0 +1,191 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_Chamber1_ServiceId" Id="{ebbf6bfd-b660-4abe-a36a-00129a9bd59a}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_Chamber1_ServiceId :
+(
+	None := 0,
+
+	// General services
+
+	// Module
+	ModuleSetMode := 100,
+	ModuleForceOutput := 101,
+	ModuleInitial := 102,
+	ModuleSingleProcess := 103,
+	ModuleEMGS := 104,
+	ModuleSetConfig := 105,
+	ModuleArmAlignTest := 106,
+	ModuleArmTest := 107,
+	ModuleFlowCalibration := 108,
+	ModuleCupChamberClean := 109,
+	ModuleCupTopPos := 110,
+	ModuleCupMiddlePos := 111,
+	ModuleCupDownPos := 112,
+
+	// Arm1
+	Arm1LiftTopPos := 200,
+	Arm1LiftDownPos := 201,
+	Arm1RotateOPR := 202,
+	Arm1RotateJogPositive := 203,
+	Arm1RotateJogNegative := 204,
+	Arm1RotateIncrementalJog := 205,
+	Arm1RotatePositiveLimitPos := 206,
+	Arm1RotateNegativeLimitPos := 207,
+	Arm1RotateNozzlePortPos := 208,
+	Arm1RotateNozzle1CenterPos := 209,
+	Arm1RotateNozzle2CenterPos := 210,
+	Arm1RotateNozzle3CenterPos := 211,
+	Arm1Nozzle1Supply := 212,
+	Arm1Nozzle2Supply := 213,
+	Arm1Nozzle3Supply := 214,
+	Arm1Nozzle1PumpSetSpeed := 215,
+	Arm1Nozzle3PumpSetSpeed := 216,
+	Arm1NozzlePortNozzle1Supply := 217,
+	Arm1NozzlePortNozzle2Supply := 218,
+	Arm1NozzlePortDrainSelect := 219,
+	Arm1DoNozzleClean := 220,
+	Arm1DoNozzlePreflush := 221,
+
+	// Arm2
+	Arm2LiftTopPos := 300,
+	Arm2LiftDownPos := 301,
+	Arm2RotateOPR := 302,
+	Arm2RotateJogPositive := 303,
+	Arm2RotateJogNegative := 304,
+	Arm2RotateIncrementalJog := 305,
+	Arm2RotatePositiveLimitPos := 306,
+	Arm2RotateNegativeLimitPos := 307,
+	Arm2RotateNozzlePortPos := 308,
+	Arm2RotateNozzle1CenterPos := 309,
+	Arm2RotateNozzle2CenterPos := 310,
+	Arm2RotateNozzle3CenterPos := 311,
+	Arm2Nozzle1Supply := 312,
+	Arm2Nozzle2Supply := 313,
+	Arm2Nozzle3Supply := 314,
+	Arm2Nozzle1PumpSetSpeed := 315,
+	Arm2Nozzle3PumpSetSpeed := 316,
+	Arm2NozzlePortNozzle1Supply := 317,
+	Arm2NozzlePortNozzle2Supply := 318,
+	Arm2NozzlePortDrainSelect := 319,
+	Arm2DoNozzleClean := 320,
+	Arm2DoNozzlePreflush := 321,
+
+	// Arm3
+	Arm3LiftTopPos := 400,
+	Arm3LiftDownPos := 401,
+	Arm3RotateOPR := 402,
+	Arm3RotateJogPositive := 403,
+	Arm3RotateJogNegative := 404,
+	Arm3RotateIncrementalJog := 405,
+	Arm3RotatePositiveLimitPos := 406,
+	Arm3RotateNegativeLimitPos := 407,
+	Arm3RotateNozzlePortPos := 408,
+	Arm3RotateNozzle1CenterPos := 409,
+	Arm3RotateNozzle2CenterPos := 410,
+	Arm3Nozzle1Supply := 411,
+	Arm3Nozzle2Supply := 412,
+
+	// Arm4
+	Arm4LiftTopPos := 500,
+	Arm4LiftDownPos := 501,
+	Arm4RotateOPR := 502,
+	Arm4RotateJogPositive := 503,
+	Arm4RotateJogNegative := 504,
+	Arm4RotateIncrementalJog := 505,
+	Arm4RotatePositiveLimitPos := 506,
+	Arm4RotateNegativeLimitPos := 507,
+	Arm4RotateNozzlePortPos := 508,
+	Arm4RotateNozzle1CenterPos := 509,
+	Arm4Nozzle1Supply := 510,
+
+	// Cup1
+	Cup1DrainSelect := 600,
+
+	// Cup2
+	Cup2DrainSelect := 700,
+
+	// Cup3
+	Cup3DrainSelect := 800,
+
+	// Holder
+	HolderVacuumOn := 1000,
+	HolderVacuumOff := 1001,
+	HolderRotateMoveVelCW := 1002,
+	HolderRotateMoveVelCCW := 1003,
+	HolderMoveModulo := 1004,
+
+	// Fixed Nozzle
+	FixedNozzleTopside1 := 1100,
+	FixedNozzleBackside1 := 1101,
+	FixedNozzleBackside2 := 1102,
+
+	// Outside Ring
+	OutsideRingLiftTopPos := 1200,
+	OutsideRingLiftDownPos := 1201,
+
+	// Exhaust
+	ExhaustFanSetPressure := 1300,
+	ExhaustFanSetSpeed := 1301,
+	ExhaustFanClean := 1302,
+	ExhaustDamperAEX := 1303,
+	ExhaustDamperSEX := 1304,
+
+	// Side Vent
+	SideVentOpen := 1400,
+	SideVentClose := 1401,
+
+	// Background services
+
+	// Arm1
+	Arm1Nozzle1TempControl := 10200,
+	Arm1Nozzle3TempControl := 10201,
+	Arm1ConfigNozzleClean := 10202,
+	Arm1ConfigNozzlePreflush := 10203,
+
+	// Arm2
+	Arm2Nozzle1TempControl := 10300,
+	Arm2Nozzle3TempControl := 10301,
+	Arm2ConfigNozzleClean := 10302,
+	Arm2ConfigNozzlePreflush := 10303,
+
+	// FFU
+	FFUConfigSpeedControl := 11500,
+
+	// Internal services
+
+	// Arm1
+	Arm1RotateMoveRecipe := 20200,
+
+	// Arm2
+	Arm2RotateMoveRecipe := 20300,
+
+	// Arm3
+	Arm3RotateMoveRecipe := 20400,
+
+	// Arm4
+	Arm4RotateMoveRecipe := 20500,
+
+	// Cup1
+	Cup1TopPos := 20600,
+	Cup1DownPos := 20601,
+
+	// Cup2
+	Cup2TopPos := 20700,
+	Cup2DownPos := 20701,
+
+	// Cup3
+	Cup3TopPos := 20800,
+	Cup3DownPos := 20801,
+
+	// Cup4
+	Cup4TopPos := 20900,
+	Cup4MiddlePos := 20901,
+	Cup4DownPos := 20902
+) UDINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

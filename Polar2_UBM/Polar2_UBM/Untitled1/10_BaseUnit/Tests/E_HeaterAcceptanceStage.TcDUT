@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_HeaterAcceptanceStage" Id="{7773fe39-e340-4399-b403-733c9be705ca}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_HeaterAcceptanceStage :
+(
+	AwaitHeating := 0,
+	AwaitStable := 1,
+	ObserveDone := 2,
+	AwaitAbortStopReads := 3,
+	AwaitClear := 4,
+	ObserveStopped := 5,
+	AwaitReset := 6,
+	ObserveIdle := 7,
+	AwaitRestart := 8,
+	AwaitRestartDone := 9,
+	AwaitAbortFreshStop := 10,
+	AwaitFinalStop := 11,
+	ObserveReleased := 12,
+	RequestAbort := 13
+);
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

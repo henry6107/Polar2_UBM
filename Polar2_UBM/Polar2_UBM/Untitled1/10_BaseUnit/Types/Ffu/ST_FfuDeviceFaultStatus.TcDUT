@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_FfuDeviceFaultStatus" Id="{c16ac4b4-42b3-4022-9e22-b9672dc511f2}">
+    <Declaration><![CDATA[TYPE ST_FfuDeviceFaultStatus :
+STRUCT
+	RawCode : WORD; // 最近一次有效讀取的 03h 原始故障碼。
+	DeviceFault : E_FfuDeviceFault;
+	FeedbackValid : BOOL; // FALSE 時此快照不可當作目前設備狀態。
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

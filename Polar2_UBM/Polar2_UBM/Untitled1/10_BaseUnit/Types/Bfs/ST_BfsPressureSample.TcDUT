@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_BfsPressureSample" Id="{47daf123-30c8-4dd6-9bec-c8d79178df68}">
+    <Declaration><![CDATA[TYPE ST_BfsPressureSample :
+STRUCT
+	RawValue : DINT; // IO-Link Process Data 解碼後的有號原始計數。
+	IsAvailable : BOOL; // IO-Link 來源已取得至少一筆樣本。
+	CommunicationOk : BOOL; // IO-Link 資料來源目前可用。
+	DataValid : BOOL; // 樣本通過資料來源的設備診斷。
+	Age : TIME; // IO-Link 資料來源依樣本取得時間更新，不因重讀同一筆資料歸零。
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

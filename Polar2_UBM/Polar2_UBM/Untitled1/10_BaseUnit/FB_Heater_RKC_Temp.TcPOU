@@ -1,0 +1,1382 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_Heater_RKC_Temp" Id="{3b5c3a6e-04d7-4995-8ca7-9b2cc0aa1326}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Heater_RKC_Temp EXTENDS FB_BaseUnit_PackML IMPLEMENTS I_Heater_Temp
+VAR_INPUT
+	Config    		: ST_HeaterConfig;
+	//ModbusRtu 		: I_ModbusRTU;// 外部 adapter 必須由此 FB 獨占，跨 scan 保持有效。
+	eProfileMode 	: E_ModbusDeviceProfileMode := E_ModbusDeviceProfileMode.Disabled; 	// ReadOnly 相容測試 profile；ReadWrite 由 Starting 鎖存及驗證。
+END_VAR
+VAR
+	_Modbus		: FB_ModbusRTU;
+	_Transport 	: I_ModbusRTU;
+	_ReadSessionActive : BOOL;
+	_ReadDraining : BOOL;
+	_PvRequestPending : BOOL; // 與 decimal 階段分離，terminal 後下一 scan 才開始下一筆 PV。
+	//
+	_ActiveConfig    : ST_HeaterConfig;
+	//數值
+	_ActualTemperature 	: LREAL; // °C
+	_ActiveSetpoint 	: LREAL; // °C
+	_WriteSetpointWord	: WORD;
+	_ReadStopWord 		: WORD;
+	_ReadBuffer 		: ARRAY[0..6] OF WORD;
+	_InputType : WORD; // 0061H raw，0 是有效 °C 類型。
+	_InputTypeRead : BOOL;
+	_InputTypeFailed : BOOL; // 錯誤鎖存後等待離開 Execute，不重送。
+	_UnitConfirmed : BOOL;
+	_DecimalPointPosition : WORD;	  // 0062H 原始值：0=無小數、1=一位、2=兩位、3=三位；只有 Read 有效時才可使用。
+	_DecimalPointPositionRead : BOOL; // 本次通訊啟用期間已成功讀取；不代表已確認 °C。
+	//狀態
+	_ActiveMode : E_ModbusDeviceProfileMode := E_ModbusDeviceProfileMode.Disabled;//目的是分段測試 Read > Read&Write
+	_Phase 		: E_HeaterPhase := E_HeaterPhase.Idle;
+	_SetRequestHigh 	: BOOL;					//紀錄這個 request 是否已接受過
+	_StopRequestHigh 	: BOOL;
+	_StopPending 		: BOOL;
+	_StopDone 			: BOOL;
+	_MeasurementValid 	: BOOL;
+	_InTolerance 		: BOOL;
+	// ReadWrite 與 ReadOnly 共用同一 transport，互斥執行。
+	_ControllerErrorWord : WORD;
+	_SvSelectionWord : WORD;
+	_TimerFunctionWord : WORD;
+	_ActualSvWord : WORD;
+	_CommunicationLost : BOOL;
+	_StopUnconfirmed : BOOL;
+	_IoActive : BOOL;
+	_IoDraining : BOOL;
+	_IoFailed : BOOL;
+	_IoAttempts : UINT;
+	_IoSourceErrorId : UDINT;
+	_IoTimer : TON;
+	_StableTimer : TON;
+	_HeatingTimer : TON;
+	_StopTimer : TON;
+	_ClearTimer : TON;
+	_StableActive : BOOL;
+	_HeatingWait : BOOL;
+	_TargetReached : BOOL;
+	_FreshSample : BOOL;
+	_ClearFailed : BOOL;
+	_ConfigValid : BOOL;
+	_StopFailed : BOOL;
+	_StopHadResponse : BOOL;
+	_ClearHadResponse : BOOL;
+	_SetCancelledByStop : BOOL; // Stop 取消本次操作，但保持已接受的 TRUE 邊緣。
+	_SetRearmPending : BOOL;
+	_SetLastExecute : BOOL;
+	_StopRearmPending : BOOL;
+	_StopLastExecute : BOOL;
+	_ClearPhase : E_HeaterPhase := E_HeaterPhase.Idle;
+	_StartupPhase : E_HeaterPhase := E_HeaterPhase.Idle;
+	_PollPhase : E_HeaterPhase := E_HeaterPhase.PollTemperature;
+END_VAR
+VAR CONSTANT
+	// doc:IMR02C16-E3 §6.8, P.56/58/60。
+	cPvAddress 				: UINT := 40001; 	// 0000H：PV；P.56。
+	cSv1Address 			: UINT := 40007; 	// 0006H：SV1；P.56。
+	cRunStopAddress 		: UINT := 40026; 	// 0019H：RUN/STOP transfer；P.58。
+	cOperationModeAddress 	: UINT := 40056;	// 0037H：實際 operation mode；P.60。
+	cRunCommand 			: WORD := 0;
+	cStopCommand 			: WORD := 1;
+	cOperationModeMask 		: WORD := 16#0003;	// Bit 0=STOP；Bit 1=RUN。
+	cAutomaticRunMask : WORD := 16#0007; // 0037H bit 0=STOP、bit 1=RUN、bit 2=Manual during RUN。
+	cAutomaticRunMode : WORD := 16#0002; // 只接受 RUN=1、STOP=0、Manual=0；不自行切換 AUTO。
+	cStoppedMode 			: WORD := 16#0001; 	// 需明確 STOP=1 且 RUN=0，不能只以 RUN=0 推定停止。
+	cInputTypeAddress : UINT := 40098; // 0061H，IMR02C16-E3 P.42/65。
+	cDecimalPointPositionAddress : UINT := 40099; // 0062H=98；M_ReadRequest 使用 holding-register reference 40001+98，手冊 P.65。
+	cControllerErrorAddress : UINT := 40055; // 0036H。
+	cSvSelectionAddress : UINT := 40065; // 0040H；非 Timer 實際 SV 訊號。
+	cTimerFunctionAddress : UINT := 40071; // 0046H。
+	cBurnoutBufferIndex 	: UINT := 5; 		// 0005H；第七個 word 是 SV1，不是 fault。
+	// TBD(#35-01)：單位／scaling 規格待確認；目前沿用攝氏白名單、decimal=1、PV signed raw /10、SV ×10。
+	cMinTargetTemperatureDegC : LREAL := 0.0;	// TBD(#35-02)：目前暫定 Target 下限；感測器實際量測範圍待確認。
+	cMaxTargetTemperatureDegC : LREAL := 100.0;	// TBD(#35-02)：目前暫定 Target 上限；保留既有接受／拒絕行為。
+	cMaxAllowedTemperatureDegC : LREAL := 160.0;// TBD(#35-03)：目前暫定軟體過溫門檻；核准依據及設備適用性待確認。
+	cRecoveryMaxTemperatureDegC : LREAL := 150.0;// TBD(#35-03)：目前暫定 Clear 恢復上限（PV < 此值且其餘條件成立）；非 Stop.Done 條件。
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// _Modbus 的 request 自身只做一次，重試由 Heater 唯一管理。
+_Modbus.MaxRetries := 0;
+IF _Transport = 0 THEN
+	_Transport := H_ResolveReadTransport();
+END_IF
+// 所有 TON 在每個 PLC scan 都執行，不能只在通訊完成的 scan 計時。
+_IoTimer(IN := _IoActive, PT := _ActiveConfig.Timeout);
+_StableTimer(IN := _StableActive, PT := _ActiveConfig.StableTime);
+_HeatingTimer(IN := _HeatingWait, PT := _ActiveConfig.HeatingTimeout);
+_StopTimer(IN := _StopPending, PT := _ActiveConfig.StopTimeout);
+_ClearTimer(
+	IN := PackMLOut.eStateCurrent = E_PackMLState.Clearing,
+	PT := UDINT_TO_TIME(TIME_TO_UDINT(_ActiveConfig.Timeout) * 4
+		+ TIME_TO_UDINT(_ActiveConfig.StopTimeout)));
+_FreshSample := FALSE;
+// 下降沿必須跨過 cyclic boundary；同 scan FALSE -> TRUE 不會重新 arm。
+IF _SetRearmPending THEN
+	IF NOT _SetLastExecute THEN
+		_SetRequestHigh := FALSE;
+	END_IF
+	_SetRearmPending := FALSE;
+END_IF
+IF _StopRearmPending THEN
+	IF NOT _StopLastExecute THEN
+		_StopRequestHigh := FALSE;
+	END_IF
+	_StopRearmPending := FALSE;
+END_IF
+M_UpdateBaseUnitPackML();
+IF _Transport = 0 THEN
+	RETURN;
+END_IF
+// ReadOnly 是相容測試 profile；實機 ReadWrite 的設定由 Starting 鎖存。
+IF (PackMLOut.eStateCurrent = E_PackMLState.Idle) AND NOT _ReadDraining THEN
+	IF (eProfileMode = E_ModbusDeviceProfileMode.ReadOnly)
+		AND (Config.SlaveId >= 1) AND (Config.SlaveId <= 99) AND (Config.Timeout > T#0MS) THEN
+		_ActiveConfig := Config;
+		_ActiveMode := E_ModbusDeviceProfileMode.ReadOnly;
+	ELSIF eProfileMode <> E_ModbusDeviceProfileMode.ReadWrite THEN
+		_ActiveMode := E_ModbusDeviceProfileMode.Disabled;
+	END_IF
+END_IF
+M_CyclicUpdate();]]></ST>
+    </Implementation>
+    <Folder Name="private" Id="{ce75f64c-d87a-4327-b791-49ff211cd845}" />
+    <Property Name="ActualTemperature" Id="{af718fb8-bf66-4b18-b470-3e83cdf34911}">
+      <Declaration><![CDATA[PROPERTY ActualTemperature : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{add74754-9f97-49d9-a6d4-ba3e9cccdd7d}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[ActualTemperature := _ActualTemperature;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="H_ClearingTimedOut" Id="{1b37c61e-d950-4aa9-9712-1c5d8609e7a7}">
+      <Declaration><![CDATA[METHOD PROTECTED H_ClearingTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_ClearingTimedOut := _ClearTimer.Q;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_CommunicationTimedOut" Id="{704ec65b-4ac0-47b1-b502-abd9df0a2463}">
+      <Declaration><![CDATA[METHOD PROTECTED H_CommunicationTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_CommunicationTimedOut := _IoTimer.Q;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_HeatingTimedOut" Id="{68f9482f-209a-487c-84f5-03a43c7fcca6}">
+      <Declaration><![CDATA[METHOD PROTECTED H_HeatingTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_HeatingTimedOut := _HeatingTimer.Q;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnAborting" Id="{367adaa8-d904-430d-8bb9-330da12d0757}">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := E_PackMLHookResult.Busy;
+IF _ActiveMode <> E_ModbusDeviceProfileMode.ReadWrite THEN
+	H_OnAborting := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+IF bFirstScan THEN
+	_StableActive := FALSE;
+	_HeatingWait := FALSE;
+	_TargetReached := FALSE;
+	_MeasurementValid := FALSE;
+	_InTolerance := FALSE;
+	_SetRequestHigh := FALSE;
+	_StopRequestHigh := FALSE;
+	IF NOT _ConfigValid OR _CommunicationLost OR _StopFailed THEN
+		_StopFailed := TRUE;
+		_StopUnconfirmed := TRUE;
+		_StopDone := FALSE;
+	ELSE
+		M_RequestSafeStop();
+	END_IF
+END_IF
+IF _Transport = 0 THEN
+	H_OnAborting := E_PackMLHookResult.Done;
+ELSIF M_RunStop() THEN
+	// 本地 cleanup 完成可進 Aborted；Stop.Done 仍必須有實際 STOP 確認。
+	H_OnAborting := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnDisabled" Id="{bb7b411d-b914-4970-89ff-4b67be980ccc}">
+      <Declaration><![CDATA[// bEnable = FALSE：ReadWrite 且尚未確認 STOP 時排入安全停止，由 M_CyclicUpdate 的停用分支經 Modbus 送 STOP。
+// _StopPending／_StopDone／_StopFailed 保證只送一次，不會每個 scan 重送。
+METHOD PROTECTED H_OnDisabled
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF (_ActiveMode = E_ModbusDeviceProfileMode.ReadWrite) AND _ConfigValid AND NOT _StopDone THEN
+	M_RequestSafeStop();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{1db51d64-3f2e-48fb-ac72-84040c33e694}">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF eProfileMode <> E_ModbusDeviceProfileMode.ReadWrite THEN
+		H_OnStarting := E_PackMLHookResult.Done;
+		RETURN;
+	END_IF
+	// Starting 已選擇 ReadWrite，後續 scan 必須完成控制器確認。
+	_ActiveMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_ConfigValid := M_ValidateConfig();
+	IF NOT _ConfigValid THEN
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.InvalidConfiguration),
+			SourceErrorId := 0,
+			Message := 'Heater configuration is invalid or input type is unset');
+		RETURN;
+	END_IF
+	_ActiveConfig := Config;
+	_StartupPhase := E_HeaterPhase.DrainForStart;
+	_CommunicationLost := FALSE;
+	_StopFailed := FALSE;
+	_StopPending := FALSE;
+	_StopDone := FALSE;
+	_SetRequestHigh := FALSE;
+	_SetCancelledByStop := FALSE;
+	_StopRequestHigh := FALSE;
+	_InputTypeRead := FALSE;
+	_UnitConfirmed := FALSE;
+	_DecimalPointPositionRead := FALSE;
+	_StableActive := FALSE;
+	_HeatingWait := FALSE;
+	_TargetReached := FALSE;
+	_Phase := E_HeaterPhase.Idle;
+	_PollPhase := E_HeaterPhase.PollTemperature;
+END_IF
+IF NOT _ConfigValid OR (_Transport = 0) THEN
+	RETURN;
+END_IF
+IF M_RunStarting() THEN
+	H_OnStarting := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{5fbec63e-6382-4950-a114-0199416eab42}">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := E_PackMLHookResult.Busy;
+IF _ActiveMode <> E_ModbusDeviceProfileMode.ReadWrite THEN
+	H_OnStopping := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+IF bFirstScan THEN
+	M_RequestSafeStop();
+END_IF
+IF M_RunStop() AND _StopDone AND NOT _StopFailed THEN
+	H_OnStopping := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_ResolveReadTransport" Id="{990bc019-ee67-4931-b67e-d10989a3ea50}">
+      <Declaration><![CDATA[METHOD PROTECTED H_ResolveReadTransport : I_ModbusRTU]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_ResolveReadTransport := _Modbus;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_StableTimeElapsed" Id="{973c6173-55db-4b2c-a5bd-ae68fd3d2875}">
+      <Declaration><![CDATA[METHOD PROTECTED H_StableTimeElapsed : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_StableTimeElapsed := _StableTimer.Q;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_StopTimedOut" Id="{472f8cbf-16e0-49df-943f-c5603ea54468}">
+      <Declaration><![CDATA[METHOD PROTECTED H_StopTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_StopTimedOut := _StopTimer.Q;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ClearError" Id="{8fcabcc3-c9bd-4760-9f50-4704552b8c36}">
+      <Declaration><![CDATA[METHOD PROTECTED M_ClearError : BOOL
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	recoveryTemperature : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearError := FALSE;
+IF _ActiveMode <> E_ModbusDeviceProfileMode.ReadWrite THEN
+	M_ClearError := TRUE;
+	RETURN;
+END_IF
+IF bFirstScan THEN
+	_ClearFailed := FALSE;
+	_ClearHadResponse := FALSE;
+	_ConfigValid := M_ValidateConfig();
+	IF _ConfigValid THEN
+		_ActiveConfig := Config;
+	ELSE
+		_ClearFailed := TRUE;
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.InvalidConfiguration),
+			SourceErrorId := 0,
+			Message := 'Heater configuration remains invalid during clear');
+	END_IF
+	_CommunicationLost := FALSE;
+	_StopFailed := FALSE;
+	_StopPending := FALSE;
+	_StopDone := FALSE;
+	_StableActive := FALSE;
+	_HeatingWait := FALSE;
+	_TargetReached := FALSE;
+	_ClearPhase := E_HeaterPhase.DrainForStop;
+END_IF
+IF _Transport = 0 THEN
+	_ClearFailed := TRUE;
+END_IF
+IF H_ClearingTimedOut() THEN
+	_ClearFailed := TRUE;
+	IF _CommunicationLost OR (_IoAttempts > 1) OR NOT _ClearHadResponse THEN
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.CommunicationFault),
+			SourceErrorId := _IoSourceErrorId,
+			Message := 'Heater clear communication deadline expired');
+	ELSE
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.CleanupFailed),
+			SourceErrorId := 0,
+			Message := 'Heater recovery conditions were not met before clear deadline');
+	END_IF
+END_IF
+IF _ClearFailed THEN
+	// 保留所有錯誤；queue 被佔用時只重送 Abort，不重啟清除通訊。
+	IF _Transport <> 0 THEN
+		_Transport.M_CyclicUpdate();
+		IF NOT _Transport.M_Clear() THEN
+			RETURN;
+		END_IF
+	END_IF
+	M_ResetRWIo();
+	RequestCommand(eTargetCmd := E_PackMLCommand.Abort);
+	RETURN;
+END_IF
+_Transport.M_Connect(Connect := TRUE);
+CASE _ClearPhase OF
+	E_HeaterPhase.DrainForStop:
+		_Transport.M_CyclicUpdate();
+		IF _Transport.M_Clear() THEN
+			M_ResetRWIo();
+			_ClearPhase := E_HeaterPhase.ReadStop;
+		END_IF
+	E_HeaterPhase.ReadStop:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cOperationModeAddress,
+			Quantity := 1,
+			Buffer := ADR(_ReadStopWord)) THEN
+			IF _IoFailed THEN
+				_ClearFailed := TRUE;
+			ELSIF (_ReadStopWord AND cOperationModeMask) = cStoppedMode THEN
+				_StopUnconfirmed := FALSE;
+				_StopDone := TRUE;
+				_ClearPhase := E_HeaterPhase.ReadControllerError;
+			ELSE
+				M_RequestSafeStop();
+				_ClearPhase := E_HeaterPhase.VerifyStop;
+			END_IF
+		END_IF
+	E_HeaterPhase.VerifyStop:
+		IF M_RunStop() THEN
+			IF _StopDone AND NOT _StopFailed THEN
+				_ClearPhase := E_HeaterPhase.ReadControllerError;
+			ELSE
+				_ClearFailed := TRUE;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadControllerError:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cControllerErrorAddress,
+			Quantity := 1,
+			Buffer := ADR(_ControllerErrorWord)) THEN
+			IF _IoFailed THEN
+				_ClearFailed := TRUE;
+			ELSIF (_ControllerErrorWord AND 16#0007) = 0 THEN
+				_ClearPhase := E_HeaterPhase.ReadInputType;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadInputType:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cInputTypeAddress,
+			Quantity := 1,
+			Buffer := ADR(_InputType)) THEN
+			IF _IoFailed THEN
+				_ClearFailed := TRUE;
+			ELSIF _InputType = _ActiveConfig.ExpectedInputType THEN
+				_UnitConfirmed := TRUE;
+				_ClearPhase := E_HeaterPhase.ReadDecimal;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadDecimal:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cDecimalPointPositionAddress,
+			Quantity := 1,
+			Buffer := ADR(_DecimalPointPosition)) THEN
+			IF _IoFailed THEN
+				_ClearFailed := TRUE;
+			ELSIF _DecimalPointPosition = 1 THEN
+				_ClearPhase := E_HeaterPhase.ReadSvSelection;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadSvSelection:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cSvSelectionAddress,
+			Quantity := 1,
+			Buffer := ADR(_SvSelectionWord)) THEN
+			IF _IoFailed THEN
+				_ClearFailed := TRUE;
+			ELSIF _SvSelectionWord = 1 THEN
+				_ClearPhase := E_HeaterPhase.ReadTimerFunction;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadTimerFunction:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cTimerFunctionAddress,
+			Quantity := 1,
+			Buffer := ADR(_TimerFunctionWord)) THEN
+			IF _IoFailed THEN
+				_ClearFailed := TRUE;
+			ELSIF _TimerFunctionWord = 0 THEN
+				_ClearPhase := E_HeaterPhase.ReadRecoveryPv;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadRecoveryPv:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cPvAddress,
+			Quantity := 7,
+			Buffer := ADR(_ReadBuffer[0])) THEN
+			recoveryTemperature := INT_TO_LREAL(WORD_TO_INT(_ReadBuffer[0])) / 10.0;
+			IF _IoFailed THEN
+				_ClearFailed := TRUE;
+			ELSIF (_ReadBuffer[cBurnoutBufferIndex] = 0)
+				AND _UnitConfirmed AND (_DecimalPointPosition = 1)
+				AND (recoveryTemperature < cRecoveryMaxTemperatureDegC) THEN
+				_ActualTemperature := recoveryTemperature;
+				_ClearPhase := E_HeaterPhase.Terminal;
+			END_IF
+		END_IF
+	E_HeaterPhase.Terminal:
+		M_ClearError := TRUE;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CyclicUpdate" Id="{3235d9d8-d305-42d3-b153-d9082f7c418f}">
+      <Declaration><![CDATA[METHOD M_CyclicUpdate : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_CyclicUpdate := FALSE;
+IF _Transport = 0 THEN
+	RETURN;
+END_IF
+IF _ActiveMode = E_ModbusDeviceProfileMode.ReadWrite THEN
+	IF NOT bEnable AND (_StopPending OR _StopFailed) THEN
+		// Framework 停用時不執行 hook；既有 STOP 與失敗後 drain 仍須完成。
+		// bEnable=FALSE 的分支不會與 H_OnStopping / H_OnAborting 重複推進。
+		_MeasurementValid := FALSE;
+		_InTolerance := FALSE;
+		_StableActive := FALSE;
+		_TargetReached := FALSE;
+		M_RunStop();
+	ELSIF IsEnabled THEN
+		M_CyclicUpdate := M_RunReadWrite();
+	ELSE
+		_MeasurementValid := FALSE;
+		_InTolerance := FALSE;
+		_StableActive := FALSE;
+		_TargetReached := FALSE;
+	END_IF
+	RETURN;
+END_IF
+IF _ReadSessionActive AND (NOT IsEnabled OR (_ActiveMode <> E_ModbusDeviceProfileMode.ReadOnly)) THEN
+	_ReadSessionActive := FALSE;
+	_ReadDraining := TRUE;
+	_InputTypeFailed := FALSE;
+	_InputTypeRead := FALSE;
+	_UnitConfirmed := FALSE;
+	_DecimalPointPositionRead := FALSE;
+END_IF
+// 失去 Execute 時立即撤銷樣本有效性，pending buffer 只由 drain 釋放。
+IF _ReadDraining THEN
+	M_DrainReadSession();
+	RETURN;
+END_IF
+IF NOT IsEnabled OR (_ActiveMode <> E_ModbusDeviceProfileMode.ReadOnly) THEN
+	_InputTypeFailed := FALSE;
+	_InputTypeRead := FALSE;
+	_UnitConfirmed := FALSE;
+	_DecimalPointPositionRead := FALSE;
+	_MeasurementValid := FALSE;
+	_InTolerance := FALSE;
+	RETURN;
+END_IF
+_Transport.M_Connect(Connect := TRUE);
+_ReadSessionActive := TRUE;
+_InTolerance := FALSE; // ReadOnly 沒有本票建立的有效加熱目標。
+IF _InputTypeFailed THEN
+	RETURN; // 等待 BaseUnit fault／drain 與明確復原。
+END_IF
+IF NOT _InputTypeRead THEN
+	M_ReadInputType();
+	RETURN; // 同一 scan 不進入 decimal 階段。
+END_IF
+// 錯誤鎖存後等待 PackML 離開 Execute，不能越階段。
+IF NOT _UnitConfirmed THEN
+	RETURN;
+END_IF
+IF NOT _DecimalPointPositionRead THEN
+	M_CyclicUpdate := M_ReadDecimalPosition();
+	RETURN; // decimal 完成的 scan 不接受 PV。
+END_IF
+M_CyclicUpdate := M_ReadPv();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DrainReadSession" Id="{980f3ef9-7e2c-4ef2-ab8e-b2fd97127395}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_DrainReadSession]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_MeasurementValid := FALSE;
+_InTolerance := FALSE;
+_Transport.M_Connect(Connect := FALSE);
+_Transport.M_CyclicUpdate();
+IF _Transport.M_Clear() THEN
+	_ReadDraining := FALSE;
+	_PvRequestPending := FALSE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EvaluatePvSample" Id="{c426e65c-cfbc-49b6-82c1-63ea7919ae90}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_EvaluatePvSample
+VAR
+	SampleTemperature : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _ReadBuffer[cBurnoutBufferIndex] <> 0 THEN
+	M_AddError(
+		MainErrorId := TO_UDINT(E_HeaterErrorId.SensorFault),
+		SourceErrorId := TO_UDINT(_ReadBuffer[cBurnoutBufferIndex]),
+		Message := 'Heater sensor burnout');
+ELSIF _DecimalPointPosition = 1 THEN
+	SampleTemperature := INT_TO_LREAL(WORD_TO_INT(_ReadBuffer[0])) / 10.0;
+	IF SampleTemperature >= cMaxAllowedTemperatureDegC THEN
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.OverTemperature),
+			SourceErrorId := 0,
+			Message := 'Heater temperature reached software limit');
+	ELSE
+		_ActualTemperature := SampleTemperature;
+		_MeasurementValid := TRUE;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_GetReadSnapshot" Id="{aafda763-593f-49c4-bf46-e458c0cb709d}">
+      <Declaration><![CDATA[METHOD PROTECTED M_GetReadSnapshot
+VAR_OUTPUT
+	Mode : E_ModbusDeviceProfileMode;
+	DecimalPosition : WORD;
+	DecimalRead : BOOL;
+	Temperature : LREAL;
+	MeasurementValid : BOOL;
+	InTolerance : BOOL;
+	PvRaw : WORD;
+	InputType : WORD;
+	InputTypeRead : BOOL;
+	UnitConfirmed : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Mode := _ActiveMode;
+DecimalPosition := _DecimalPointPosition;
+DecimalRead := _DecimalPointPositionRead;
+Temperature := _ActualTemperature;
+MeasurementValid := _MeasurementValid;
+InTolerance := _InTolerance;
+PvRaw := _ReadBuffer[0];
+InputType := _InputType;
+InputTypeRead := _InputTypeRead;
+UnitConfirmed := _UnitConfirmed;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsCelsiusInputType" Id="{5724c59d-30f1-4bbf-a1ae-a3b94e6afd15}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_IsCelsiusInputType : BOOL
+VAR_INPUT
+	InputType : UINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsCelsiusInputType := (InputType <= 6) OR ((InputType >= 8) AND (InputType <= 16));]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PollReadWrite" Id="{2bad4f37-fb46-47f6-88bb-e7be55a9dc2c}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_PollReadWrite : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_PollReadWrite := FALSE;
+CASE _PollPhase OF
+	E_HeaterPhase.PollTemperature:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cPvAddress,
+			Quantity := 7,
+			Buffer := ADR(_ReadBuffer[0])) AND NOT _IoFailed THEN
+			_MeasurementValid := FALSE;
+			M_EvaluatePvSample();
+			_FreshSample := _MeasurementValid;
+			_InTolerance := _MeasurementValid AND _SetRequestHigh AND NOT _SetCancelledByStop
+				AND (ABS(_ActualTemperature - _ActiveSetpoint) <= _ActiveConfig.ToleranceDegC);
+			IF _TargetReached THEN
+				// Done 鎖存到 request withdrawal、Stop、Abort 或故障；之後仍輪詢監測。
+			ELSIF NOT _InTolerance THEN
+				_StableActive := FALSE;
+			ELSIF NOT _StableActive THEN
+				_StableActive := TRUE;
+				IF _ActiveConfig.StableTime = T#0MS THEN
+					_TargetReached := TRUE;
+					_HeatingWait := FALSE;
+				END_IF
+			ELSIF _FreshSample AND H_StableTimeElapsed() THEN
+				_TargetReached := TRUE;
+				_HeatingWait := FALSE;
+			END_IF
+			_PollPhase := E_HeaterPhase.ReadControllerError;
+			M_PollReadWrite := TRUE;
+		END_IF
+	E_HeaterPhase.ReadControllerError:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cControllerErrorAddress,
+			Quantity := 1,
+			Buffer := ADR(_ControllerErrorWord)) AND NOT _IoFailed THEN
+			M_RecordControllerErrors();
+			IF (_ControllerErrorWord AND 16#0007) <> 0 THEN
+				_StableActive := FALSE;
+				_TargetReached := FALSE;
+			END_IF
+			_PollPhase := E_HeaterPhase.ReadSvSelection;
+		END_IF
+	E_HeaterPhase.ReadSvSelection:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cSvSelectionAddress,
+			Quantity := 1,
+			Buffer := ADR(_SvSelectionWord)) AND NOT _IoFailed THEN
+			IF _SvSelectionWord <> 1 THEN
+				_StableActive := FALSE;
+				_TargetReached := FALSE;
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.SvSelectionFault),
+					SourceErrorId := WORD_TO_UDINT(_SvSelectionWord),
+					Message := 'Heater SV selection changed from SV1');
+			END_IF
+			_PollPhase := E_HeaterPhase.ReadTimerFunction;
+		END_IF
+	E_HeaterPhase.ReadTimerFunction:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cTimerFunctionAddress,
+			Quantity := 1,
+			Buffer := ADR(_TimerFunctionWord)) AND NOT _IoFailed THEN
+			IF _TimerFunctionWord <> 0 THEN
+				_StableActive := FALSE;
+				_TargetReached := FALSE;
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.SvSelectionFault),
+					SourceErrorId := WORD_TO_UDINT(_TimerFunctionWord),
+					Message := 'Heater timer function changed from unused');
+			END_IF
+			_PollPhase := E_HeaterPhase.PollTemperature;
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ReadDecimalPosition" Id="{f4c460a9-89f6-43d7-8348-932d06e7f7f7}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ReadDecimalPosition : BOOL
+VAR
+	bTerminal : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ReadDecimalPosition := FALSE;
+_MeasurementValid := FALSE;
+bTerminal := _Transport.M_ReadRequest(
+	UnitID := _ActiveConfig.SlaveId,
+	StartAddress := cDecimalPointPositionAddress,
+	Quantity := 1,
+	pAddress := ADR(_DecimalPointPosition),
+	Timeout := _ActiveConfig.Timeout);
+IF bTerminal THEN
+	IF _Transport.S_Error THEN
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.CommunicationFault),
+			SourceErrorId := _Transport.S_ErrorId,
+			Message := 'Heater decimal point position read failed');
+	ELSIF _Transport.S_Done THEN
+		_DecimalPointPositionRead := TRUE;
+		M_ReadDecimalPosition := TRUE;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ReadInputType" Id="{f145e89a-83c9-453d-b98b-d5fd37a9cf6d}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ReadInputType
+VAR
+	bTerminal : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_MeasurementValid := FALSE;
+bTerminal := _Transport.M_ReadRequest(
+	UnitID := _ActiveConfig.SlaveId,
+	StartAddress := cInputTypeAddress,
+	Quantity := 1,
+	pAddress := ADR(_InputType),
+	Timeout := _ActiveConfig.Timeout);
+IF bTerminal THEN
+	IF _Transport.S_Error THEN
+		_InputTypeFailed := TRUE;
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.CommunicationFault),
+			SourceErrorId := _Transport.S_ErrorId,
+			Message := 'Heater input type read failed');
+	ELSIF _Transport.S_Done THEN
+		_InputTypeRead := TRUE;
+		_UnitConfirmed := M_IsCelsiusInputType(InputType := WORD_TO_UINT(_InputType));
+		IF NOT _UnitConfirmed THEN
+			_InputTypeFailed := TRUE;
+			M_AddError(
+				MainErrorId := TO_UDINT(E_HeaterErrorId.UnsupportedInputType),
+				SourceErrorId := WORD_TO_UDINT(_InputType),
+				Message := 'Heater input type is not Celsius');
+		END_IF
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ReadPv" Id="{022a3d89-1933-40fd-b013-bfcde8c4cb67}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ReadPv : BOOL
+VAR
+	bTerminal : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ReadPv := FALSE;
+IF NOT _PvRequestPending THEN
+	_MeasurementValid := FALSE;
+	_PvRequestPending := TRUE;
+END_IF
+bTerminal := _Transport.M_ReadRequest(
+	UnitID := _ActiveConfig.SlaveId,
+	StartAddress := cPvAddress,
+	Quantity := 7,
+	pAddress := ADR(_ReadBuffer[0]),
+	Timeout := _ActiveConfig.Timeout);
+IF NOT bTerminal THEN
+	RETURN;
+END_IF
+_PvRequestPending := FALSE;
+IF _Transport.S_Error THEN
+	_MeasurementValid := FALSE;
+	M_AddError(
+		MainErrorId := TO_UDINT(E_HeaterErrorId.CommunicationFault),
+		SourceErrorId := _Transport.S_ErrorId,
+		Message := 'Heater PV read failed');
+ELSIF _Transport.S_Done THEN
+	M_ReadPv := TRUE;
+	M_EvaluatePvSample();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RecordControllerErrors" Id="{3f8fe1d6-d4a7-475f-879c-07a5a591bfe9}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RecordControllerErrors]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// 同一筆 0036H 的多個 bit 分別保留；SourceErrorId 保存完整原始 word。
+IF (_ControllerErrorWord AND 16#0001) <> 0 THEN
+	M_AddError(
+		MainErrorId := TO_UDINT(E_HeaterErrorId.AdjustmentDataFault),
+		SourceErrorId := WORD_TO_UDINT(_ControllerErrorWord),
+		Message := 'Heater adjustment data error');
+END_IF
+IF (_ControllerErrorWord AND 16#0002) <> 0 THEN
+	M_AddError(
+		MainErrorId := TO_UDINT(E_HeaterErrorId.DataBackupFault),
+		SourceErrorId := WORD_TO_UDINT(_ControllerErrorWord),
+		Message := 'Heater data backup error');
+END_IF
+IF (_ControllerErrorWord AND 16#0004) <> 0 THEN
+	M_AddError(
+		MainErrorId := TO_UDINT(E_HeaterErrorId.AdConversionFault),
+		SourceErrorId := WORD_TO_UDINT(_ControllerErrorWord),
+		Message := 'Heater A/D conversion error');
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RequestSafeStop" Id="{7db10e7a-f2c6-4636-b7bd-a22d5da9455a}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RequestSafeStop : BOOL
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RequestSafeStop := FALSE;
+_InTolerance := FALSE;
+_StableActive := FALSE;
+_HeatingWait := FALSE;
+_TargetReached := FALSE;
+// 不能重置 request latch；持續 TRUE 必須先 withdrawal 才可重新接受。
+_SetCancelledByStop := TRUE;
+IF NOT _StopPending AND NOT _StopFailed THEN
+	_StopPending := TRUE;
+	_StopHadResponse := FALSE;
+	_StopDone := FALSE;
+	_StopUnconfirmed := TRUE;
+	_Phase := E_HeaterPhase.DrainForStop;
+END_IF
+M_RequestSafeStop := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ResetRWIo" Id="{ec07e043-4d45-4585-8a57-7f3a31b8f29e}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ResetRWIo]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_IoActive := FALSE;
+_IoDraining := FALSE;
+_IoAttempts := 0;
+_IoFailed := FALSE;
+_IoSourceErrorId := 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunReadWrite" Id="{80e096de-baf7-4f76-b483-78fdb3bd776c}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RunReadWrite : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RunReadWrite := FALSE;
+IF NOT _ConfigValid THEN
+	RETURN;
+END_IF
+_Transport.M_Connect(Connect := TRUE);
+IF _StopPending OR _StopFailed THEN
+	M_RunStop();
+	RETURN;
+END_IF
+IF bError THEN
+	_StableActive := FALSE;
+	_HeatingWait := FALSE;
+	_TargetReached := FALSE;
+	RETURN;
+END_IF
+IF _HeatingWait AND H_HeatingTimedOut() THEN
+	_HeatingWait := FALSE;
+	_StableActive := FALSE;
+	_TargetReached := FALSE;
+	M_AddError(
+		MainErrorId := TO_UDINT(E_HeaterErrorId.Timeout),
+		SourceErrorId := 0,
+		Message := 'Heater target was not stable before heating timeout');
+	RETURN;
+END_IF
+CASE _Phase OF
+	E_HeaterPhase.DrainForStart:
+		_Transport.M_CyclicUpdate();
+		IF _Transport.M_Clear() THEN
+			M_ResetRWIo();
+			_WriteSetpointWord := INT_TO_WORD(LREAL_TO_INT(_ActiveSetpoint * 10.0));
+			_Phase := E_HeaterPhase.WriteSetpoint;
+		END_IF
+	E_HeaterPhase.WriteSetpoint:
+		IF M_RWIo(
+			WriteRequest := TRUE,
+			Address := cSv1Address,
+			Quantity := 1,
+			Buffer := ADR(_WriteSetpointWord)) AND NOT _IoFailed THEN
+			_Phase := E_HeaterPhase.ReadActualSetpoint;
+		END_IF
+	E_HeaterPhase.ReadActualSetpoint:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cSv1Address,
+			Quantity := 1,
+			Buffer := ADR(_ActualSvWord)) AND NOT _IoFailed THEN
+			IF _ActualSvWord = _WriteSetpointWord THEN
+				_WriteSetpointWord := cRunCommand;
+				_Phase := E_HeaterPhase.WriteRun;
+			ELSE
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.CommandVerificationFailed),
+					SourceErrorId := WORD_TO_UDINT(_ActualSvWord),
+					Message := 'Heater SV1 readback differs from accepted target');
+			END_IF
+		END_IF
+	E_HeaterPhase.WriteRun:
+		IF M_RWIo(
+			WriteRequest := TRUE,
+			Address := cRunStopAddress,
+			Quantity := 1,
+			Buffer := ADR(_WriteSetpointWord)) AND NOT _IoFailed THEN
+			_Phase := E_HeaterPhase.ReadRun;
+		END_IF
+	E_HeaterPhase.ReadRun:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cOperationModeAddress,
+			Quantity := 1,
+			Buffer := ADR(_ReadStopWord)) AND NOT _IoFailed THEN
+			IF (_ReadStopWord AND cAutomaticRunMask) = cAutomaticRunMode THEN
+				_HeatingWait := _SetRequestHigh;
+				_PollPhase := E_HeaterPhase.PollTemperature;
+				_Phase := E_HeaterPhase.Idle;
+			ELSE
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.CommandVerificationFailed),
+					SourceErrorId := WORD_TO_UDINT(_ReadStopWord),
+					Message := 'Heater automatic RUN was not confirmed');
+			END_IF
+		END_IF
+	E_HeaterPhase.Idle:
+		M_RunReadWrite := M_PollReadWrite();
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunStarting" Id="{62bc0508-d2c0-49ec-b4d4-f6ee53358c8c}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RunStarting : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RunStarting := FALSE;
+_Transport.M_Connect(Connect := TRUE);
+CASE _StartupPhase OF
+	E_HeaterPhase.DrainForStart:
+		_Transport.M_CyclicUpdate();
+		IF _Transport.M_Clear() THEN
+			M_ResetRWIo();
+			_StartupPhase := E_HeaterPhase.ReadInputType;
+		END_IF
+	E_HeaterPhase.ReadInputType:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cInputTypeAddress,
+			Quantity := 1,
+			Buffer := ADR(_InputType)) AND NOT _IoFailed THEN
+			_InputTypeRead := TRUE;
+			_UnitConfirmed := M_IsCelsiusInputType(InputType := WORD_TO_UINT(_InputType));
+			IF NOT _UnitConfirmed THEN
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.UnsupportedInputType),
+					SourceErrorId := WORD_TO_UDINT(_InputType),
+					Message := 'Heater input type is not Celsius');
+			ELSIF _InputType <> _ActiveConfig.ExpectedInputType THEN
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.InputTypeMismatch),
+					SourceErrorId := WORD_TO_UDINT(_InputType),
+					Message := 'Heater input type differs from configured type');
+			ELSE
+				_StartupPhase := E_HeaterPhase.ReadDecimal;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadDecimal:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cDecimalPointPositionAddress,
+			Quantity := 1,
+			Buffer := ADR(_DecimalPointPosition)) AND NOT _IoFailed THEN
+			_DecimalPointPositionRead := TRUE;
+			IF _DecimalPointPosition = 1 THEN
+				_StartupPhase := E_HeaterPhase.ReadSvSelection;
+			ELSE
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.InvalidConfiguration),
+					SourceErrorId := WORD_TO_UDINT(_DecimalPointPosition),
+					Message := 'Heater decimal position must be one');
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadSvSelection:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cSvSelectionAddress,
+			Quantity := 1,
+			Buffer := ADR(_SvSelectionWord)) AND NOT _IoFailed THEN
+			IF _SvSelectionWord = 1 THEN
+				_StartupPhase := E_HeaterPhase.ReadTimerFunction;
+			ELSE
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.SvSelectionFault),
+					SourceErrorId := WORD_TO_UDINT(_SvSelectionWord),
+					Message := 'Heater SV selection must be SV1');
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadTimerFunction:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cTimerFunctionAddress,
+			Quantity := 1,
+			Buffer := ADR(_TimerFunctionWord)) AND NOT _IoFailed THEN
+			IF _TimerFunctionWord = 0 THEN
+				_StartupPhase := E_HeaterPhase.Terminal;
+			ELSE
+				M_AddError(
+					MainErrorId := TO_UDINT(E_HeaterErrorId.SvSelectionFault),
+					SourceErrorId := WORD_TO_UDINT(_TimerFunctionWord),
+					Message := 'Heater timer function must be unused');
+			END_IF
+		END_IF
+	E_HeaterPhase.Terminal:
+		M_RunStarting := TRUE;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunStop" Id="{a552b2c1-789b-4849-9619-17734fd717fb}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RunStop : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RunStop := FALSE;
+IF _StopFailed THEN
+	// 故障結束時仍先完成本地 drain，但不重新啟動 StopTimeout。
+	_Transport.M_CyclicUpdate();
+	IF _Transport.M_Clear() THEN
+		M_ResetRWIo();
+		_StopPending := FALSE;
+		M_RunStop := TRUE;
+	END_IF
+	RETURN;
+END_IF
+IF H_StopTimedOut() THEN
+	_StopFailed := TRUE;
+	_StopUnconfirmed := TRUE;
+	_StopDone := FALSE;
+	_StopPending := FALSE;
+	IF _CommunicationLost OR (_IoAttempts > 1) OR NOT _StopHadResponse THEN
+		_CommunicationLost := TRUE;
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.CommunicationFault),
+			SourceErrorId := _IoSourceErrorId,
+			Message := 'Heater stop communication deadline expired');
+	ELSE
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.CleanupFailed),
+			SourceErrorId := WORD_TO_UDINT(_ReadStopWord),
+			Message := 'Heater STOP was not confirmed before deadline');
+	END_IF
+	RETURN;
+END_IF
+CASE _Phase OF
+	E_HeaterPhase.DrainForStop:
+		_Transport.M_CyclicUpdate();
+		IF _Transport.M_Clear() THEN
+			M_ResetRWIo();
+			_WriteSetpointWord := cStopCommand;
+			_Phase := E_HeaterPhase.WriteStop;
+		END_IF
+	E_HeaterPhase.WriteStop:
+		IF M_RWIo(
+			WriteRequest := TRUE,
+			Address := cRunStopAddress,
+			Quantity := 1,
+			Buffer := ADR(_WriteSetpointWord)) THEN
+			IF _IoFailed THEN
+				_StopFailed := TRUE;
+			ELSE
+				_Phase := E_HeaterPhase.ReadStop;
+			END_IF
+		END_IF
+	E_HeaterPhase.ReadStop:
+		IF M_RWIo(
+			WriteRequest := FALSE,
+			Address := cOperationModeAddress,
+			Quantity := 1,
+			Buffer := ADR(_ReadStopWord)) THEN
+			IF _IoFailed THEN
+				_StopFailed := TRUE;
+			ELSIF (_ReadStopWord AND cOperationModeMask) = cStoppedMode THEN
+				_StopDone := TRUE;
+				_StopUnconfirmed := FALSE;
+				_StopPending := FALSE;
+				_Phase := E_HeaterPhase.Idle;
+				M_RunStop := TRUE;
+			END_IF
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RWIo" Id="{5e56f139-6006-43ae-a222-49811b3d574e}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RWIo : BOOL
+VAR_INPUT
+	WriteRequest : BOOL;
+	Address : UINT;
+	Quantity : UINT;
+	Buffer : POINTER TO WORD;
+END_VAR
+VAR
+	bTerminal : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RWIo := FALSE;
+// transport 自身不重試；每筆上層首次 + 3 次重試，不重疊其他請求。
+IF _IoDraining THEN
+	_Transport.M_CyclicUpdate();
+	IF _Transport.M_Clear() THEN
+		_IoDraining := FALSE;
+		IF _IoFailed THEN
+			M_RWIo := TRUE;
+		END_IF
+	END_IF
+	RETURN;
+END_IF
+IF NOT _IoActive THEN
+	_IoAttempts := _IoAttempts + 1;
+	_IoActive := TRUE;
+END_IF
+IF H_CommunicationTimedOut() THEN
+	bTerminal := TRUE;
+	_IoSourceErrorId := TO_UDINT(E_HeaterErrorId.CommunicationFault);
+ELSE
+	IF WriteRequest THEN
+		bTerminal := _Transport.M_WriteRequest(
+			UnitID := _ActiveConfig.SlaveId,
+			StartAddress := Address,
+			Quantity := Quantity,
+			pAddress := Buffer,
+			Timeout := _ActiveConfig.Timeout);
+	ELSE
+		bTerminal := _Transport.M_ReadRequest(
+			UnitID := _ActiveConfig.SlaveId,
+			StartAddress := Address,
+			Quantity := Quantity,
+			pAddress := Buffer,
+			Timeout := _ActiveConfig.Timeout);
+	END_IF
+	IF bTerminal THEN
+		_IoSourceErrorId := _Transport.S_ErrorId;
+	END_IF
+END_IF
+IF NOT bTerminal THEN
+	RETURN;
+END_IF
+_IoActive := FALSE;
+IF _Transport.S_Error OR H_CommunicationTimedOut() THEN
+	_StableActive := FALSE;
+	_TargetReached := FALSE;
+	_MeasurementValid := FALSE;
+	_IoFailed := _IoAttempts >= 4;
+	_IoDraining := TRUE;
+	IF _IoFailed THEN
+		_CommunicationLost := TRUE;
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.CommunicationFault),
+			SourceErrorId := _IoSourceErrorId,
+			Message := 'Heater communication failed after four attempts');
+	END_IF
+	RETURN;
+END_IF
+IF _Transport.S_Done THEN
+	IF _StopPending THEN
+		_StopHadResponse := TRUE;
+	END_IF
+	IF PackMLOut.eStateCurrent = E_PackMLState.Clearing THEN
+		_ClearHadResponse := TRUE;
+	END_IF
+	_IoAttempts := 0;
+	_IoFailed := FALSE;
+	_CommunicationLost := FALSE;
+	M_RWIo := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SetTemperature" Id="{31f8141d-b8d7-4f21-b59e-125fcc747eb2}">
+      <Declaration><![CDATA[METHOD M_SetTemperature : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+	Setpoint : LREAL;
+END_VAR
+
+VAR_OUTPUT
+	Busy	: BOOL;
+	Done	: BOOL;
+	Error	: BOOL;
+	ErrorId	: UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_SetTemperature := FALSE;
+Busy := FALSE;
+Done := FALSE;
+Error := FALSE;
+ErrorId := 0;
+// Non-owner 不得撤銷既有 owner 的命令或產生設備副作用。
+IF NOT M_IsResourceOwner(OwnerId := OwnerId) THEN
+	Error := TRUE;
+	ErrorId := TO_UDINT(E_HeaterErrorId.NonOwnerRejected);
+	RETURN;
+END_IF
+IF NOT IsEnabled OR (_ActiveMode <> E_ModbusDeviceProfileMode.ReadWrite) THEN
+	RETURN;
+END_IF
+M_SetTemperature := TRUE;
+_SetLastExecute := Execute;
+IF NOT Execute THEN
+	// #36：已接受的加熱請求撤回時，安全停止必須跨 scan 完成。
+	// 同 scan FALSE -> TRUE 仍不重新 arm；反覆 FALSE 不重啟停止期限。
+	_SetRearmPending := _SetRequestHigh;
+	IF _SetRequestHigh AND NOT _SetCancelledByStop THEN
+		M_RequestSafeStop();
+	END_IF
+	Busy := _StopPending OR (_StopFailed AND _StopUnconfirmed);
+	Error := _StopFailed OR bError;
+	IF Error THEN
+		ErrorId := udiErrorID;
+	END_IF
+	_StableActive := FALSE;
+	_HeatingWait := FALSE;
+	_TargetReached := FALSE;
+	_InTolerance := FALSE;
+	M_SetTemperature := TRUE;
+	RETURN;
+END_IF
+IF _SetRearmPending THEN
+	Busy := TRUE;
+	RETURN;
+END_IF
+IF bError THEN
+	Error := TRUE;
+	ErrorId := udiErrorID;
+	M_SetTemperature := TRUE;
+	RETURN;
+END_IF
+IF _StopPending THEN
+	Busy := TRUE;
+	RETURN;
+END_IF
+IF _SetCancelledByStop AND _SetRequestHigh THEN
+	// 舊請求已取消；殘溫不能讓它重新 Busy / Done 或送出 RUN。
+	RETURN;
+END_IF
+IF NOT _SetRequestHigh THEN
+	IF NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Setpoint) THEN
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.InvalidTarget),
+			SourceErrorId := 0,
+			Message := 'Heater target temperature must be finite');
+		Error := TRUE;
+		ErrorId := TO_UDINT(E_HeaterErrorId.InvalidTarget);
+		M_SetTemperature := TRUE;
+		RETURN;
+	END_IF
+	IF NOT ((Setpoint >= cMinTargetTemperatureDegC) AND (Setpoint <= cMaxTargetTemperatureDegC)) THEN
+		M_AddError(
+			MainErrorId := TO_UDINT(E_HeaterErrorId.InvalidTarget),
+			SourceErrorId := 0,
+			Message := 'Heater target temperature out of range');
+		Error := TRUE;
+		ErrorId := TO_UDINT(E_HeaterErrorId.InvalidTarget);
+		M_SetTemperature := TRUE;
+		RETURN;
+	END_IF
+	_SetRequestHigh := TRUE;
+	_SetCancelledByStop := FALSE;
+	_ActiveSetpoint := Setpoint;
+	_TargetReached := FALSE;
+	_StableActive := FALSE;
+	_HeatingWait := FALSE;
+	_StopDone := FALSE;
+	_Phase := E_HeaterPhase.DrainForStart;
+END_IF
+// TRUE 期間 Setpoint 的後續變動不影響本次 snapshot。
+Done := _TargetReached;
+Busy := NOT Done;
+M_SetTemperature := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Stop" Id="{81907467-2f60-4601-b336-612681610dda}">
+      <Declaration><![CDATA[METHOD M_Stop : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+END_VAR
+
+VAR_OUTPUT
+	Busy	: BOOL;
+	Done	: BOOL;
+	Error	: BOOL;
+	ErrorId	: UDINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Stop := FALSE;
+// #36：逾時只結束本地交易；沒有 STOP 確認，Busy 不可回 FALSE。
+// 即使 PackML 已離開 Execute，caller 仍能觀察未確認狀態；BOOL 仍表示接受。
+Busy := _StopPending OR (_StopFailed AND _StopUnconfirmed);
+Done := FALSE;
+Error := _StopFailed OR bError;
+ErrorId := 0;
+IF Error THEN
+	ErrorId := udiErrorID;
+END_IF
+IF NOT M_IsResourceOwner(OwnerId := OwnerId) THEN
+	Error := TRUE;
+	ErrorId := TO_UDINT(E_HeaterErrorId.NonOwnerRejected);
+	RETURN;
+END_IF
+IF NOT IsEnabled OR (_ActiveMode <> E_ModbusDeviceProfileMode.ReadWrite) THEN
+	RETURN;
+END_IF
+M_Stop := TRUE;
+_StopLastExecute := Execute;
+IF NOT Execute THEN
+	_StopRearmPending := _StopRequestHigh;
+	M_Stop := TRUE;
+	RETURN;
+END_IF
+IF _StopRearmPending THEN
+	Busy := _StopPending OR (_StopFailed AND _StopUnconfirmed);
+	RETURN;
+END_IF
+IF NOT _StopRequestHigh THEN
+	_StopRequestHigh := TRUE;
+	M_RequestSafeStop();
+END_IF
+Error := _StopFailed OR bError;
+IF Error THEN
+	ErrorId := udiErrorID;
+END_IF
+Busy := _StopPending OR (_StopFailed AND _StopUnconfirmed);
+Done := _StopDone AND NOT _StopPending AND NOT _StopFailed;
+M_Stop := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ValidateConfig" Id="{bbe70de3-d341-49a4-84a8-8ef80e21d7b1}" FolderPath="private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ValidateConfig : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.ToleranceDegC) THEN
+	M_ValidateConfig := FALSE;
+	RETURN;
+END_IF
+// 在任何浮點比較前以位元檢查排除 NaN / Infinity，不修正設定。
+M_ValidateConfig := (Config.SlaveId >= 1) AND (Config.SlaveId <= 99)
+	AND M_IsCelsiusInputType(InputType := Config.ExpectedInputType)
+	AND (Config.ToleranceDegC > 0.0) AND (Config.ToleranceDegC <= 20.0)
+	AND (Config.StableTime >= T#0MS) AND (Config.StableTime <= T#10M)
+	AND (Config.HeatingTimeout > Config.StableTime) AND (Config.HeatingTimeout <= T#20M)
+	AND (Config.Timeout > T#0MS) AND (Config.Timeout <= T#5S)
+	AND (Config.StopTimeout > T#0MS) AND (Config.StopTimeout <= T#10M)
+	AND (TIME_TO_UDINT(Config.StopTimeout) >= TIME_TO_UDINT(Config.Timeout) * 2);]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="TemperatureSetpoint" Id="{abe089d9-f9c8-42b4-bed1-84ea37f5a461}">
+      <Declaration><![CDATA[PROPERTY TemperatureSetpoint : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{8fd47a64-3e79-49ba-8872-3972e05d4ef7}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[TemperatureSetpoint := _ActiveSetpoint;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

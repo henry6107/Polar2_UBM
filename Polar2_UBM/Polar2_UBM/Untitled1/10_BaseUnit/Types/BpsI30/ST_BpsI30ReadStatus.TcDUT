@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_BpsI30ReadStatus" Id="{92fb236e-74a1-48bb-8ca4-28cd9d70b520}">
+    <Declaration><![CDATA[(*! 本專案設備層的只讀資料快照；不是 Module Alarm／ErrorId 公開契約。
+ReadFailed 僅在單次交易終止失敗的 scan 為 TRUE。Valid=FALSE 時保留數值供診斷，禁止當成有效新資料。
+Warning／Message 僅保留原始 bitmask，不在此定義 acknowledge、解除事件或歷史紀錄。 *)
+TYPE ST_BpsI30ReadStatus :
+STRUCT
+	StartBusy : BOOL;
+	StartDone : BOOL;
+	StartAllowed : BOOL;
+	TransportUnavailable : BOOL;
+	InvalidTransportConfig : BOOL;
+	DeviceTypeValid : BOOL;
+	DeviceTypeRaw : WORD;
+	AoutAssignmentValid : BOOL;
+	AoutAssignmentRaw : WORD;
+	AoutAssignmentMismatch : BOOL;
+	PlcSafeTimeoutValid : BOOL;
+	PlcSafeTimeoutRaw : WORD;
+	SnapshotValid : BOOL;
+	SnapshotSequence : UDINT;
+	// 接受 request 與成功 response 分開標記，排除切換前已在途的回應。
+	LastSnapshotRequestSequence : UDINT;
+	SnapshotRequestSequence : UDINT;
+	SnapshotRequestedAtMs : ULINT;
+	SnapshotReceivedAtMs : ULINT;
+	PumpStateRaw : WORD;
+	ActualSpeedRaw : WORD;
+	ActualProcessRaw : WORD;
+	SetpointSpeedRaw : WORD;
+	SetpointProcessRaw : WORD;
+	ErrorBits : WORD;
+	WarningBits : WORD;
+	MessageBits : WORD;
+	ReadFailed : BOOL;
+	FailedFunction : BYTE;
+	FailedAddress : UINT;
+	TransportErrorId : UDINT;
+	FaultReadBusy : BOOL;
+	FaultReadDone : BOOL;
+	FaultReadSucceeded : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

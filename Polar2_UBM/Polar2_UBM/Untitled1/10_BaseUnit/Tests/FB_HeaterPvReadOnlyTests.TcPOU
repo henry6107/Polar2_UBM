@@ -1,0 +1,870 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_HeaterPvReadOnlyTests" Id="{ce34ee96-9add-436c-97f7-2b22fd521d59}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_HeaterPvReadOnlyTests EXTENDS TcUnit.FB_TestSuite
+VAR
+	ScanChecksPass : ARRAY[1..14] OF BOOL;
+	ScanCheckMessage : ARRAY[1..14] OF STRING(255);
+	Sut : ARRAY[1..14] OF FB_ReadOnlyHeaterFixture;
+	Fake : ARRAY[1..14] OF FB_FakeModbusRTU;
+	Input : ARRAY[1..14] OF ST_PML_Base_In;
+	Scan : ARRAY[1..14] OF UINT;
+	Finished : ARRAY[1..14] OF BOOL;
+	Stage : ARRAY[1..14] OF E_HeaterTestStage;
+	Ready : ARRAY[1..14] OF BOOL;
+	Raw : ARRAY[1..14] OF WORD;
+	PvRaw : ARRAY[1..14] OF WORD;
+	Temperature : ARRAY[1..14] OF LREAL;
+	Valid : ARRAY[1..14] OF BOOL;
+	Tolerance : ARRAY[1..14] OF BOOL;
+	SawValid : ARRAY[1..14] OF BOOL;
+	SawSample : ARRAY[1..14] OF BOOL;
+	SawIdle : ARRAY[1..14] OF BOOL;
+	SawExecute : ARRAY[1..14] OF BOOL;
+	SawFault : ARRAY[1..14] OF BOOL;
+	SawStale : ARRAY[1..14] OF BOOL;
+	Recover : ARRAY[1..14] OF BOOL;
+	CompletedPv : ARRAY[1..14] OF UINT;
+	ValidSamples : ARRAY[1..14] OF UINT;
+	DrainAcceptCount : ARRAY[1..14] OF UINT;
+END_VAR
+VAR CONSTANT
+	cDelta : LREAL := 0.000001;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Test_OrderAndPolling();
+Test_Positive253();
+Test_NegativeFF85();
+Test_ZeroPv();
+Test_DecimalZero();
+Test_DecimalThree();
+Test_DecimalFFFF();
+Test_StaleSampleInvalid();
+Test_PvErrorRecovery();
+Test_BurnoutIndexFive();
+Test_SvIndexSix();
+Test_OverTemperatureBoundary();
+Test_CancelPvAndRestart();
+Test_ConfigSnapshotPv();]]></ST>
+    </Implementation>
+    <Method Name="Drive" Id="{0530597e-0025-42d3-96d0-16b6d72d3d29}">
+      <Declaration><![CDATA[METHOD PRIVATE Drive
+VAR_INPUT
+	Index : UINT;
+END_VAR
+VAR
+	nTraceIndex : UINT;
+	lastDecimalScan : UDINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Input[Index].bCommandChangeRequest THEN
+	Input[Index].bCommandChangeRequest := FALSE;
+ELSIF Recover[Index] THEN
+	CASE Sut[Index].PackMLOut.eStateCurrent OF
+		E_PackMLState.Aborted:
+			Input[Index].eCommand := E_PackMLCommand.Clear;
+			Input[Index].bCommandChangeRequest := TRUE;
+		E_PackMLState.Stopped:
+			Input[Index].eCommand := E_PackMLCommand.Reset;
+			Input[Index].bCommandChangeRequest := TRUE;
+		E_PackMLState.Idle:
+			Input[Index].eCommand := E_PackMLCommand.Start;
+			Input[Index].bCommandChangeRequest := TRUE;
+	END_CASE
+END_IF
+// Abort 先完成一個 FALSE scan 的釋放，再等待 drain 完成。
+IF (Index = 13) AND (Stage[Index] = E_HeaterTestStage.Prepare) AND Fake[Index].S_Busy AND (Fake[Index].PendingAddress = 40001) THEN
+	Input[Index].eCommand := E_PackMLCommand.Abort;
+	Input[Index].bCommandChangeRequest := TRUE;
+	DrainAcceptCount[Index] := Fake[Index].ReadAcceptCount;
+	Stage[Index] := E_HeaterTestStage.StimulusApplied;
+END_IF
+IF (Index = 13) AND (Stage[Index] = E_HeaterTestStage.StimulusApplied) THEN
+	IF NOT (Fake[Index].ReadAcceptCount = DrainAcceptCount[Index]) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'Drain cannot accept another transaction';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+	IF (Sut[Index].PackMLOut.eStateCurrent = E_PackMLState.Aborted) AND NOT Fake[Index].S_Busy THEN
+		Fake[Index].DecimalPosition := 3;
+		Fake[Index].PvWords[0] := 753;
+		Recover[Index] := TRUE;
+		Stage[Index] := E_HeaterTestStage.Verifying;
+	END_IF
+END_IF
+Fake[Index].ScanId := TO_UDINT(Scan[Index]) + 1;
+Sut[Index](PackMLIn := Input[Index], Transport := Fake[Index], bEnable := TRUE, bExternalFault := FALSE);
+Sut[Index].ReadSnapshot(
+	DecimalPosition => Raw[Index],
+	DecimalRead => Ready[Index],
+	Temperature => Temperature[Index],
+	MeasurementValid => Valid[Index],
+	InTolerance => Tolerance[Index],
+	PvRaw => PvRaw[Index]);
+IF Sut[Index].PackMLOut.eStateCurrent = E_PackMLState.Idle THEN
+	SawIdle[Index] := TRUE;
+	IF NOT (NOT Valid[Index]) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'Idle sample must be invalid';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+END_IF
+SawExecute[Index] := SawExecute[Index] OR Sut[Index].IsEnabled;
+SawValid[Index] := SawValid[Index] OR Valid[Index];
+IF Fake[Index].PvReadCount > CompletedPv[Index] THEN
+	SawSample[Index] := TRUE;
+	CompletedPv[Index] := Fake[Index].PvReadCount;
+	IF Valid[Index] THEN
+		ValidSamples[Index] := ValidSamples[Index] + 1;
+	END_IF
+END_IF
+IF NOT (NOT (Tolerance[Index])) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'ReadOnly has no established setpoint';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+IF NOT (Fake[Index].WriteAttemptCount = 0) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'ReadOnly write attempts must be zero';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+IF NOT (Fake[Index].ParameterMismatchCount = 0) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'Pending parameters and pointer must not change';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+IF NOT (NOT (Fake[Index].TraceOverflow)) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'Trace must not overflow';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+IF Fake[Index].ReadAcceptCount > 0 THEN
+	IF NOT ((Fake[Index].AcceptedAddress[1] = 40098) AND (Fake[Index].AcceptedQuantity[1] = 1)) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'First request must be input type 40098/1';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+END_IF
+// 逐筆驗證 PV 不早於最近成功的 decimal，含 recovery 後的新 session。
+lastDecimalScan := 0;
+FOR nTraceIndex := 1 TO MIN(Fake[Index].ReadAcceptCount, 256) DO
+	IF (Fake[Index].AcceptedAddress[nTraceIndex] = 40099) AND Fake[Index].CompletedSuccess[nTraceIndex] THEN
+		lastDecimalScan := Fake[Index].CompletedScan[nTraceIndex];
+	ELSIF Fake[Index].AcceptedAddress[nTraceIndex] = 40001 THEN
+		IF NOT ((lastDecimalScan > 0) AND (Fake[Index].AcceptedScan[nTraceIndex] > lastDecimalScan)) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'PV accepts only after a successful decimal completion scan';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+		IF NOT (Fake[Index].AcceptedQuantity[nTraceIndex] = 7) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'PV quantity must be seven words';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+	END_IF
+END_FOR
+IF Fake[Index].S_Busy AND (Fake[Index].PendingAddress = 40001) THEN
+	IF NOT (NOT (Valid[Index])) THEN
+	IF ScanChecksPass[Index] THEN
+		ScanCheckMessage[Index] := 'Pending PV cannot retain previous validity';
+	END_IF
+	ScanChecksPass[Index] := FALSE;
+END_IF
+	IF SawValid[Index] THEN
+		SawStale[Index] := TRUE;
+	END_IF
+END_IF
+Scan[Index] := Scan[Index] + 1;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_BurnoutIndexFive" Id="{325e8f8a-5208-45c6-8f34-0f183ecc4051}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_BurnoutIndexFive]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[10] THEN
+	RETURN;
+END_IF
+TEST('Pv_BurnoutIndexFive');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[10] = 0 THEN
+	ScanChecksPass[10] := TRUE;
+	ScanCheckMessage[10] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[10] = 0 THEN
+	Sut[10].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[10].Config.SlaveId := 2;
+	Sut[10].Config.Timeout := T#2S;
+	Fake[10].UseRawPv := TRUE;
+	Fake[10].PvWords[0] := 253;
+	Fake[10].PvDelayScans := 8;
+	Fake[10].DelayScans := 4;
+	Fake[10].ClearDelayScans := 5;
+	Fake[10].PvWords[5] := 1;
+END_IF
+Drive(Index := 10);
+IF Sut[10].bError THEN
+	SawFault[10] := TRUE;
+	IF NOT (Sut[10].udiErrorID = TO_UDINT(E_HeaterErrorId.SensorFault)) THEN
+	IF ScanChecksPass[10] THEN
+		ScanCheckMessage[10] := 'Expected SensorFault diagnostic';
+	END_IF
+	ScanChecksPass[10] := FALSE;
+END_IF
+	IF NOT (NOT (Valid[10])) THEN
+	IF ScanChecksPass[10] THEN
+		ScanCheckMessage[10] := 'Fault sample is invalid';
+	END_IF
+	ScanChecksPass[10] := FALSE;
+END_IF
+END_IF
+IF Scan[10] >= 180 THEN
+	AssertTrue(Condition := SawIdle[10] AND SawExecute[10], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawFault[10] AND NOT SawValid[10], Message := 'Burnout must prevent a valid sample');
+	AssertTrue(Condition := ScanChecksPass[10], Message := ScanCheckMessage[10]);
+	Finished[10] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_CancelPvAndRestart" Id="{877a323c-0d78-4280-a8eb-45f555394e04}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_CancelPvAndRestart]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[13] THEN
+	RETURN;
+END_IF
+TEST('Pv_CancelPvAndRestart');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[13] = 0 THEN
+	ScanChecksPass[13] := TRUE;
+	ScanCheckMessage[13] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[13] = 0 THEN
+	Sut[13].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[13].Config.SlaveId := 2;
+	Sut[13].Config.Timeout := T#2S;
+	Fake[13].UseRawPv := TRUE;
+	Fake[13].PvWords[0] := 253;
+	Fake[13].PvDelayScans := 8;
+	Fake[13].DelayScans := 4;
+	Fake[13].ClearDelayScans := 5;
+
+END_IF
+Drive(Index := 13);
+IF Scan[13] >= 300 THEN
+	AssertTrue(Condition := SawIdle[13] AND SawExecute[13], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[13], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Stage[13] = E_HeaterTestStage.Verifying) AND Ready[13] AND (Raw[13] = 3) AND (PvRaw[13] = 753), Message := 'Restart must read changed decimal then changed PV');
+	AssertTrue(Condition := (Fake[13].ClearCount > 0) AND (Fake[13].DecimalReadCount = 2), Message := 'Cancel drains and repeats decimal once');
+	AssertTrue(Condition := (Fake[13].AcceptedAddress[4] = 40098) AND (Fake[13].AcceptedScan[4] > Fake[13].ClearDoneScan), Message := 'New input type waits for drain');
+	AssertFalse(Condition := SawValid[13], Message := 'Canceled first PV and decimal-three restart cannot yield valid temperature');
+	AssertTrue(Condition := ScanChecksPass[13], Message := ScanCheckMessage[13]);
+	Finished[13] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_ConfigSnapshotPv" Id="{eea0e1dd-4927-4c04-a1b7-2de3e66edc26}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_ConfigSnapshotPv]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[14] THEN
+	RETURN;
+END_IF
+TEST('Pv_ConfigSnapshotPv');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[14] = 0 THEN
+	ScanChecksPass[14] := TRUE;
+	ScanCheckMessage[14] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[14] = 0 THEN
+	Sut[14].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[14].Config.SlaveId := 2;
+	Sut[14].Config.Timeout := T#2S;
+	Fake[14].UseRawPv := TRUE;
+	Fake[14].PvWords[0] := 253;
+	Fake[14].PvDelayScans := 8;
+	Fake[14].DelayScans := 4;
+	Fake[14].ClearDelayScans := 5;
+
+END_IF
+IF (Stage[14] = E_HeaterTestStage.Prepare) AND Fake[14].S_Busy AND (Fake[14].PendingAddress = 40001) THEN
+	Sut[14].Config.SlaveId := 3;
+	Sut[14].Config.Timeout := T#3S;
+	Sut[14].eProfileMode := E_ModbusDeviceProfileMode.Disabled;
+	Stage[14] := E_HeaterTestStage.StimulusApplied;
+END_IF
+Drive(Index := 14);
+IF Valid[14] THEN
+	IF NOT (PvRaw[14] = 253) THEN
+	IF ScanChecksPass[14] THEN
+		ScanCheckMessage[14] := 'Snapshot preserves PV raw WORD';
+	END_IF
+	ScanChecksPass[14] := FALSE;
+END_IF
+	IF NOT (ABS((Temperature[14]) - (25.3)) <= cDelta) THEN
+	IF ScanChecksPass[14] THEN
+		ScanCheckMessage[14] := 'Decoded PV temperature';
+	END_IF
+	ScanChecksPass[14] := FALSE;
+END_IF
+END_IF
+IF Scan[14] >= 180 THEN
+	AssertTrue(Condition := SawIdle[14] AND SawExecute[14], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[14], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[14].DecimalReadCount = 1) AND (Fake[14].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := SawValid[14], Message := 'Must observe a valid sample');
+	AssertTrue(Condition := (Stage[14] = E_HeaterTestStage.StimulusApplied) AND (Fake[14].LastUnitId = 2) AND (Fake[14].LastTimeout = T#2S), Message := 'PV must retain Idle configuration and mode');
+	AssertTrue(Condition := ScanChecksPass[14], Message := ScanCheckMessage[14]);
+	Finished[14] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_DecimalFFFF" Id="{b4370dc6-9225-43f4-b20e-332b4f06403b}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_DecimalFFFF]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[7] THEN
+	RETURN;
+END_IF
+TEST('Pv_DecimalFFFF');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[7] = 0 THEN
+	ScanChecksPass[7] := TRUE;
+	ScanCheckMessage[7] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[7] = 0 THEN
+	Sut[7].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[7].Config.SlaveId := 2;
+	Sut[7].Config.Timeout := T#2S;
+	Fake[7].UseRawPv := TRUE;
+	Fake[7].PvWords[0] := 253;
+	Fake[7].PvDelayScans := 8;
+	Fake[7].DelayScans := 4;
+	Fake[7].ClearDelayScans := 5;
+	Fake[7].DecimalPosition := 16#FFFF;
+END_IF
+Drive(Index := 7);
+IF NOT (NOT (Valid[7])) THEN
+	IF ScanChecksPass[7] THEN
+		ScanCheckMessage[7] := 'Unsupported decimal must remain invalid';
+	END_IF
+	ScanChecksPass[7] := FALSE;
+END_IF
+IF NOT (ABS((Temperature[7]) - (0.0)) <= cDelta) THEN
+	IF ScanChecksPass[7] THEN
+		ScanCheckMessage[7] := 'Invalid decimal cannot update cached temperature';
+	END_IF
+	ScanChecksPass[7] := FALSE;
+END_IF
+IF Scan[7] >= 180 THEN
+	AssertTrue(Condition := SawIdle[7] AND SawExecute[7], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[7], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[7].DecimalReadCount = 1) AND (Fake[7].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := (PvRaw[7] = 253) AND NOT SawValid[7], Message := 'Unsupported decimal preserves raw without a valid sample');
+	AssertTrue(Condition := ScanChecksPass[7], Message := ScanCheckMessage[7]);
+	Finished[7] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_DecimalThree" Id="{fe99b3bd-1b9d-487d-a1f7-b1322eadf1b2}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_DecimalThree]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[6] THEN
+	RETURN;
+END_IF
+TEST('Pv_DecimalThree');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[6] = 0 THEN
+	ScanChecksPass[6] := TRUE;
+	ScanCheckMessage[6] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[6] = 0 THEN
+	Sut[6].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[6].Config.SlaveId := 2;
+	Sut[6].Config.Timeout := T#2S;
+	Fake[6].UseRawPv := TRUE;
+	Fake[6].PvWords[0] := 253;
+	Fake[6].PvDelayScans := 8;
+	Fake[6].DelayScans := 4;
+	Fake[6].ClearDelayScans := 5;
+	Fake[6].DecimalPosition := 3;
+END_IF
+Drive(Index := 6);
+IF NOT (NOT (Valid[6])) THEN
+	IF ScanChecksPass[6] THEN
+		ScanCheckMessage[6] := 'Unsupported decimal must remain invalid';
+	END_IF
+	ScanChecksPass[6] := FALSE;
+END_IF
+IF NOT (ABS((Temperature[6]) - (0.0)) <= cDelta) THEN
+	IF ScanChecksPass[6] THEN
+		ScanCheckMessage[6] := 'Invalid decimal cannot update cached temperature';
+	END_IF
+	ScanChecksPass[6] := FALSE;
+END_IF
+IF Scan[6] >= 180 THEN
+	AssertTrue(Condition := SawIdle[6] AND SawExecute[6], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[6], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[6].DecimalReadCount = 1) AND (Fake[6].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := (PvRaw[6] = 253) AND NOT SawValid[6], Message := 'Unsupported decimal preserves raw without a valid sample');
+	AssertTrue(Condition := ScanChecksPass[6], Message := ScanCheckMessage[6]);
+	Finished[6] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_DecimalZero" Id="{8e86fe97-67d0-4827-bda4-2f3565d6527f}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_DecimalZero]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[5] THEN
+	RETURN;
+END_IF
+TEST('Pv_DecimalZero');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[5] = 0 THEN
+	ScanChecksPass[5] := TRUE;
+	ScanCheckMessage[5] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[5] = 0 THEN
+	Sut[5].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[5].Config.SlaveId := 2;
+	Sut[5].Config.Timeout := T#2S;
+	Fake[5].UseRawPv := TRUE;
+	Fake[5].PvWords[0] := 253;
+	Fake[5].PvDelayScans := 8;
+	Fake[5].DelayScans := 4;
+	Fake[5].ClearDelayScans := 5;
+	Fake[5].DecimalPosition := 0;
+END_IF
+Drive(Index := 5);
+IF NOT (NOT (Valid[5])) THEN
+	IF ScanChecksPass[5] THEN
+		ScanCheckMessage[5] := 'Unsupported decimal must remain invalid';
+	END_IF
+	ScanChecksPass[5] := FALSE;
+END_IF
+IF NOT (ABS((Temperature[5]) - (0.0)) <= cDelta) THEN
+	IF ScanChecksPass[5] THEN
+		ScanCheckMessage[5] := 'Invalid decimal cannot update cached temperature';
+	END_IF
+	ScanChecksPass[5] := FALSE;
+END_IF
+IF Scan[5] >= 180 THEN
+	AssertTrue(Condition := SawIdle[5] AND SawExecute[5], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[5], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[5].DecimalReadCount = 1) AND (Fake[5].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := (PvRaw[5] = 253) AND NOT SawValid[5], Message := 'Unsupported decimal preserves raw without a valid sample');
+	AssertTrue(Condition := ScanChecksPass[5], Message := ScanCheckMessage[5]);
+	Finished[5] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_NegativeFF85" Id="{755241ce-85f0-4395-a294-288769b3cde5}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_NegativeFF85]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[3] THEN
+	RETURN;
+END_IF
+TEST('Pv_NegativeFF85');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[3] = 0 THEN
+	ScanChecksPass[3] := TRUE;
+	ScanCheckMessage[3] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[3] = 0 THEN
+	Sut[3].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[3].Config.SlaveId := 2;
+	Sut[3].Config.Timeout := T#2S;
+	Fake[3].UseRawPv := TRUE;
+	Fake[3].PvWords[0] := 253;
+	Fake[3].PvDelayScans := 8;
+	Fake[3].DelayScans := 4;
+	Fake[3].ClearDelayScans := 5;
+	Fake[3].PvWords[0] := 16#FF85;
+END_IF
+Drive(Index := 3);
+IF Valid[3] THEN
+	IF NOT (PvRaw[3] = 16#FF85) THEN
+	IF ScanChecksPass[3] THEN
+		ScanCheckMessage[3] := 'Snapshot preserves PV raw WORD';
+	END_IF
+	ScanChecksPass[3] := FALSE;
+END_IF
+	IF NOT (ABS((Temperature[3]) - (-12.3)) <= cDelta) THEN
+	IF ScanChecksPass[3] THEN
+		ScanCheckMessage[3] := 'Decoded PV temperature';
+	END_IF
+	ScanChecksPass[3] := FALSE;
+END_IF
+END_IF
+IF Scan[3] >= 180 THEN
+	AssertTrue(Condition := SawIdle[3] AND SawExecute[3], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[3], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[3].DecimalReadCount = 1) AND (Fake[3].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := SawValid[3], Message := 'Must observe a valid sample');
+	AssertTrue(Condition := ScanChecksPass[3], Message := ScanCheckMessage[3]);
+	Finished[3] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_OrderAndPolling" Id="{2717f1e5-c4f8-4235-9fcf-5b9235c371bb}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_OrderAndPolling]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[1] THEN
+	RETURN;
+END_IF
+TEST('Pv_OrderAndPolling');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[1] = 0 THEN
+	ScanChecksPass[1] := TRUE;
+	ScanCheckMessage[1] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[1] = 0 THEN
+	Sut[1].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[1].Config.SlaveId := 2;
+	Sut[1].Config.Timeout := T#2S;
+	Fake[1].UseRawPv := TRUE;
+	Fake[1].PvWords[0] := 253;
+	Fake[1].PvDelayScans := 8;
+	Fake[1].DelayScans := 4;
+	Fake[1].ClearDelayScans := 5;
+
+END_IF
+Drive(Index := 1);
+IF Scan[1] >= 180 THEN
+	AssertTrue(Condition := SawIdle[1] AND SawExecute[1], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[1], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[1].DecimalReadCount = 1) AND (Fake[1].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := SawValid[1], Message := 'Must observe a valid sample');
+	AssertTrue(Condition := ScanChecksPass[1], Message := ScanCheckMessage[1]);
+	Finished[1] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_OverTemperatureBoundary" Id="{2add5f54-c769-434c-94da-a8de7730a697}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_OverTemperatureBoundary]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[12] THEN
+	RETURN;
+END_IF
+TEST('Pv_OverTemperatureBoundary');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[12] = 0 THEN
+	ScanChecksPass[12] := TRUE;
+	ScanCheckMessage[12] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[12] = 0 THEN
+	Sut[12].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[12].Config.SlaveId := 2;
+	Sut[12].Config.Timeout := T#2S;
+	Fake[12].UseRawPv := TRUE;
+	Fake[12].PvWords[0] := 253;
+	Fake[12].PvDelayScans := 8;
+	Fake[12].DelayScans := 4;
+	Fake[12].ClearDelayScans := 5;
+	Fake[12].PvSequenceLength := 2;
+	Fake[12].PvSequence[1, 0] := 1599;
+	Fake[12].PvSequence[2, 0] := 1600;
+END_IF
+Drive(Index := 12);
+IF Sut[12].bError THEN
+	SawFault[12] := TRUE;
+	IF NOT (Sut[12].udiErrorID = TO_UDINT(E_HeaterErrorId.OverTemperature)) THEN
+	IF ScanChecksPass[12] THEN
+		ScanCheckMessage[12] := 'Expected OverTemperature diagnostic';
+	END_IF
+	ScanChecksPass[12] := FALSE;
+END_IF
+	IF NOT (NOT (Valid[12])) THEN
+	IF ScanChecksPass[12] THEN
+		ScanCheckMessage[12] := 'Fault sample is invalid';
+	END_IF
+	ScanChecksPass[12] := FALSE;
+END_IF
+END_IF
+IF Scan[12] >= 180 THEN
+	AssertTrue(Condition := SawIdle[12] AND SawExecute[12], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[12], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := SawValid[12] AND SawFault[12], Message := '159.9 valid, 160.0 faults');
+	AssertEquals_LREAL(Expected := 159.9, Actual := Temperature[12], Delta := cDelta, Message := 'Overtemperature cannot overwrite last valid value');
+	AssertTrue(Condition := ScanChecksPass[12], Message := ScanCheckMessage[12]);
+	Finished[12] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Positive253" Id="{7e5d37e5-e67a-4c1d-b65f-8d6f8089311b}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Positive253]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[2] THEN
+	RETURN;
+END_IF
+TEST('Pv_Positive253');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[2] = 0 THEN
+	ScanChecksPass[2] := TRUE;
+	ScanCheckMessage[2] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[2] = 0 THEN
+	Sut[2].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[2].Config.SlaveId := 2;
+	Sut[2].Config.Timeout := T#2S;
+	Fake[2].UseRawPv := TRUE;
+	Fake[2].PvWords[0] := 253;
+	Fake[2].PvDelayScans := 8;
+	Fake[2].DelayScans := 4;
+	Fake[2].ClearDelayScans := 5;
+	Fake[2].PvWords[0] := 253;
+END_IF
+Drive(Index := 2);
+IF Valid[2] THEN
+	IF NOT (PvRaw[2] = 253) THEN
+	IF ScanChecksPass[2] THEN
+		ScanCheckMessage[2] := 'Snapshot preserves PV raw WORD';
+	END_IF
+	ScanChecksPass[2] := FALSE;
+END_IF
+	IF NOT (ABS((Temperature[2]) - (25.3)) <= cDelta) THEN
+	IF ScanChecksPass[2] THEN
+		ScanCheckMessage[2] := 'Decoded PV temperature';
+	END_IF
+	ScanChecksPass[2] := FALSE;
+END_IF
+END_IF
+IF Scan[2] >= 180 THEN
+	AssertTrue(Condition := SawIdle[2] AND SawExecute[2], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[2], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[2].DecimalReadCount = 1) AND (Fake[2].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := SawValid[2], Message := 'Must observe a valid sample');
+	AssertTrue(Condition := ScanChecksPass[2], Message := ScanCheckMessage[2]);
+	Finished[2] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_PvErrorRecovery" Id="{78d55b4a-3aef-415f-bad5-b8be8d23ba3b}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_PvErrorRecovery]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[9] THEN
+	RETURN;
+END_IF
+TEST('Pv_PvErrorRecovery');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[9] = 0 THEN
+	ScanChecksPass[9] := TRUE;
+	ScanCheckMessage[9] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[9] = 0 THEN
+	Sut[9].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[9].Config.SlaveId := 2;
+	Sut[9].Config.Timeout := T#2S;
+	Fake[9].UseRawPv := TRUE;
+	Fake[9].PvWords[0] := 253;
+	Fake[9].PvDelayScans := 8;
+	Fake[9].DelayScans := 4;
+	Fake[9].ClearDelayScans := 5;
+	Fake[9].FailPvRequest := 1;
+END_IF
+Drive(Index := 9);
+IF Sut[9].bError THEN
+	SawFault[9] := TRUE;
+	IF NOT (Sut[9].udiErrorID = TO_UDINT(E_HeaterErrorId.CommunicationFault)) THEN
+	IF ScanChecksPass[9] THEN
+		ScanCheckMessage[9] := 'Expected CommunicationFault diagnostic';
+	END_IF
+	ScanChecksPass[9] := FALSE;
+END_IF
+	IF NOT (NOT (Valid[9])) THEN
+	IF ScanChecksPass[9] THEN
+		ScanCheckMessage[9] := 'Fault sample is invalid';
+	END_IF
+	ScanChecksPass[9] := FALSE;
+END_IF
+	IF NOT (Sut[9].ErrorList[1].SourceErrorId = 16#20001) THEN
+	IF ScanChecksPass[9] THEN
+		ScanCheckMessage[9] := 'Preserve transport error ID';
+	END_IF
+	ScanChecksPass[9] := FALSE;
+END_IF
+	Recover[9] := TRUE;
+END_IF
+IF Scan[9] >= 300 THEN
+	AssertTrue(Condition := SawIdle[9] AND SawExecute[9], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[9], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := SawFault[9] AND SawValid[9] AND (Fake[9].DecimalReadCount >= 2), Message := 'Failure must recover through a new decimal session to valid PV');
+	AssertTrue(Condition := ScanChecksPass[9], Message := ScanCheckMessage[9]);
+	Finished[9] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_StaleSampleInvalid" Id="{d1d0f885-4507-4f85-bff8-4caa7f090c9b}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_StaleSampleInvalid]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[8] THEN
+	RETURN;
+END_IF
+TEST('Pv_StaleSampleInvalid');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[8] = 0 THEN
+	ScanChecksPass[8] := TRUE;
+	ScanCheckMessage[8] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[8] = 0 THEN
+	Sut[8].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[8].Config.SlaveId := 2;
+	Sut[8].Config.Timeout := T#2S;
+	Fake[8].UseRawPv := TRUE;
+	Fake[8].PvWords[0] := 253;
+	Fake[8].PvDelayScans := 8;
+	Fake[8].DelayScans := 4;
+	Fake[8].ClearDelayScans := 5;
+
+END_IF
+Drive(Index := 8);
+IF Valid[8] THEN
+	IF NOT (PvRaw[8] = 253) THEN
+	IF ScanChecksPass[8] THEN
+		ScanCheckMessage[8] := 'Snapshot preserves PV raw WORD';
+	END_IF
+	ScanChecksPass[8] := FALSE;
+END_IF
+	IF NOT (ABS((Temperature[8]) - (25.3)) <= cDelta) THEN
+	IF ScanChecksPass[8] THEN
+		ScanCheckMessage[8] := 'Decoded PV temperature';
+	END_IF
+	ScanChecksPass[8] := FALSE;
+END_IF
+END_IF
+IF SawStale[8] THEN
+	IF NOT (ABS((Temperature[8]) - (25.3)) <= cDelta) THEN
+	IF ScanChecksPass[8] THEN
+		ScanCheckMessage[8] := 'Pending sample keeps historical temperature';
+	END_IF
+	ScanChecksPass[8] := FALSE;
+END_IF
+END_IF
+IF Scan[8] >= 180 THEN
+	AssertTrue(Condition := SawIdle[8] AND SawExecute[8], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[8], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[8].DecimalReadCount = 1) AND (Fake[8].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := SawValid[8], Message := 'Must observe a valid sample');
+	AssertTrue(Condition := SawStale[8] AND (ValidSamples[8] >= 2), Message := 'Next request invalidates old sample and success restores validity');
+	AssertTrue(Condition := ScanChecksPass[8], Message := ScanCheckMessage[8]);
+	Finished[8] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_SvIndexSix" Id="{b9668bc4-0c6c-4767-8d3d-2135f0afa119}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_SvIndexSix]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[11] THEN
+	RETURN;
+END_IF
+TEST('Pv_SvIndexSix');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[11] = 0 THEN
+	ScanChecksPass[11] := TRUE;
+	ScanCheckMessage[11] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[11] = 0 THEN
+	Sut[11].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[11].Config.SlaveId := 2;
+	Sut[11].Config.Timeout := T#2S;
+	Fake[11].UseRawPv := TRUE;
+	Fake[11].PvWords[0] := 253;
+	Fake[11].PvDelayScans := 8;
+	Fake[11].DelayScans := 4;
+	Fake[11].ClearDelayScans := 5;
+	Fake[11].PvWords[6] := 999;
+END_IF
+Drive(Index := 11);
+IF Valid[11] THEN
+	IF NOT (PvRaw[11] = 253) THEN
+	IF ScanChecksPass[11] THEN
+		ScanCheckMessage[11] := 'Snapshot preserves PV raw WORD';
+	END_IF
+	ScanChecksPass[11] := FALSE;
+END_IF
+	IF NOT (ABS((Temperature[11]) - (25.3)) <= cDelta) THEN
+	IF ScanChecksPass[11] THEN
+		ScanCheckMessage[11] := 'Decoded PV temperature';
+	END_IF
+	ScanChecksPass[11] := FALSE;
+END_IF
+END_IF
+IF Scan[11] >= 180 THEN
+	AssertTrue(Condition := SawIdle[11] AND SawExecute[11], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[11], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[11].DecimalReadCount = 1) AND (Fake[11].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := SawValid[11], Message := 'Must observe a valid sample');
+	AssertFalse(Condition := Sut[11].bError, Message := 'SV word is not burnout');
+	AssertTrue(Condition := ScanChecksPass[11], Message := ScanCheckMessage[11]);
+	Finished[11] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_ZeroPv" Id="{e063a2ea-afc3-4ab5-b856-a33bf96264fb}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_ZeroPv]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Finished[4] THEN
+	RETURN;
+END_IF
+TEST('Pv_ZeroPv');
+// 每 scan 累積第一次失敗，結束時才呼叫 TcUnit assertion，避免超出容量。
+IF Scan[4] = 0 THEN
+	ScanChecksPass[4] := TRUE;
+	ScanCheckMessage[4] := 'All observed scan invariants must hold';
+END_IF
+IF Scan[4] = 0 THEN
+	Sut[4].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	Sut[4].Config.SlaveId := 2;
+	Sut[4].Config.Timeout := T#2S;
+	Fake[4].UseRawPv := TRUE;
+	Fake[4].PvWords[0] := 253;
+	Fake[4].PvDelayScans := 8;
+	Fake[4].DelayScans := 4;
+	Fake[4].ClearDelayScans := 5;
+	Fake[4].PvWords[0] := 0;
+END_IF
+Drive(Index := 4);
+IF Valid[4] THEN
+	IF NOT (PvRaw[4] = 0) THEN
+	IF ScanChecksPass[4] THEN
+		ScanCheckMessage[4] := 'Snapshot preserves PV raw WORD';
+	END_IF
+	ScanChecksPass[4] := FALSE;
+END_IF
+	IF NOT (ABS((Temperature[4]) - (0.0)) <= cDelta) THEN
+	IF ScanChecksPass[4] THEN
+		ScanCheckMessage[4] := 'Decoded PV temperature';
+	END_IF
+	ScanChecksPass[4] := FALSE;
+END_IF
+END_IF
+IF Scan[4] >= 180 THEN
+	AssertTrue(Condition := SawIdle[4] AND SawExecute[4], Message := 'Fixture must reach Idle and Execute before timeout');
+	AssertTrue(Condition := SawSample[4], Message := 'At least one PV sample must finish');
+	AssertTrue(Condition := (Fake[4].DecimalReadCount = 1) AND (Fake[4].PvReadCount >= 2), Message := 'Cache decimal once and poll PV repeatedly');
+	AssertTrue(Condition := SawValid[4], Message := 'Must observe a valid sample');
+	AssertTrue(Condition := ScanChecksPass[4], Message := ScanCheckMessage[4]);
+	Finished[4] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

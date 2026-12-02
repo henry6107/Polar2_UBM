@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_NozzleSupplyErrorId" Id="{b5803941-5a22-4754-896e-cb6bff026f1b}">
+    <Declaration><![CDATA[(*
+	Nozzle Supply／Suckback BaseUnit 經 M_Supply、M_Stop 的 ErrorId 與 BaseUnit udiErrorID 回報的穩定 ID。
+	方法回傳 FALSE 時 ErrorId 為拒絕原因（NotOwner、NotEnabled、InvalidStopParam、InvalidSupplyParam、OperationActive、RearmRequired），拒絕不產生設備副作用；
+	Error=TRUE 時 ErrorId 為該次 sequence 的根因（first-error-wins）。
+	採用 76xx 十進位區段（區段表見 E_ChamberErrorId 開頭註解）。數值為本 PR 提出的配置，合併發布後不得重新編號或重用。
+*)
+{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_NozzleSupplyErrorId :
+(
+	None := 0,
+	NotOwner := 7601, // 拒絕：OwnerId 不是目前 Resource owner（含 OwnerId=0）。
+	NotEnabled := 7602, // 拒絕：BaseUnit 不在 PackML Execute。
+	InvalidStopParam := 7603, // Gap 超過 T#60S，或回吸開度不在 0～Supply 開度 %（Supply 開度不在 0～100 % 也算）。Idle 時拒絕；閥還開著時全關後回 Error。
+	OperationActive := 7604, // 拒絕：另一個 request 的 sequence 尚未結束。
+	RearmRequired := 7605, // 拒絕：Execute 持續 TRUE 但這次上升沿已被消耗，撤回後再給 TRUE。
+	OutputsReachTimeout := 7606, // 輸出一直沒到位，超過 OutputsReachTimeout。
+	DeviceFault := 7607, // adapter 回報設備錯誤（閥 Error、VTEP 錯誤）；SourceErrorId = 設備錯誤碼。
+	Interrupted := 7608, // sequence 進行中 BaseUnit 離開 PackML Execute（Stop、Abort、Disable）。
+	InvalidInternalState := 7609, // 內部 stage 超出定義；SourceErrorId = stage 數值。
+	InvalidSupplyParam := 7610 // Supply 開度不在 0～100 %。Idle 時拒絕；閥還開著時全關後回 Error。
+) UDINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <GVL Name="GVL_Constant" Id="{df401b6e-b38f-456c-8c71-e4418d258afd}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	cChamber1Type : STRING := 'Chamber1';
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

@@ -1,0 +1,524 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_FakeModbusRTU" Id="{196ee32e-2809-471b-a6ca-e6201c8ba2b2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_FakeModbusRTU IMPLEMENTS I_ModbusRTU
+VAR_INPUT
+	ControllerError : WORD;
+	SvSelection : WORD := 1;
+	TimerFunction : WORD;
+	HoldSetpointFeedback : BOOL;
+	InputType : WORD := 0; // 預設為合法 °C 類型。
+	InputTypeDelayScans : UINT := 2;
+	FailDecimalRequest : UINT;
+	FailInputTypeRequest : UINT;
+	DecimalPosition : WORD := 1;
+	FailNextRead : BOOL;
+	ScanId : UDINT; // 由各案例在每次 SUT cyclic 前設定。
+	UseRawPv : BOOL;
+	PvWords : ARRAY[0..6] OF WORD;
+	PvSequence : ARRAY[1..16, 0..6] OF WORD;
+	PvSequenceLength : UINT;
+	PvDelayScans : UINT := 4;
+	FailPvRequest : UINT; // 以 PV 接受序號指定一次失敗；0=不注入。
+	PvDegC : LREAL := 25.0; // °C
+	SensorFault : BOOL;
+	CommunicationFault : BOOL;
+	HoldRunFeedback : BOOL;
+	ManualDuringRun : BOOL; // 0037H bit 2；只在 RUN feedback 時生效。
+	DelayScans : UINT := 2;
+	ClearDelayScans : UINT := 3;
+END_VAR
+VAR_OUTPUT
+	ControllerErrorReadCount : UINT;
+	SvSelectionReadCount : UINT;
+	TimerFunctionReadCount : UINT;
+	DecimalAcceptCount : UINT;
+	InputTypeAcceptCount : UINT;
+	InputTypeReadCount : UINT;
+	DecimalReadCount : UINT;
+	ReadAcceptCount : UINT;
+	WriteAttemptCount : UINT;
+	LastUnitId : BYTE;
+	LastTimeout : TIME;
+	LastQuantity : UINT;
+	LastPointer : POINTER TO WORD;
+	AcceptedAddress : ARRAY[1..256] OF UINT;
+	AcceptedUnit : ARRAY[1..256] OF BYTE;
+	AcceptedQuantity : ARRAY[1..256] OF UINT;
+	AcceptedTimeout : ARRAY[1..256] OF TIME;
+	AcceptedPointer : ARRAY[1..256] OF POINTER TO WORD;
+	TraceOverflow : BOOL;
+	AcceptedScan : ARRAY[1..256] OF UDINT;
+	CompletedScan : ARRAY[1..256] OF UDINT;
+	CompletedSuccess : ARRAY[1..256] OF BOOL;
+	PvAcceptCount : UINT;
+	ClearDoneScan : UDINT;
+	ActualSvDegC : LREAL; // °C
+	RunCoil : BOOL; // 相容名稱：表示邏輯 RUN feedback；實際通訊使用 holding register，並非 coil。
+	RunWriteCount : UINT;
+	StopWriteCount : UINT;
+	SetpointWriteCount : UINT;
+	StopReadCount : UINT;
+	PvReadCount : UINT;
+	ClearCount : UINT;
+	ParameterMismatchCount : UINT;
+	RunAfterStopCount : UINT;
+END_VAR
+VAR
+	_OwnerId : T_ResourceOwnerId;
+	_Connected : BOOL;
+	_Busy : BOOL;
+	_Done : BOOL;
+	_Error : BOOL;
+	_ErrorId : UDINT;
+	_Clearing : BOOL;
+	_Remaining : UINT;
+	_Write : BOOL;
+	_Address : UINT;
+	_Quantity : UINT;
+	_Pointer : POINTER TO WORD;
+	_WriteValue : WORD;
+	_PvSnapshot : ARRAY[0..6] OF WORD;
+	_InputTypeSnapshot : WORD;
+	_DecimalSnapshot : WORD;
+	_ControllerErrorSnapshot : WORD;
+	_SvSelectionSnapshot : WORD;
+	_TimerFunctionSnapshot : WORD;
+	_ManualDuringRunSnapshot : BOOL;
+	_FailSnapshot : BOOL;
+	_SequenceIndex : UINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[
+]]></ST>
+    </Implementation>
+    <Method Name="M_AbortResource" Id="{05f6f2d7-b6bf-4b02-9960-207547c6ed70}">
+      <Declaration><![CDATA[METHOD M_AbortResource : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Fake 的 ownership 不持有實體設備；沿用 owner 檢查並立即釋放。
+M_AbortResource := M_ReleaseResource(OwnerId := OwnerId);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_AcquireResource" Id="{2a42488a-4059-4624-a632-f8ee85ef0af0}">
+      <Declaration><![CDATA[METHOD M_AcquireResource : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_AcquireResource := (OwnerId <> 0) AND ((_OwnerId = 0) OR (_OwnerId = OwnerId));
+IF M_AcquireResource THEN
+	_OwnerId := OwnerId;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Clear" Id="{a35a100c-b5ea-400b-b209-2d625726f4e0}">
+      <Declaration><![CDATA[METHOD PUBLIC M_Clear : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Clear := FALSE;
+IF _Busy THEN
+	IF NOT _Clearing THEN
+		_Clearing := TRUE;
+		_Remaining := ClearDelayScans;
+		ClearCount := ClearCount + 1;
+	END_IF
+	RETURN;
+END_IF
+_Done := FALSE;
+_Error := FALSE;
+_ErrorId := 0;
+_Clearing := FALSE;
+M_Clear := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Connect" Id="{40ba1757-8321-4d31-adb3-f548a40fadc2}">
+      <Declaration><![CDATA[METHOD PUBLIC M_Connect : BOOL
+VAR_INPUT
+	Connect : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Connected := Connect;
+IF NOT Connect THEN
+	M_Clear();
+END_IF
+M_Connect := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CyclicUpdate" Id="{9430146e-d454-4781-9033-66c48658ce71}">
+      <Declaration><![CDATA[METHOD PUBLIC M_CyclicUpdate : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_CyclicUpdate := FALSE;
+IF _Clearing THEN
+	IF _Remaining > 0 THEN
+		_Remaining := _Remaining - 1;
+	ELSE
+		_Busy := FALSE;
+		_Clearing := FALSE;
+		_Done := FALSE;
+		_Error := FALSE;
+		_Pointer := 0;
+		ClearDoneScan := ScanId;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsResourceOwner" Id="{336c5a90-a4f2-46b2-b9e8-9c79de2148dc}">
+      <Declaration><![CDATA[METHOD M_IsResourceOwner : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsResourceOwner := (OwnerId <> 0) AND (_OwnerId = OwnerId);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Poll" Id="{19f6d4fc-662c-497d-a3ee-7ab9928ca96c}">
+      <Declaration><![CDATA[METHOD PRIVATE M_Poll : BOOL
+VAR_INPUT
+	WriteRequest : BOOL;
+	UnitID : BYTE;
+	StartAddress : UINT;
+	Quantity : UINT;
+	pAddress : POINTER TO WORD;
+	Timeout : TIME;
+END_VAR
+VAR
+	nIndex : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Poll := FALSE;
+IF _Clearing THEN
+	RETURN;
+END_IF
+IF NOT _Busy THEN
+	_Done := FALSE;
+	_Error := FALSE;
+	_ErrorId := 0;
+	IF NOT _Connected OR (pAddress = 0) OR (Quantity = 0) OR (Timeout <= T#0MS)
+		OR (UnitID = 0) OR (UnitID > 247) THEN
+		_Error := TRUE;
+		_ErrorId := 16#10001;
+		M_Poll := TRUE;
+		RETURN;
+	END_IF
+	ReadAcceptCount := ReadAcceptCount + 1;
+	IF ReadAcceptCount <= 256 THEN
+		AcceptedScan[ReadAcceptCount] := ScanId;
+		AcceptedAddress[ReadAcceptCount] := StartAddress;
+		AcceptedUnit[ReadAcceptCount] := UnitID;
+		AcceptedQuantity[ReadAcceptCount] := Quantity;
+		AcceptedTimeout[ReadAcceptCount] := Timeout;
+		AcceptedPointer[ReadAcceptCount] := pAddress;
+	ELSE
+		TraceOverflow := TRUE;
+	END_IF
+	LastUnitId := UnitID;
+	LastTimeout := Timeout;
+	LastQuantity := Quantity;
+	LastPointer := pAddress;
+	_Busy := TRUE;
+	_Write := WriteRequest;
+	_Address := StartAddress;
+	_Quantity := Quantity;
+	_Pointer := pAddress;
+	_Remaining := DelayScans;
+	_InputTypeSnapshot := InputType;
+	_DecimalSnapshot := DecimalPosition;
+	_ControllerErrorSnapshot := ControllerError;
+	_SvSelectionSnapshot := SvSelection;
+	_TimerFunctionSnapshot := TimerFunction;
+	_ManualDuringRunSnapshot := ManualDuringRun;
+	_FailSnapshot := CommunicationFault OR FailNextRead;
+	FailNextRead := FALSE;
+	IF NOT WriteRequest AND (StartAddress = 40098) AND (Quantity = 1) THEN
+		InputTypeAcceptCount := InputTypeAcceptCount + 1;
+		_Remaining := InputTypeDelayScans;
+		_FailSnapshot := _FailSnapshot OR ((FailInputTypeRequest > 0) AND (InputTypeAcceptCount = FailInputTypeRequest));
+	END_IF
+	IF NOT WriteRequest AND (StartAddress = 40099) AND (Quantity = 1) THEN
+		DecimalAcceptCount := DecimalAcceptCount + 1;
+		_FailSnapshot := _FailSnapshot OR ((FailDecimalRequest > 0) AND (DecimalAcceptCount = FailDecimalRequest));
+	END_IF
+	IF NOT WriteRequest AND (StartAddress = 40001) AND (Quantity = 7) THEN
+		PvAcceptCount := PvAcceptCount + 1;
+		IF UseRawPv THEN
+			_Remaining := PvDelayScans;
+			IF (PvSequenceLength > 0) AND (PvSequenceLength <= 16) THEN
+				_SequenceIndex := MIN(PvAcceptCount, PvSequenceLength);
+				FOR nIndex := 0 TO 6 DO
+					_PvSnapshot[nIndex] := PvSequence[_SequenceIndex, nIndex];
+				END_FOR
+			ELSE
+				FOR nIndex := 0 TO 6 DO
+					_PvSnapshot[nIndex] := PvWords[nIndex];
+				END_FOR
+			END_IF
+		ELSE
+			FOR nIndex := 0 TO 6 DO
+				_PvSnapshot[nIndex] := 0;
+			END_FOR
+			_PvSnapshot[0] := INT_TO_WORD(LREAL_TO_INT(PvDegC * 10.0));
+			_PvSnapshot[5] := BOOL_TO_WORD(SensorFault);
+			_PvSnapshot[6] := INT_TO_WORD(LREAL_TO_INT(ActualSvDegC * 10.0));
+		END_IF
+		_FailSnapshot := _FailSnapshot OR ((FailPvRequest > 0) AND (PvAcceptCount = FailPvRequest));
+	END_IF
+	IF WriteRequest THEN
+		_WriteValue := pAddress^;
+	END_IF
+	RETURN;
+END_IF
+// 與 production 相同：active poll 不採用新參數，必須由 caller clear/drain。
+IF (_Write <> WriteRequest) OR (_Address <> StartAddress) OR (_Pointer <> pAddress)
+	OR (_Quantity <> Quantity) OR (LastUnitId <> UnitID) OR (LastTimeout <> Timeout) THEN
+	ParameterMismatchCount := ParameterMismatchCount + 1;
+END_IF
+IF _Remaining > 0 THEN
+	_Remaining := _Remaining - 1;
+	RETURN;
+END_IF
+_Busy := FALSE;
+M_Poll := TRUE;
+IF ReadAcceptCount <= 256 THEN
+	CompletedScan[ReadAcceptCount] := ScanId;
+END_IF
+IF _FailSnapshot THEN
+	_Error := TRUE;
+	_ErrorId := 16#20001;
+	RETURN;
+END_IF
+IF NOT _Write AND (_Address = 40098) AND (_Quantity = 1) THEN
+	_Pointer^ := _InputTypeSnapshot;
+	InputTypeReadCount := InputTypeReadCount + 1;
+ELSIF NOT _Write AND (_Address = 40099) AND (_Quantity = 1) THEN
+	_Pointer^ := _DecimalSnapshot;
+	DecimalReadCount := DecimalReadCount + 1;
+ELSIF NOT _Write AND (_Address = 40055) AND (_Quantity = 1) THEN
+	_Pointer^ := _ControllerErrorSnapshot;
+	ControllerErrorReadCount := ControllerErrorReadCount + 1;
+ELSIF NOT _Write AND (_Address = 40065) AND (_Quantity = 1) THEN
+	_Pointer^ := _SvSelectionSnapshot;
+	SvSelectionReadCount := SvSelectionReadCount + 1;
+ELSIF NOT _Write AND (_Address = 40071) AND (_Quantity = 1) THEN
+	_Pointer^ := _TimerFunctionSnapshot;
+	TimerFunctionReadCount := TimerFunctionReadCount + 1;
+ELSIF NOT _Write AND (_Address = 40007) AND (_Quantity = 1) THEN
+	_Pointer^ := INT_TO_WORD(LREAL_TO_INT(ActualSvDegC * 10.0));
+ELSIF _Write AND (_Address = 40007) AND (_Quantity = 1) THEN
+	IF NOT HoldSetpointFeedback THEN
+		ActualSvDegC := INT_TO_LREAL(WORD_TO_INT(_WriteValue)) / 10.0;
+	END_IF
+	SetpointWriteCount := SetpointWriteCount + 1;
+ELSIF _Write AND (_Address = 40026) AND (_Quantity = 1) THEN
+	IF _WriteValue = 0 THEN
+		IF NOT HoldRunFeedback THEN
+			RunCoil := TRUE;
+		END_IF
+		RunWriteCount := RunWriteCount + 1;
+		IF StopWriteCount > 0 THEN
+			RunAfterStopCount := RunAfterStopCount + 1;
+		END_IF
+	ELSIF _WriteValue = 1 THEN
+		StopWriteCount := StopWriteCount + 1;
+		IF NOT HoldRunFeedback THEN
+			RunCoil := FALSE;
+		END_IF
+	ELSE
+		_Error := TRUE;
+		_ErrorId := 16#10002;
+		RETURN;
+	END_IF
+ELSIF NOT _Write AND (_Address = 40056) AND (_Quantity = 1) THEN
+	// IMR02C16-E3 P.60：STOP=bit 0，RUN=bit 1；不得沿用舊 coil 值。
+	IF RunCoil THEN
+		IF _ManualDuringRunSnapshot THEN
+			_Pointer^ := 16#0006; // RUN + Manual。
+		ELSE
+			_Pointer^ := 16#0002; // RUN + AUTO。
+		END_IF
+	ELSE
+		_Pointer^ := 16#0001;
+	END_IF
+	StopReadCount := StopReadCount + 1;
+ELSIF NOT _Write AND (_Address = 40001) AND (_Quantity = 7) THEN
+	FOR nIndex := 0 TO 6 DO
+		_Pointer[nIndex] := _PvSnapshot[nIndex];
+	END_FOR
+	PvReadCount := PvReadCount + 1;
+ELSE
+	_Error := TRUE;
+	_ErrorId := 16#10002;
+	RETURN;
+END_IF
+_Done := TRUE;
+IF ReadAcceptCount <= 256 THEN
+	CompletedSuccess[ReadAcceptCount] := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ReadRequest" Id="{0770d2c4-7a49-48be-b7d0-d6606e8eaa19}">
+      <Declaration><![CDATA[METHOD PUBLIC M_ReadRequest : BOOL
+VAR_INPUT
+	UnitID : BYTE;
+	StartAddress : UINT;
+	Quantity : UINT;
+	pAddress : POINTER TO WORD;
+	Timeout : TIME := T#1S;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ReadRequest := M_Poll(WriteRequest := FALSE, UnitID := UnitID, StartAddress := StartAddress,
+	Quantity := Quantity, pAddress := pAddress, Timeout := Timeout);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ReleaseResource" Id="{f221d9f1-1b2e-4748-b78c-c5e76a5af3ae}">
+      <Declaration><![CDATA[METHOD M_ReleaseResource : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ReleaseResource := (OwnerId <> 0) AND (_OwnerId = OwnerId);
+IF M_ReleaseResource THEN
+	_OwnerId := 0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Request" Id="{ea5803ba-65b4-40ff-9b5e-a5d6a42f1cff}">
+      <Declaration><![CDATA[METHOD PUBLIC M_Request : BOOL
+VAR_INPUT
+	stModbusRequests : S_ModbusRequest;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Heater 不使用 raw API；Fake 對未實作能力明確拒絕。
+M_Request := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SetRunFeedback" Id="{18d1b874-c086-4bd8-940d-df319c73e9be}">
+      <Declaration><![CDATA[METHOD PUBLIC M_SetRunFeedback
+VAR_INPUT
+	Running : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// 測試用設備 feedback 注入；不送通訊、不改變 pending transaction 或命令計數。
+// RunCoil 由 Fake 自己寫入，caller 不得直接回寫 VAR_OUTPUT。
+RunCoil := Running;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WriteRequest" Id="{276040ab-e6c9-40c5-8ce8-dfdc91137a81}">
+      <Declaration><![CDATA[METHOD PUBLIC M_WriteRequest : BOOL
+VAR_INPUT
+	UnitID : BYTE;
+	StartAddress : UINT;
+	Quantity : UINT;
+	pAddress : POINTER TO WORD;
+	Timeout : TIME := T#1S;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[WriteAttemptCount := WriteAttemptCount + 1;
+M_WriteRequest := M_Poll(WriteRequest := TRUE, UnitID := UnitID, StartAddress := StartAddress,
+	Quantity := Quantity, pAddress := pAddress, Timeout := Timeout);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="PendingAddress" Id="{2ff042f6-e375-495d-ae17-ef5b8a9e4ac3}">
+      <Declaration><![CDATA[PROPERTY PendingAddress : UINT
+]]></Declaration>
+      <Get Name="Get" Id="{441577f3-2603-49f4-b962-29bd15baf68d}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[PendingAddress := _Address;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="PendingWrite" Id="{e17472ae-8b77-47bc-91ea-2488cf0a9b60}">
+      <Declaration><![CDATA[PROPERTY PendingWrite : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{28bb21b1-5024-4fae-b9f0-7e0288cc6cdd}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[PendingWrite := _Write;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="ResourceReleasePending" Id="{05b79e42-0ede-4b4f-a654-6e9025b40078}">
+      <Declaration><![CDATA[PROPERTY ResourceReleasePending : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{0dcddc77-db84-40be-9822-f04b9ccd5b14}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[// Resource lock 立即釋放；通訊排空仍由既有 M_Clear 契約管理。
+ResourceReleasePending := FALSE;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="S_Busy" Id="{3bc03622-127a-4836-be9a-8afd80ed09a5}">
+      <Declaration><![CDATA[PROPERTY S_Busy : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{6ebe296a-b72c-49c5-8df9-5ef2249cb8f1}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[S_Busy := _Busy OR _Clearing;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="S_Done" Id="{4a28fea8-9b28-46ff-8bf9-84204793cdc4}">
+      <Declaration><![CDATA[PROPERTY S_Done : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{455c7bcc-be99-4626-843e-2c1beff88fc4}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[S_Done := _Done;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="S_Error" Id="{a943e396-3e43-4880-b546-60b122643de9}">
+      <Declaration><![CDATA[PROPERTY S_Error : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{037a6cfe-8264-40f7-96fa-9c08285fac4d}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[S_Error := _Error;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="S_ErrorId" Id="{abf88f83-f56e-42f4-a19e-0609aa321e72}">
+      <Declaration><![CDATA[PROPERTY S_ErrorId : UDINT
+]]></Declaration>
+      <Get Name="Get" Id="{863ab3b5-bf53-44da-b91c-7bc1eb17ae8e}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[S_ErrorId := _ErrorId;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

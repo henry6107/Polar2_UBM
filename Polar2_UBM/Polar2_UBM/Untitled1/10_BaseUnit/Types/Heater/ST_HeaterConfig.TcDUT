@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_HeaterConfig" Id="{32016ba4-58fd-49b3-b7d5-345ac2c703c6}">
+    <Declaration><![CDATA[TYPE ST_HeaterConfig :
+STRUCT
+    SlaveId        : BYTE := 1;
+    ExpectedInputType : UINT := 65535; // 未設定不可啟動；0 本身是合法 Input type。
+    ToleranceDegC  : LREAL := 1.0;
+    StableTime     : TIME := T#3S;
+    HeatingTimeout : TIME := T#60S;
+    Timeout    : TIME := T#1S;
+    StopTimeout : TIME := T#5S;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,1116 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozzleSupplyChemicalTests" Id="{78b1cd70-1bce-4bd1-af90-205d522a87bf}" SpecialFunc="None">
+    <Declaration><![CDATA[(*
+	FB_NozzleSupplyChemical_Temp（#28）adapter 的 suite：Y 閥＋回吸閥的輸出與 feedback、Stop Gap／回吸、無效參數、non-owner、逾時、設備錯誤、Abort、撤回與 IsSupply／IsCirculate。
+	共用 sequence core 與 lifecycle 的逐 scan 行為由 FB_NozzleSuckbackSequenceTests、FB_NozzleSupplySuckbackBaseTests 涵蓋，這裡只測 Noz 設備接線。
+	每個 test 使用自己專屬的 FB_NozzleSupplyChemical_Temp（Suite-level VAR），ScanTimeOverride 固定每 scan 10 ms；
+	feedback 由 fixture 以「命令送出後下一 scan 跟隨」模擬，要模擬卡住時把 _FollowY／_FollowSuckback 設為 FALSE。
+	前置條件：本機 UmRT、PRG_UnitTests 掛在 UnitTestTask；不需要 I/O、NC 或 ADS。
+*)
+FUNCTION_BLOCK FB_NozzleSupplyChemicalTests EXTENDS TcUnit.FB_TestSuite
+VAR
+	_CAbort : FB_NozzleSupplyChemical_Temp;
+	_CFaultConflict : FB_NozzleSupplyChemical_Temp;
+	_CFaultInStop : FB_NozzleSupplyChemical_Temp;
+	_CFaultPipehead : FB_NozzleSupplyChemical_Temp;
+	_CFaultRange : FB_NozzleSupplyChemical_Temp;
+	_CFlags : FB_NozzleSupplyChemical_Temp;
+	_CInvalidStop : FB_NozzleSupplyChemical_Temp;
+	_CInvalidSupply : FB_NozzleSupplyChemical_Temp;
+	_CNoFeedback : FB_NozzleSupplyChemical_Temp;
+	_CNonOwner : FB_NozzleSupplyChemical_Temp;
+	_CStop : FB_NozzleSupplyChemical_Temp;
+	_CStopTimeout : FB_NozzleSupplyChemical_Temp;
+	_CSupply : FB_NozzleSupplyChemical_Temp;
+	_CSupply60 : FB_NozzleSupplyChemical_Temp;
+	_CSupplyPipehead : FB_NozzleSupplyChemical_Temp;
+	_CSupplyY : FB_NozzleSupplyChemical_Temp;
+	_CTimeout : FB_NozzleSupplyChemical_Temp;
+	_CWithdraw : FB_NozzleSupplyChemical_Temp;
+	_CStopNoFb : FB_NozzleSupplyChemical_Temp;
+	_FollowY : BOOL; // TRUE：Y 閥 feedback 跟隨命令；FALSE：feedback 維持不變（卡住）。
+	_FollowPipehead : BOOL; // TRUE：管口閥 feedback 跟隨命令；FALSE：維持不變（卡住）。
+	_FollowSuckback : BOOL; // TRUE：回吸閥開度回授跟隨命令；FALSE：維持不變。
+	_SupplyOk : BOOL;
+	_SupplyBusy : BOOL;
+	_SupplyDone : BOOL;
+	_SupplyError : BOOL;
+	_SupplyErrorId : UDINT;
+	_StopOk : BOOL;
+	_StopBusy : BOOL;
+	_StopDone : BOOL;
+	_StopError : BOOL;
+	_StopErrorId : UDINT;
+END_VAR
+VAR CONSTANT
+	cOwnerId : T_ResourceOwnerId := 101;
+	cStartupMaxScans : UINT := 100; // BaseUnit 自動啟動到 Execute 的 scan 上限。
+	cWaitMaxScans : UINT := 400; // 等待一般 sequence 完成的 scan 上限（每 scan 10 ms）。
+	cTimeoutMaxScans : UINT := 1500; // 等待 5 s 到位逾時的 scan 上限。
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[NonOwner_GivenNotAcquired_WhenSupplyOrStop_ThenRejectedWithoutDeviceEffect();
+Supply_GivenSuckbackFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached();
+Supply_GivenYFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached();
+Supply_GivenSupplySuckbackPercent60_WhenSupply_ThenSuckbackValveCommandedAt60();
+Supply_GivenNoFeedbackConfigured_WhenSupply_ThenDoneAfterSettleTime();
+Stop_GivenSupplying_WhenStopWithGaps_ThenYThenSuckbackThenPipeheadInOrderAndCirculate();
+Stop_GivenNoFeedbackConfigured_WhenStop_ThenYThenSuckbackAfterGap1ThenPipeheadAfterGap2();
+Stop_GivenSuckbackFeedbackStuck_WhenStop_ThenTimeoutAllClosedAndError();
+Supply_GivenInvalidOpeningAtIdle_WhenSupply_ThenRejectedWithoutDeviceEffect();
+Stop_GivenInvalidParamAtIdle_WhenStop_ThenRejectedWithoutDeviceEffect();
+Fault_GivenSupplying_WhenYFeedbackConflict_ThenAllClosedAndDeviceFault();
+Fault_GivenSupplying_WhenSuckbackFeedbackOutOfRange_ThenAllClosedAndDeviceFault();
+Supply_GivenYNeverSwitchesToSupply_WhenTimeout_ThenAllClosedAndErrorTimeout();
+Abort_GivenSupplying_WhenPackMLAbort_ThenAllClosedImmediately();
+Supply_GivenSupplying_WhenExecuteWithdrawn_ThenValvesStayAndResultsClear();
+Flags_GivenChemical_WhenIdleSupplyingAndStopped_ThenIsCirculateOnlyWhenSettledAtReturnAndIsSupplyOnlyWhileSupplying();
+Supply_GivenPipeheadFeedbackStuck_WhenSupply_ThenNotDoneUntilAllThreeValvesReached();
+Fault_GivenSupplying_WhenPipeheadFeedbackConflict_ThenAllClosedAndDeviceFault();
+Fault_GivenStopInSuckback_WhenDeviceFault_ThenImmediateSafeCloseWithoutPurge();
+]]></ST>
+    </Implementation>
+    <Folder Name="Fixture" Id="{f67f093e-96e0-4d7f-87ba-59bf034eb9bc}" />
+    <Folder Name="Tests" Id="{2db14fbd-c81d-4355-a735-585743cd59d6}" />
+    <Method Name="Abort_GivenSupplying_WhenPackMLAbort_ThenAllClosedImmediately" Id="{fddfbddd-f8ab-4863-bf28-1b08bc9dc9e6}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Supplying；When PackML Abort；Then Y 閥關、回吸閥 0 %（不回吸），Aborted 時輸出仍全關。
+METHOD Abort_GivenSupplying_WhenPackMLAbort_ThenAllClosedImmediately
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Abort_GivenSupplying_WhenPackMLAbort_ThenAllClosedImmediately');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := TRUE, Noz := _CAbort), Message := 'Precondition: Supplying.');
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CAbort);
+	M_RequestPackMLCommand(Command := E_PackMLCommand.Abort, Noz := _CAbort);
+	IF _CAbort.PackMLOut.eStateCurrent = E_PackMLState.Aborted THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertEquals_UDINT(Expected := TO_UDINT(E_PackMLState.Aborted), Actual := TO_UDINT(_CAbort.PackMLOut.eStateCurrent), Message := 'Expected PackML Aborted.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected all closed after Abort.', Noz := _CAbort);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Fault_GivenStopInSuckback_WhenDeviceFault_ThenImmediateSafeCloseWithoutPurge" Id="{e6229ca9-ddda-4dbd-95d2-3428e0f7700f}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Stop 進行中、回吸閥已降到 20 %；When 設備錯誤；Then 立即全關（Y 閥 Return、回吸 0 %、管口閥關），不繼續 Stop sequence，不 purge、不 drain。
+METHOD Fault_GivenStopInSuckback_WhenDeviceFault_ThenImmediateSafeCloseWithoutPurge
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	bPipeheadOpenBeforeFault : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Fault_GivenStopInSuckback_WhenDeviceFault_ThenImmediateSafeCloseWithoutPurge');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := FALSE, Noz := _CFaultInStop), Message := 'Precondition: Supplying.');
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CFaultInStop);
+	M_CallStop(Execute := TRUE, Gap1 := T#20MS, Gap2 := T#5S, Percent := 20, Noz := _CFaultInStop);
+	IF _CFaultInStop.SuckbackValvePercent < 50.0 THEN
+		EXIT;
+	END_IF
+END_FOR
+bPipeheadOpenBeforeFault := _CFaultInStop.PipeheadValveOpen;
+_FollowSuckback := FALSE;
+_CFaultInStop.SuckbackActualPercent := -5.0;
+M_Scan(Noz := _CFaultInStop);
+M_CallStop(Execute := TRUE, Gap1 := T#20MS, Gap2 := T#5S, Percent := 20, Noz := _CFaultInStop);
+M_Scan(Noz := _CFaultInStop);
+
+AssertTrue(Condition := bPipeheadOpenBeforeFault, Message := 'Precondition: pipehead still open during Gap2.');
+AssertTrue(Condition := _CFaultInStop.bError, Message := 'Expected BaseUnit error on fault.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected immediate safe close, pipehead closed without waiting Gap2.', Noz := _CFaultInStop);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Fault_GivenSupplying_WhenPipeheadFeedbackConflict_ThenAllClosedAndDeviceFault" Id="{da907a2c-e372-4d2f-a542-eb7e27b651f8}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Supplying；When 管口閥 Open 與 Closed feedback 同時成立；Then 全關（Y 閥 Return、管口閥關）、回吸 0 %，BaseUnit 記 DeviceFault（SourceErrorId 7662）並離開 Execute。
+METHOD Fault_GivenSupplying_WhenPipeheadFeedbackConflict_ThenAllClosedAndDeviceFault
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Fault_GivenSupplying_WhenPipeheadFeedbackConflict_ThenAllClosedAndDeviceFault');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := TRUE, Noz := _CFaultPipehead), Message := 'Precondition: Supplying.');
+_FollowPipehead := FALSE;
+_CFaultPipehead.PipeheadOpenFeedback := TRUE;
+_CFaultPipehead.PipeheadClosedFeedback := TRUE;
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CFaultPipehead);
+	M_CallSupply(Execute := TRUE, Noz := _CFaultPipehead);
+	IF _CFaultPipehead.bError THEN
+		EXIT;
+	END_IF
+END_FOR
+M_ScanCount(Count := 5, Noz := _CFaultPipehead);
+
+AssertTrue(Condition := _CFaultPipehead.bError, Message := 'Expected BaseUnit error.');
+AssertFalse(Condition := _CFaultPipehead.IsEnabled, Message := 'Expected BaseUnit left Execute for PackML Abort.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.DeviceFault), Actual := _CFaultPipehead.udiErrorID, Message := 'Expected BaseUnit ErrorId DeviceFault.');
+AssertEquals_UDINT(Expected := 7662, Actual := _CFaultPipehead.ErrorList[1].SourceErrorId, Message := 'Expected adapter source error code.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected all closed after fault.', Noz := _CFaultPipehead);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Fault_GivenSupplying_WhenSuckbackFeedbackOutOfRange_ThenAllClosedAndDeviceFault" Id="{2a6f246a-0cba-4478-b0c8-a48731c7f2e3}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Supplying；When 回吸閥 feedback 為 -5 %（超出 0～100）；Then 全關，BaseUnit 記 DeviceFault（SourceErrorId 7661）並離開 Execute。
+METHOD Fault_GivenSupplying_WhenSuckbackFeedbackOutOfRange_ThenAllClosedAndDeviceFault
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Fault_GivenSupplying_WhenSuckbackFeedbackOutOfRange_ThenAllClosedAndDeviceFault');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := TRUE, Noz := _CFaultRange), Message := 'Precondition: Supplying.');
+_FollowSuckback := FALSE;
+_CFaultRange.SuckbackActualPercent := -5.0;
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CFaultRange);
+	M_CallSupply(Execute := TRUE, Noz := _CFaultRange);
+	IF _CFaultRange.bError THEN
+		EXIT;
+	END_IF
+END_FOR
+M_ScanCount(Count := 5, Noz := _CFaultRange);
+
+AssertTrue(Condition := _CFaultRange.bError, Message := 'Expected BaseUnit error.');
+AssertFalse(Condition := _CFaultRange.IsEnabled, Message := 'Expected BaseUnit left Execute for PackML Abort.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.DeviceFault), Actual := _CFaultRange.udiErrorID, Message := 'Expected BaseUnit ErrorId DeviceFault.');
+AssertEquals_UDINT(Expected := 7661, Actual := _CFaultRange.ErrorList[1].SourceErrorId, Message := 'Expected adapter source error code.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected all closed after fault.', Noz := _CFaultRange);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Fault_GivenSupplying_WhenYFeedbackConflict_ThenAllClosedAndDeviceFault" Id="{6f532153-3d52-43a4-b7b7-5f2e0ff2ccfb}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Supplying；When Y 閥 Supply 與 Return feedback 同時成立；Then 全關（Y 閥 Return）、回吸 0 %，BaseUnit 記 DeviceFault（SourceErrorId 7660）並離開 Execute。
+METHOD Fault_GivenSupplying_WhenYFeedbackConflict_ThenAllClosedAndDeviceFault
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Fault_GivenSupplying_WhenYFeedbackConflict_ThenAllClosedAndDeviceFault');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := TRUE, Noz := _CFaultConflict), Message := 'Precondition: Supplying.');
+_FollowY := FALSE;
+_CFaultConflict.YSupplyFeedback := TRUE;
+_CFaultConflict.YReturnFeedback := TRUE;
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CFaultConflict);
+	M_CallSupply(Execute := TRUE, Noz := _CFaultConflict);
+	IF _CFaultConflict.bError THEN
+		EXIT;
+	END_IF
+END_FOR
+M_ScanCount(Count := 5, Noz := _CFaultConflict);
+
+AssertTrue(Condition := _CFaultConflict.bError, Message := 'Expected BaseUnit error.');
+AssertFalse(Condition := _CFaultConflict.IsEnabled, Message := 'Expected BaseUnit left Execute for PackML Abort.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.DeviceFault), Actual := _CFaultConflict.udiErrorID, Message := 'Expected BaseUnit ErrorId DeviceFault.');
+AssertEquals_UDINT(Expected := 7660, Actual := _CFaultConflict.ErrorList[1].SourceErrorId, Message := 'Expected adapter source error code.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected all closed after fault.', Noz := _CFaultConflict);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Flags_GivenChemical_WhenIdleSupplyingAndStopped_ThenIsCirculateOnlyWhenSettledAtReturnAndIsSupplyOnlyWhileSupplying" Id="{1d335924-c640-4974-9821-f3c1b1bb709b}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Chemical adapter；When Idle、Supplying、Stop 完成；Then IsCirculate 只在 Idle 且 Y 閥 Return、管口閥關、回吸 0 % 到位時 TRUE，IsSupply 只在 Supplying 到位時 TRUE（兩者在 interface 只有 Get，只由 owning FB 寫入）。
+METHOD Flags_GivenChemical_WhenIdleSupplyingAndStopped_ThenIsCirculateOnlyWhenSettledAtReturnAndIsSupplyOnlyWhileSupplying
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	bIdleSupply : BOOL;
+	bIdleCirculate : BOOL;
+	bSupplyingSupply : BOOL;
+	bSupplyingCirculate : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Flags_GivenChemical_WhenIdleSupplyingAndStopped_ThenIsCirculateOnlyWhenSettledAtReturnAndIsSupplyOnlyWhileSupplying');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CFlags);
+AssertTrue(Condition := M_Ready(Noz := _CFlags), Message := 'Precondition: Resource acquired.');
+M_ScanCount(Count := 5, Noz := _CFlags);
+bIdleSupply := _CFlags.IsSupply;
+bIdleCirculate := _CFlags.IsCirculate;
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := TRUE, Noz := _CFlags), Message := 'Precondition: Supplying.');
+bSupplyingSupply := _CFlags.IsSupply;
+bSupplyingCirculate := _CFlags.IsCirculate;
+M_CallSupply(Execute := FALSE, Noz := _CFlags);
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CFlags);
+	M_CallStop(Execute := TRUE, Gap1 := T#20MS, Gap2 := T#20MS, Percent := 50, Noz := _CFlags);
+	IF _StopDone THEN
+		EXIT;
+	END_IF
+END_FOR
+M_ScanCount(Count := 3, Noz := _CFlags);
+
+AssertFalse(Condition := bIdleSupply, Message := 'Expected IsSupply FALSE in Idle.');
+AssertTrue(Condition := bIdleCirculate, Message := 'Expected IsCirculate TRUE in settled Idle.');
+AssertTrue(Condition := bSupplyingSupply, Message := 'Expected IsSupply TRUE while supplying.');
+AssertFalse(Condition := bSupplyingCirculate, Message := 'Expected IsCirculate FALSE while supplying.');
+AssertTrue(Condition := _StopDone, Message := 'Expected Stop Done.');
+AssertFalse(Condition := _CFlags.IsSupply, Message := 'Expected IsSupply FALSE after Stop.');
+AssertTrue(Condition := _CFlags.IsCirculate, Message := 'Expected IsCirculate TRUE after Stop.');
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ArrangeSupplying" Id="{8fc98b2d-f290-45aa-bffb-34bd00fe7654}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(*
+	Arrange：M_Prepare、取得 Resource、接受 Supply 並等到 Done。KeepSupply = FALSE 時再撤回 Supply（Henry 的 M_SafeStopAndRelease 先撤回 Supply 再送 Stop）。
+	回傳 TRUE 表示已在 Supplying。
+*)
+METHOD PRIVATE M_ArrangeSupplying : BOOL
+VAR_INPUT
+	KeepSupply : BOOL;
+	Rate : DINT := 100;
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+VAR
+	nIndex : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ArrangeSupplying := FALSE;
+M_Prepare(Noz := Noz);
+IF NOT M_Ready(Noz := Noz) THEN
+	RETURN;
+END_IF
+
+FOR nIndex := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := Noz);
+	M_CallSupply(Execute := TRUE, Rate := Rate, Noz := Noz);
+	IF _SupplyDone THEN
+		M_ArrangeSupplying := TRUE;
+		EXIT;
+	END_IF
+END_FOR
+
+IF M_ArrangeSupplying AND NOT KeepSupply THEN
+	M_CallSupply(Execute := FALSE, Noz := Noz);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_AssertOutputs" Id="{13818502-2450-4cd6-8125-d091beb2052a}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* 斷言 Y 閥（Supply 與 Return 互斥）、回吸閥、管口閥目前的命令輸出。 *)
+METHOD PRIVATE M_AssertOutputs
+VAR_INPUT
+	SupplyY : BOOL;
+	PipeheadOpen : BOOL;
+	SuckbackPercent : LREAL;
+	Message : STRING(100);
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AssertEquals_BOOL(
+	Expected := SupplyY,
+	Actual := Noz.YSupplyValve,
+	Message := Message);
+AssertEquals_BOOL(
+	Expected := NOT SupplyY,
+	Actual := Noz.YReturnValve,
+	Message := Message);
+AssertEquals_LREAL(
+	Expected := SuckbackPercent,
+	Actual := Noz.SuckbackValvePercent,
+	Delta := 0.001,
+	Message := Message);
+AssertEquals_BOOL(
+	Expected := PipeheadOpen,
+	Actual := Noz.PipeheadValveOpen,
+	Message := Message);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CallStop" Id="{247e30c0-f4ae-4141-adc0-a7fff56f3f85}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* 以 cOwnerId 呼叫 M_Stop，結果存在 _Stop* 。 *)
+METHOD PRIVATE M_CallStop
+VAR_INPUT
+	Execute : BOOL;
+	Gap1 : TIME;
+	Gap2 : TIME;
+	Percent : DINT;
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_StopOk := Noz.M_Stop(
+	OwnerId := cOwnerId,
+	Execute := Execute,
+	tCutDown_Suckback_GapTime := Gap1,
+	tSuckback_Pipehead_GapTime := Gap2,
+	nSuckbackPowerRate := Percent,
+	Busy => _StopBusy,
+	Done => _StopDone,
+	Error => _StopError,
+	ErrorId => _StopErrorId);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CallSupply" Id="{37c73e16-86e4-498b-91ea-04bfab4664e0}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* 以 cOwnerId 呼叫 M_Supply，結果存在 _Supply* 。 *)
+METHOD PRIVATE M_CallSupply
+VAR_INPUT
+	Execute : BOOL;
+	Rate : DINT := 100;
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Noz.SupplySuckbackPercent := Rate;
+_SupplyOk := Noz.M_Supply(
+	OwnerId := cOwnerId,
+	Execute := Execute,
+	Busy => _SupplyBusy,
+	Done => _SupplyDone,
+	Error => _SupplyError,
+	ErrorId => _SupplyErrorId);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Prepare" Id="{48cebd4c-d102-4a3f-820f-320bde15f7a2}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* Arrange：設定 feedback 啟用與初始值（Y 閥 Closed、回吸 0 %），並讓 feedback 跟隨命令。 *)
+METHOD PRIVATE M_Prepare
+VAR_INPUT
+	UseFeedback : BOOL := TRUE;
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_FollowY := TRUE;
+_FollowSuckback := TRUE;
+Noz.YFeedbackEnabled := UseFeedback;
+Noz.SuckbackFeedbackEnabled := UseFeedback;
+Noz.YSupplyFeedback := FALSE;
+Noz.YReturnFeedback := TRUE;
+Noz.PipeheadFeedbackEnabled := UseFeedback;
+Noz.PipeheadOpenFeedback := FALSE;
+Noz.PipeheadClosedFeedback := TRUE;
+_FollowPipehead := TRUE;
+Noz.SuckbackActualPercent := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Ready" Id="{16667185-99fe-4d13-b190-95cfc82f5f79}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* Arrange：等 BaseUnit 自動啟動到 PackML Execute 後以 cOwnerId 取得 Resource；回傳 TRUE 表示已持有。 *)
+METHOD PRIVATE M_Ready : BOOL
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+VAR
+	nIndex : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Ready := FALSE;
+FOR nIndex := 1 TO cStartupMaxScans DO
+	M_Scan(Noz := Noz);
+	IF Noz.IsEnabled THEN
+		M_Ready := Noz.M_AcquireResource(OwnerId := cOwnerId);
+		RETURN;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RequestPackMLCommand" Id="{46494d8e-ac0e-42ed-a8c1-284e055cd8c6}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* 模擬上層對 BaseUnit 下 PackML command：每 scan 呼叫，request 保持到 Accepted 或 Rejected 後撤回；回傳 TRUE 表示已處理。 *)
+METHOD PRIVATE M_RequestPackMLCommand : BOOL
+VAR_INPUT
+	Command : E_PackMLCommand;
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RequestPackMLCommand := FALSE;
+
+IF Noz.PackMLIn.bCommandChangeRequest THEN
+	IF Noz.PackMLOut.bCommandAccepted OR Noz.PackMLOut.bCommandRejected THEN
+		Noz.PackMLIn.bCommandChangeRequest := FALSE;
+		M_RequestPackMLCommand := TRUE;
+	END_IF
+	RETURN;
+END_IF
+
+Noz.PackMLIn.eCommand := Command;
+Noz.PackMLIn.bCommandChangeRequest := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Scan" Id="{a282a67a-3066-4e72-a3d1-6a2964ee2e00}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* 呼叫受測 BaseUnit body 一次（每 scan 固定 10 ms）；feedback 先跟隨上一 scan 的命令。 *)
+METHOD PRIVATE M_Scan
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _FollowY THEN
+	Noz.YSupplyFeedback := Noz.YSupplyValve;
+	Noz.YReturnFeedback := NOT Noz.YSupplyValve;
+END_IF
+IF _FollowPipehead THEN
+	Noz.PipeheadOpenFeedback := Noz.PipeheadValveOpen;
+	Noz.PipeheadClosedFeedback := NOT Noz.PipeheadValveOpen;
+END_IF
+IF _FollowSuckback THEN
+	Noz.SuckbackActualPercent := Noz.SuckbackValvePercent;
+END_IF
+Noz(
+	bEnable := TRUE,
+	ScanTimeOverride := T#10MS);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ScanCount" Id="{5a92c7e5-cfc5-4c88-b580-fbf659452461}" FolderPath="Fixture\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ScanCount
+VAR_INPUT
+	Count : UINT;
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+VAR
+	nIndex : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nIndex := 1 TO Count DO
+	M_Scan(Noz := Noz);
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ScanSupply" Id="{3638d76b-910b-4210-8b20-7b1dbed8ec52}" FolderPath="Fixture\">
+      <Declaration><![CDATA[(* 連續 scan 並每 scan 保持 Supply Execute。 *)
+METHOD PRIVATE M_ScanSupply
+VAR_INPUT
+	Count : UINT;
+END_VAR
+VAR_IN_OUT
+	Noz : FB_NozzleSupplyChemical_Temp;
+END_VAR
+VAR
+	nIndex : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nIndex := 1 TO Count DO
+	M_Scan(Noz := Noz);
+	M_CallSupply(Execute := TRUE, Noz := Noz);
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="NonOwner_GivenNotAcquired_WhenSupplyOrStop_ThenRejectedWithoutDeviceEffect" Id="{1743f45f-07aa-4ca2-8555-ca65e7269cd0}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given 沒有取得 Resource；When M_Supply、M_Stop；Then 回傳 FALSE、ErrorId NotOwner，Y 閥與回吸閥輸出不變。
+METHOD NonOwner_GivenNotAcquired_WhenSupplyOrStop_ThenRejectedWithoutDeviceEffect
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('NonOwner_GivenNotAcquired_WhenSupplyOrStop_ThenRejectedWithoutDeviceEffect');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CNonOwner);
+M_ScanCount(Count := 20, Noz := _CNonOwner);
+M_CallSupply(Execute := TRUE, Noz := _CNonOwner);
+M_CallStop(Execute := TRUE, Gap1 := T#30MS, Gap2 := T#0MS, Percent := 10, Noz := _CNonOwner);
+M_ScanCount(Count := 5, Noz := _CNonOwner);
+
+AssertFalse(Condition := _SupplyOk, Message := 'Expected M_Supply FALSE for non-owner.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.NotOwner), Actual := _SupplyErrorId, Message := 'Expected NotOwner on Supply.');
+AssertFalse(Condition := _StopOk, Message := 'Expected M_Stop FALSE for non-owner.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.NotOwner), Actual := _StopErrorId, Message := 'Expected NotOwner on Stop.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected no output change by non-owner.', Noz := _CNonOwner);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Stop_GivenInvalidParamAtIdle_WhenStop_ThenRejectedWithoutDeviceEffect" Id="{b603aee4-6e55-4f09-9628-99edcb6366eb}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Idle 全關；When Stop 回吸開度 150 %；Then 拒絕（InvalidStopParam），輸出不變。
+METHOD Stop_GivenInvalidParamAtIdle_WhenStop_ThenRejectedWithoutDeviceEffect
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Stop_GivenInvalidParamAtIdle_WhenStop_ThenRejectedWithoutDeviceEffect');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CInvalidStop);
+AssertTrue(Condition := M_Ready(Noz := _CInvalidStop), Message := 'Precondition: Resource acquired.');
+M_Scan(Noz := _CInvalidStop);
+M_CallStop(Execute := TRUE, Gap1 := T#30MS, Gap2 := T#0MS, Percent := 150, Noz := _CInvalidStop);
+M_ScanCount(Count := 5, Noz := _CInvalidStop);
+
+AssertFalse(Condition := _StopOk, Message := 'Expected M_Stop rejected.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.InvalidStopParam), Actual := _StopErrorId, Message := 'Expected InvalidStopParam.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected no output change.', Noz := _CInvalidStop);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Stop_GivenNoFeedbackConfigured_WhenStop_ThenYThenSuckbackAfterGap1ThenPipeheadAfterGap2" Id="{262437f6-8854-4679-9f9e-5734170a52e2}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given 沒有 feedback（產品預設）且 Supplying；When M_Stop（Gap1 = 50 ms、回吸降到 20 %、Gap2 = 30 ms）；Then 先 Y 閥回 Return（回吸維持 100 %、管口閥開），推定到位（200 ms）後再經 Gap1 才降回吸，回吸推定到位後再經 Gap2 才關管口閥；Done 後回吸 0 %。
+METHOD Stop_GivenNoFeedbackConfigured_WhenStop_ThenYThenSuckbackAfterGap1ThenPipeheadAfterGap2
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	nYScan : UINT;
+	nSuckbackScan : UINT;
+	nPipeheadScan : UINT;
+	lrSuckbackAtY : LREAL;
+	lrSuckbackTarget : LREAL;
+	bPipeheadAtY : BOOL;
+	bPipeheadAtSuckback : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Stop_GivenNoFeedbackConfigured_WhenStop_ThenYThenSuckbackAfterGap1ThenPipeheadAfterGap2');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(UseFeedback := FALSE, Noz := _CStopNoFb);
+AssertTrue(Condition := M_Ready(Noz := _CStopNoFb), Message := 'Precondition: BaseUnit in Execute and Resource acquired.');
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CStopNoFb);
+	M_CallSupply(Execute := TRUE, Noz := _CStopNoFb);
+	IF _SupplyDone THEN
+		EXIT;
+	END_IF
+END_FOR
+AssertTrue(Condition := _SupplyDone, Message := 'Precondition: Supplying.');
+M_CallSupply(Execute := FALSE, Noz := _CStopNoFb);
+
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CStopNoFb);
+	M_CallStop(Execute := TRUE, Gap1 := T#50MS, Gap2 := T#30MS, Percent := 20, Noz := _CStopNoFb);
+	IF (nYScan = 0) AND NOT _CStopNoFb.YSupplyValve THEN
+		nYScan := nScan;
+		lrSuckbackAtY := _CStopNoFb.SuckbackValvePercent;
+		bPipeheadAtY := _CStopNoFb.PipeheadValveOpen;
+	END_IF
+	IF (nSuckbackScan = 0) AND (_CStopNoFb.SuckbackValvePercent < 50.0) THEN
+		nSuckbackScan := nScan;
+		lrSuckbackTarget := _CStopNoFb.SuckbackValvePercent;
+		bPipeheadAtSuckback := _CStopNoFb.PipeheadValveOpen;
+	END_IF
+	IF (nPipeheadScan = 0) AND NOT _CStopNoFb.PipeheadValveOpen THEN
+		nPipeheadScan := nScan;
+	END_IF
+	IF _StopDone THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertTrue(Condition := _StopDone, Message := 'Expected Stop Done.');
+AssertTrue(Condition := nYScan > 0, Message := 'Expected Y valve returned first.');
+AssertEquals_LREAL(Expected := 100.0, Actual := lrSuckbackAtY, Delta := 0.001, Message := 'Expected suckback valve kept at supply opening when Y returns.');
+AssertTrue(Condition := bPipeheadAtY, Message := 'Expected pipehead still open when Y returns.');
+AssertTrue(Condition := (nSuckbackScan - nYScan) >= 25, Message := 'Expected suckback not earlier than settle time (20 scans) plus Gap1 (5 scans).');
+AssertTrue(Condition := (nSuckbackScan - nYScan) <= 28, Message := 'Expected suckback soon after settle time plus Gap1.');
+AssertEquals_LREAL(Expected := 20.0, Actual := lrSuckbackTarget, Delta := 0.001, Message := 'Expected suckback valve at the latched 20 %.');
+AssertTrue(Condition := bPipeheadAtSuckback, Message := 'Expected pipehead still open when suckback starts.');
+AssertTrue(Condition := (nPipeheadScan - nSuckbackScan) >= 23, Message := 'Expected pipehead not earlier than settle time (20 scans) plus Gap2 (3 scans).');
+AssertTrue(Condition := (nPipeheadScan - nSuckbackScan) <= 26, Message := 'Expected pipehead soon after settle time plus Gap2.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected Y at Return, pipehead closed, suckback 0 % after Stop Done.', Noz := _CStopNoFb);
+AssertFalse(Condition := _CStopNoFb.IsSupply, Message := 'Expected IsSupply FALSE after Stop.');
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Stop_GivenSuckbackFeedbackStuck_WhenStop_ThenTimeoutAllClosedAndError" Id="{de0b7289-8dab-4d05-80f7-f8caba77ec13}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Supplying 且回吸閥之後卡住；When Stop；Then 到位逾時後全關、BaseUnit 記 OutputsReachTimeout，不是無限等待。
+METHOD Stop_GivenSuckbackFeedbackStuck_WhenStop_ThenTimeoutAllClosedAndError
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	bSawDone : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Stop_GivenSuckbackFeedbackStuck_WhenStop_ThenTimeoutAllClosedAndError');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := FALSE, Noz := _CStopTimeout), Message := 'Precondition: Supplying.');
+_FollowSuckback := FALSE;
+FOR nScan := 1 TO cTimeoutMaxScans DO
+	M_Scan(Noz := _CStopTimeout);
+	M_CallStop(Execute := TRUE, Gap1 := T#20MS, Gap2 := T#0MS, Percent := 20, Noz := _CStopTimeout);
+	IF _StopDone THEN
+		bSawDone := TRUE;
+	END_IF
+	IF _CStopTimeout.bError THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertFalse(Condition := bSawDone, Message := 'Expected Stop never Done while suckback valve is stuck.');
+AssertTrue(Condition := _CStopTimeout.bError, Message := 'Expected BaseUnit error after timeout.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.OutputsReachTimeout), Actual := _CStopTimeout.udiErrorID, Message := 'Expected OutputsReachTimeout.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected all closed after timeout.', Noz := _CStopTimeout);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Stop_GivenSupplying_WhenStopWithGaps_ThenYThenSuckbackThenPipeheadInOrderAndCirculate" Id="{e2cd88ce-c8f2-4952-9a00-74003ae8f11b}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Supplying；When M_Stop（Gap1 = 50 ms、回吸降到 20 %、Gap2 = 30 ms）；Then 先 Y 閥回 Return（回吸維持 100 %、管口閥開），Y 閥確認到位經 Gap1 才降回吸，回吸確認到位經 Gap2 才關管口閥；Done 後回吸閥 0 %、IsSupply = FALSE、IsCirculate = TRUE。
+METHOD Stop_GivenSupplying_WhenStopWithGaps_ThenYThenSuckbackThenPipeheadInOrderAndCirculate
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	nYScan : UINT;
+	nSuckbackScan : UINT;
+	nPipeheadScan : UINT;
+	lrSuckbackAtY : LREAL;
+	lrSuckbackTarget : LREAL;
+	bPipeheadAtY : BOOL;
+	bPipeheadAtSuckback : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Stop_GivenSupplying_WhenStopWithGaps_ThenYThenSuckbackThenPipeheadInOrderAndCirculate');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := FALSE, Noz := _CStop), Message := 'Precondition: Supplying.');
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CStop);
+	M_CallStop(Execute := TRUE, Gap1 := T#50MS, Gap2 := T#30MS, Percent := 20, Noz := _CStop);
+	IF (nYScan = 0) AND NOT _CStop.YSupplyValve THEN
+		nYScan := nScan;
+		lrSuckbackAtY := _CStop.SuckbackValvePercent;
+		bPipeheadAtY := _CStop.PipeheadValveOpen;
+	END_IF
+	IF (nSuckbackScan = 0) AND (_CStop.SuckbackValvePercent < 50.0) THEN
+		nSuckbackScan := nScan;
+		lrSuckbackTarget := _CStop.SuckbackValvePercent;
+		bPipeheadAtSuckback := _CStop.PipeheadValveOpen;
+	END_IF
+	IF (nPipeheadScan = 0) AND NOT _CStop.PipeheadValveOpen THEN
+		nPipeheadScan := nScan;
+	END_IF
+	IF _StopDone THEN
+		EXIT;
+	END_IF
+END_FOR
+M_ScanCount(Count := 3, Noz := _CStop);
+
+AssertTrue(Condition := _StopDone, Message := 'Expected Stop Done.');
+AssertTrue(Condition := nYScan > 0, Message := 'Expected Y valve returned first.');
+AssertEquals_LREAL(Expected := 100.0, Actual := lrSuckbackAtY, Delta := 0.001, Message := 'Expected suckback valve kept at supply opening when Y returns.');
+AssertTrue(Condition := bPipeheadAtY, Message := 'Expected pipehead still open when Y returns.');
+AssertTrue(Condition := (nSuckbackScan - nYScan) >= 5, Message := 'Expected suckback not earlier than Gap1 (5 scans).');
+AssertTrue(Condition := (nSuckbackScan - nYScan) <= 9, Message := 'Expected suckback soon after Gap1.');
+AssertEquals_LREAL(Expected := 20.0, Actual := lrSuckbackTarget, Delta := 0.001, Message := 'Expected suckback valve at the latched 20 %.');
+AssertTrue(Condition := bPipeheadAtSuckback, Message := 'Expected pipehead still open when suckback starts.');
+AssertTrue(Condition := (nPipeheadScan - nSuckbackScan) >= 3, Message := 'Expected pipehead not earlier than Gap2 (3 scans).');
+AssertTrue(Condition := (nPipeheadScan - nSuckbackScan) <= 7, Message := 'Expected pipehead soon after Gap2.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected Y at Return, pipehead closed, suckback 0 % after Stop Done.', Noz := _CStop);
+AssertFalse(Condition := _CStop.IsSupply, Message := 'Expected IsSupply FALSE after Stop.');
+AssertTrue(Condition := _CStop.IsCirculate, Message := 'Expected IsCirculate TRUE after Stop settled.');
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenInvalidOpeningAtIdle_WhenSupply_ThenRejectedWithoutDeviceEffect" Id="{587b1b24-fabd-4754-a5a7-47805dfaecee}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Idle 全關；When Supply 開度 101 %；Then 拒絕（InvalidSupplyParam），輸出不變。
+METHOD Supply_GivenInvalidOpeningAtIdle_WhenSupply_ThenRejectedWithoutDeviceEffect
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenInvalidOpeningAtIdle_WhenSupply_ThenRejectedWithoutDeviceEffect');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CInvalidSupply);
+AssertTrue(Condition := M_Ready(Noz := _CInvalidSupply), Message := 'Precondition: Resource acquired.');
+M_Scan(Noz := _CInvalidSupply);
+M_CallSupply(Execute := TRUE, Rate := 101, Noz := _CInvalidSupply);
+M_ScanCount(Count := 5, Noz := _CInvalidSupply);
+
+AssertFalse(Condition := _SupplyOk, Message := 'Expected M_Supply rejected.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.InvalidSupplyParam), Actual := _SupplyErrorId, Message := 'Expected InvalidSupplyParam.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected no output change.', Noz := _CInvalidSupply);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenNoFeedbackConfigured_WhenSupply_ThenDoneAfterSettleTime" Id="{aa224d12-ef83-4743-bb88-b9de60613568}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given 兩閥都沒有 feedback（預設）；When Supply；Then 輸出改變後經過 cNoSensorSettleTime（200 ms = 20 scan）才 Done，不會提早。
+METHOD Supply_GivenNoFeedbackConfigured_WhenSupply_ThenDoneAfterSettleTime
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenNoFeedbackConfigured_WhenSupply_ThenDoneAfterSettleTime');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(UseFeedback := FALSE, Noz := _CNoFeedback);
+AssertTrue(Condition := M_Ready(Noz := _CNoFeedback), Message := 'Precondition: BaseUnit in Execute and Resource acquired.');
+M_Scan(Noz := _CNoFeedback);
+M_CallSupply(Execute := TRUE, Noz := _CNoFeedback);
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CNoFeedback);
+	M_CallSupply(Execute := TRUE, Noz := _CNoFeedback);
+	IF _SupplyDone THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertTrue(Condition := _SupplyDone, Message := 'Expected Done by settle time.');
+AssertTrue(Condition := nScan >= 20, Message := 'Expected Done not earlier than settle time (20 scans).');
+AssertTrue(Condition := nScan <= 25, Message := 'Expected Done soon after settle time.');
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenPipeheadFeedbackStuck_WhenSupply_ThenNotDoneUntilAllThreeValvesReached" Id="{0592f7f6-45f7-49b0-8247-05227bea38a2}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given 管口閥 feedback 卡在 Closed；When Supply；Then 不 Done、IsSupply = FALSE；管口閥 Open feedback 到位後才 Done。
+METHOD Supply_GivenPipeheadFeedbackStuck_WhenSupply_ThenNotDoneUntilAllThreeValvesReached
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	bStuckDone : BOOL;
+	bStuckIsSupply : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenPipeheadFeedbackStuck_WhenSupply_ThenNotDoneUntilAllThreeValvesReached');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CSupplyPipehead);
+AssertTrue(Condition := M_Ready(Noz := _CSupplyPipehead), Message := 'Precondition: BaseUnit in Execute and Resource acquired.');
+_FollowPipehead := FALSE;
+M_Scan(Noz := _CSupplyPipehead);
+M_CallSupply(Execute := TRUE, Noz := _CSupplyPipehead);
+M_ScanSupply(Count := 50, Noz := _CSupplyPipehead);
+bStuckDone := _SupplyDone;
+bStuckIsSupply := _CSupplyPipehead.IsSupply;
+
+_FollowPipehead := TRUE;
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CSupplyPipehead);
+	M_CallSupply(Execute := TRUE, Noz := _CSupplyPipehead);
+	IF _SupplyDone THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertFalse(Condition := bStuckDone, Message := 'Expected Done FALSE while pipehead valve has not reached.');
+AssertFalse(Condition := bStuckIsSupply, Message := 'Expected IsSupply FALSE while pipehead valve has not reached.');
+AssertTrue(Condition := _SupplyDone, Message := 'Expected Done after all three valves reached.');
+AssertTrue(Condition := _CSupplyPipehead.IsSupply, Message := 'Expected IsSupply TRUE after all three valves reached.');
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenSuckbackFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached" Id="{bff16bce-9f39-41ce-b64c-e6b66967521f}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given 回吸閥 feedback 卡在 0 %；When Supply；Then Y 閥開、回吸閥命令 100 %，但 Busy 不 Done、IsSupply = FALSE；回吸閥到位後才 Done 且 IsSupply = TRUE。
+METHOD Supply_GivenSuckbackFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	bStuckDone : BOOL;
+	bStuckBusy : BOOL;
+	bStuckIsSupply : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenSuckbackFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CSupply);
+AssertTrue(Condition := M_Ready(Noz := _CSupply), Message := 'Precondition: BaseUnit in Execute and Resource acquired.');
+_FollowSuckback := FALSE;
+M_Scan(Noz := _CSupply);
+M_CallSupply(Execute := TRUE, Noz := _CSupply);
+M_ScanSupply(Count := 50, Noz := _CSupply);
+bStuckDone := _SupplyDone;
+bStuckBusy := _SupplyBusy;
+bStuckIsSupply := _CSupply.IsSupply;
+
+_FollowSuckback := TRUE;
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CSupply);
+	M_CallSupply(Execute := TRUE, Noz := _CSupply);
+	IF _SupplyDone THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertTrue(Condition := bStuckBusy, Message := 'Expected Busy while suckback valve has not reached.');
+AssertFalse(Condition := bStuckDone, Message := 'Expected Done FALSE while suckback valve has not reached.');
+AssertFalse(Condition := bStuckIsSupply, Message := 'Expected IsSupply FALSE while suckback valve has not reached.');
+AssertTrue(Condition := _SupplyDone, Message := 'Expected Done after both valves reached.');
+AssertTrue(Condition := _CSupply.IsSupply, Message := 'Expected IsSupply TRUE after both valves reached.');
+M_AssertOutputs(SupplyY := TRUE, PipeheadOpen := TRUE, SuckbackPercent := 100.0, Message := 'Expected Y at Supply, pipehead open and suckback at default 100 %.', Noz := _CSupply);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenSupplying_WhenExecuteWithdrawn_ThenValvesStayAndResultsClear" Id="{8efba307-4876-470d-aa66-454e6b4f0117}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Supplying；When 撤回 Supply Execute；Then Busy、Done、Error 全清，閥不動（等 M_Stop 照順序關，已定）。
+METHOD Supply_GivenSupplying_WhenExecuteWithdrawn_ThenValvesStayAndResultsClear
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenSupplying_WhenExecuteWithdrawn_ThenValvesStayAndResultsClear');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := TRUE, Noz := _CWithdraw), Message := 'Precondition: Supplying.');
+M_Scan(Noz := _CWithdraw);
+M_CallSupply(Execute := FALSE, Noz := _CWithdraw);
+M_ScanCount(Count := 5, Noz := _CWithdraw);
+M_CallSupply(Execute := FALSE, Noz := _CWithdraw);
+
+AssertTrue(Condition := _SupplyOk, Message := 'Expected withdraw accepted.');
+AssertFalse(Condition := _SupplyBusy OR _SupplyDone OR _SupplyError, Message := 'Expected Busy, Done and Error cleared.');
+M_AssertOutputs(SupplyY := TRUE, PipeheadOpen := TRUE, SuckbackPercent := 100.0, Message := 'Expected valves unchanged by withdraw.', Noz := _CWithdraw);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenSupplySuckbackPercent60_WhenSupply_ThenSuckbackValveCommandedAt60" Id="{e8685f66-767a-43c9-aebc-e6cda9c71447}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given SupplySuckbackPercent = 60；When Supply；Then 回吸閥命令 60 %、Y 閥開，Done。預設 100 %（待確認，等辛耘給值）由上一個 test 涵蓋。
+METHOD Supply_GivenSupplySuckbackPercent60_WhenSupply_ThenSuckbackValveCommandedAt60
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenSupplySuckbackPercent60_WhenSupply_ThenSuckbackValveCommandedAt60');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+AssertTrue(Condition := M_ArrangeSupplying(KeepSupply := TRUE, Rate := 60, Noz := _CSupply60), Message := 'Precondition: Supplying at 60 %.');
+M_AssertOutputs(SupplyY := TRUE, PipeheadOpen := TRUE, SuckbackPercent := 60.0, Message := 'Expected suckback valve at 60 % while supplying.', Noz := _CSupply60);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenYFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached" Id="{97ca868b-59bc-4116-9435-cfffe5cfd63a}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Y 閥 feedback 卡在 Return；When Supply；Then 不 Done；Y 閥 Supply feedback 到位後才 Done。
+METHOD Supply_GivenYFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	bStuckDone : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenYFeedbackStuck_WhenSupply_ThenNotDoneUntilBothValvesReached');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CSupplyY);
+AssertTrue(Condition := M_Ready(Noz := _CSupplyY), Message := 'Precondition: BaseUnit in Execute and Resource acquired.');
+_FollowY := FALSE;
+M_Scan(Noz := _CSupplyY);
+M_CallSupply(Execute := TRUE, Noz := _CSupplyY);
+M_ScanSupply(Count := 50, Noz := _CSupplyY);
+bStuckDone := _SupplyDone;
+
+_FollowY := TRUE;
+FOR nScan := 1 TO cWaitMaxScans DO
+	M_Scan(Noz := _CSupplyY);
+	M_CallSupply(Execute := TRUE, Noz := _CSupplyY);
+	IF _SupplyDone THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertFalse(Condition := bStuckDone, Message := 'Expected Done FALSE while cut-down valve has not reached.');
+AssertTrue(Condition := _SupplyDone, Message := 'Expected Done after cut-down valve reached.');
+AssertTrue(Condition := _CSupplyY.IsSupply, Message := 'Expected IsSupply TRUE after both valves reached.');
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Supply_GivenYNeverSwitchesToSupply_WhenTimeout_ThenAllClosedAndErrorTimeout" Id="{ecd46e7e-2f8d-4448-b57e-5de4f20c73ad}" FolderPath="Tests\">
+      <Declaration><![CDATA[// Given Y 閥一直沒切到 Supply；When Supply；Then 逾時後全關，BaseUnit 記 OutputsReachTimeout，Done 從未成立。
+METHOD Supply_GivenYNeverSwitchesToSupply_WhenTimeout_ThenAllClosedAndErrorTimeout
+VAR_INST
+	bFinished : BOOL;
+END_VAR
+VAR
+	nScan : UINT;
+	bSawDone : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Supply_GivenYNeverSwitchesToSupply_WhenTimeout_ThenAllClosedAndErrorTimeout');
+IF bFinished THEN
+	RETURN;
+END_IF
+bFinished := TRUE;
+
+M_Prepare(Noz := _CTimeout);
+AssertTrue(Condition := M_Ready(Noz := _CTimeout), Message := 'Precondition: Resource acquired.');
+_FollowY := FALSE;
+M_Scan(Noz := _CTimeout);
+M_CallSupply(Execute := TRUE, Noz := _CTimeout);
+FOR nScan := 1 TO cTimeoutMaxScans DO
+	M_Scan(Noz := _CTimeout);
+	M_CallSupply(Execute := TRUE, Noz := _CTimeout);
+	IF _SupplyDone THEN
+		bSawDone := TRUE;
+	END_IF
+	IF _CTimeout.bError THEN
+		EXIT;
+	END_IF
+END_FOR
+
+AssertFalse(Condition := bSawDone, Message := 'Expected Done never TRUE without feedback.');
+AssertTrue(Condition := _CTimeout.bError, Message := 'Expected BaseUnit error after timeout.');
+AssertEquals_UDINT(Expected := TO_UDINT(E_NozzleSupplyErrorId.OutputsReachTimeout), Actual := _CTimeout.udiErrorID, Message := 'Expected OutputsReachTimeout.');
+M_AssertOutputs(SupplyY := FALSE, PipeheadOpen := FALSE, SuckbackPercent := 0.0, Message := 'Expected all closed after timeout.', Noz := _CTimeout);
+
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

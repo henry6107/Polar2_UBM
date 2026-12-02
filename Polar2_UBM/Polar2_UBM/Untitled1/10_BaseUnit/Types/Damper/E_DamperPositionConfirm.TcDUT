@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_DamperPositionConfirm" Id="{d18d0cbb-a3a5-4c33-9c8d-b2c09c27eb4a}">
+    <Declaration><![CDATA[(*
+	單一 damper 的到位確認狀態（FB_Damper_Temp.AexPositionConfirm／SexPositionConfirm），只供上位（Service／HMI）判讀，
+	不影響 Busy、Done、Error、輸出或 IsAEX／IsSEX。依該 damper 的 SensorMode、sensor 與推定位置即時計算：
+	NotAvailable：SensorMode = None（或未定義），沒有 sensor 可確認。
+	NotConfirmed：推定位置 Unknown（上電後、切換中、切換中途被中斷），或 sensor 與推定端不一致
+	             （推定在偵測端但 sensor FALSE、推定在非偵測端但 sensor TRUE）。
+	Confirmed：推定在偵測端且 sensor TRUE，或推定在非偵測端且 sensor FALSE（已離開偵測端）。
+	數值為公開契約，不得重新編號或重用；0 = NotAvailable 為安全預設。
+*)
+{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_DamperPositionConfirm :
+(
+	NotAvailable := 0,
+	NotConfirmed := 1,
+	Confirmed := 2
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

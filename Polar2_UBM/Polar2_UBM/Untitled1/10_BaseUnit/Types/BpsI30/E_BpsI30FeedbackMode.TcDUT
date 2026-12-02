@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_BpsI30FeedbackMode" Id="{200d0443-c69a-46d9-b43f-181c282d5284}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_BpsI30FeedbackMode :
+(
+	Speed := 0,
+	Process := 1
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

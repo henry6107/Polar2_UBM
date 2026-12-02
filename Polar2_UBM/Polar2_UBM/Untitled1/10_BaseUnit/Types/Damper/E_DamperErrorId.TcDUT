@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_DamperErrorId" Id="{0c8db542-d57f-4682-86d9-cb643494c8d2}">
+    <Declaration><![CDATA[(*
+	FB_Damper_Temp 經 M_OpenAEX／M_OpenSEX 的 ErrorId 與 BaseUnit udiErrorID 回報的穩定 ID。
+	方法回傳 FALSE 時 ErrorId 為拒絕原因（NotOwner、NotEnabled、InvalidMoveTime、OperationActive），拒絕不產生設備副作用；
+	Error=TRUE 時 ErrorId 為該次 operation 的根因（first-error-wins）。Damper 沒有位置回授，因此沒有逾時或回授矛盾類錯誤。
+	數值為公開契約，不得重新編號或重用；採用 77xx 十進位區段（區段表見 E_ChamberErrorId 開頭註解）。
+*)
+{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_DamperErrorId :
+(
+	None := 0,
+	NotOwner := 7701, // 拒絕：OwnerId 不是目前 Resource owner（含 OwnerId=0）。
+	NotEnabled := 7702, // 拒絕：bEnable=FALSE 或 BaseUnit 不在 PackML Execute。
+	InvalidMoveTime := 7703, // 拒絕：接受當下 MoveTime <= T#0S。
+	OperationActive := 7704, // 拒絕：另一個目標的 operation 尚未結束（Busy／Done／Error 未撤回）。
+	OwnerLost := 7705, // 執行中鎖存的 Owner 已不是 Resource owner；BaseUnit 以 PackML Stop 停止，輸出凍結。
+	Interrupted := 7706, // 切換中 bEnable=FALSE 或 PackML 離開 Execute（Stop、Abort、Hold 等）；輸出凍結，位置未知。
+	InvalidInternalState := 7707 // 內部 operation state 超出定義；SourceErrorId = state 數值。
+) UDINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

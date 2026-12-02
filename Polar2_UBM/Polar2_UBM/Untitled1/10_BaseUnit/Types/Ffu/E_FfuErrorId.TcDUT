@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_FfuErrorId" Id="{85efc2ae-1a43-4895-b0c9-9bea104cfd0b}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_FfuErrorId :
+(
+	None := 0,
+	InvalidConfig := 16#FF010001,
+	DependencyUnavailable := 16#FF010002,
+	ProfileDisabled := 16#FF010003,
+	ReadOnly := 16#FF010004,
+	NotOwner := 16#FF010005,
+	NotEnabled := 16#FF010006,
+	IncompatibleDevice := 16#FF010007,
+	InvalidDeviceConfig := 16#FF010008,
+	FeedbackInvalid := 16#FF010009,
+	DeviceFault := 16#FF01000A,
+	HeatingActive := 16#FF01000B,
+	InvalidTarget := 16#FF01000C,
+	TransportError := 16#FF01000D,
+	OperationTimeout := 16#FF01000E,
+	OwnershipLost := 16#FF01000F,
+	ProfileChanged := 16#FF010010,
+	StartingTimeout := 16#FF010011
+)UDINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <Itf Name="I_Valve_Y_Temp" Id="{1335052f-36b3-4279-a6f7-03fd771ec890}">
+    <Declaration><![CDATA[INTERFACE I_Valve_Y_Temp EXTENDS I_ResourceLock
+]]></Declaration>
+    <Property Name="CurSelectChl" Id="{7c2f8e92-d3b4-4783-8092-63d8cfb14888}">
+      <Declaration><![CDATA[PROPERTY CurSelectChl : E_ValveY_Chl]]></Declaration>
+      <Get Name="Get" Id="{f6576b7f-f420-4ef3-a268-6747d8dddd4a}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_SelectChl" Id="{bff5b051-4d41-4fde-8e69-15503f93558a}">
+      <Declaration><![CDATA[METHOD M_SelectChl : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+	SelectChl : E_ValveY_Chl;
+END_VAR
+
+VAR_OUTPUT
+	Busy	: BOOL;
+	Done	: BOOL;
+	Error	: BOOL;
+	ErrorId	: UDINT;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,136 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ServiceCtrl" Id="{26000000-0000-0000-0000-000000000075}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ServiceCtrl :
+STRUCT
+	// Module
+	ModuleSetMode : ST_ServiceCtrl;
+	ModuleForceOutput : ST_ServiceCtrl;
+	ModuleInitial : ST_ServiceCtrl;
+	ModuleSingleProcess : ST_ServiceCtrl;
+	ModuleEMGS : ST_ServiceCtrl;
+	ModuleSetConfig : ST_ServiceCtrl;
+	ModuleArmAlignTest : ST_ServiceCtrl;
+	ModuleArmTest : ST_ServiceCtrl;
+	ModuleFlowCalibration : ST_ServiceCtrl;
+	ModuleCupChamberClean : ST_ServiceCtrl;
+	ModuleCupTopPos : ST_ServiceCtrl;
+	ModuleCupMiddlePos : ST_ServiceCtrl;
+	ModuleCupDownPos : ST_ServiceCtrl;
+
+	// Arm1
+	Arm1LiftTopPos : ST_ServiceCtrl;
+	Arm1LiftDownPos : ST_ServiceCtrl;
+	Arm1RotateOPR : ST_ServiceCtrl;
+	Arm1RotateJogPositive : ST_ServiceCtrl;
+	Arm1RotateJogNegative : ST_ServiceCtrl;
+	Arm1RotateIncrementalJog : ST_ServiceCtrl;
+	Arm1RotatePositiveLimitPos : ST_ServiceCtrl;
+	Arm1RotateNegativeLimitPos : ST_ServiceCtrl;
+	Arm1RotateNozzlePortPos : ST_ServiceCtrl;
+	Arm1RotateNozzle1CenterPos : ST_ServiceCtrl;
+	Arm1RotateNozzle2CenterPos : ST_ServiceCtrl;
+	Arm1RotateNozzle3CenterPos : ST_ServiceCtrl;
+	Arm1Nozzle1Supply : ST_ServiceCtrl;
+	Arm1Nozzle2Supply : ST_ServiceCtrl;
+	Arm1Nozzle3Supply : ST_ServiceCtrl;
+	Arm1Nozzle1PumpSetSpeed : ST_ServiceCtrl;
+	Arm1Nozzle3PumpSetSpeed : ST_ServiceCtrl;
+	Arm1NozzlePortNozzle1Supply : ST_ServiceCtrl;
+	Arm1NozzlePortNozzle2Supply : ST_ServiceCtrl;
+	Arm1NozzlePortDrainSelect : ST_ServiceCtrl;
+	Arm1DoNozzleClean : ST_ServiceCtrl;
+	Arm1DoNozzlePreflush : ST_ServiceCtrl;
+
+	// Arm2
+	Arm2LiftTopPos : ST_ServiceCtrl;
+	Arm2LiftDownPos : ST_ServiceCtrl;
+	Arm2RotateOPR : ST_ServiceCtrl;
+	Arm2RotateJogPositive : ST_ServiceCtrl;
+	Arm2RotateJogNegative : ST_ServiceCtrl;
+	Arm2RotateIncrementalJog : ST_ServiceCtrl;
+	Arm2RotatePositiveLimitPos : ST_ServiceCtrl;
+	Arm2RotateNegativeLimitPos : ST_ServiceCtrl;
+	Arm2RotateNozzlePortPos : ST_ServiceCtrl;
+	Arm2RotateNozzle1CenterPos : ST_ServiceCtrl;
+	Arm2RotateNozzle2CenterPos : ST_ServiceCtrl;
+	Arm2RotateNozzle3CenterPos : ST_ServiceCtrl;
+	Arm2Nozzle1Supply : ST_ServiceCtrl;
+	Arm2Nozzle2Supply : ST_ServiceCtrl;
+	Arm2Nozzle3Supply : ST_ServiceCtrl;
+	Arm2Nozzle1PumpSetSpeed : ST_ServiceCtrl;
+	Arm2Nozzle3PumpSetSpeed : ST_ServiceCtrl;
+	Arm2NozzlePortNozzle1Supply : ST_ServiceCtrl;
+	Arm2NozzlePortNozzle2Supply : ST_ServiceCtrl;
+	Arm2NozzlePortDrainSelect : ST_ServiceCtrl;
+	Arm2DoNozzleClean : ST_ServiceCtrl;
+	Arm2DoNozzlePreflush : ST_ServiceCtrl;
+
+	// Arm3
+	Arm3LiftTopPos : ST_ServiceCtrl;
+	Arm3LiftDownPos : ST_ServiceCtrl;
+	Arm3RotateOPR : ST_ServiceCtrl;
+	Arm3RotateJogPositive : ST_ServiceCtrl;
+	Arm3RotateJogNegative : ST_ServiceCtrl;
+	Arm3RotateIncrementalJog : ST_ServiceCtrl;
+	Arm3RotatePositiveLimitPos : ST_ServiceCtrl;
+	Arm3RotateNegativeLimitPos : ST_ServiceCtrl;
+	Arm3RotateNozzlePortPos : ST_ServiceCtrl;
+	Arm3RotateNozzle1CenterPos : ST_ServiceCtrl;
+	Arm3RotateNozzle2CenterPos : ST_ServiceCtrl;
+	Arm3Nozzle1Supply : ST_ServiceCtrl;
+	Arm3Nozzle2Supply : ST_ServiceCtrl;
+
+	// Arm4
+	Arm4LiftTopPos : ST_ServiceCtrl;
+	Arm4LiftDownPos : ST_ServiceCtrl;
+	Arm4RotateOPR : ST_ServiceCtrl;
+	Arm4RotateJogPositive : ST_ServiceCtrl;
+	Arm4RotateJogNegative : ST_ServiceCtrl;
+	Arm4RotateIncrementalJog : ST_ServiceCtrl;
+	Arm4RotatePositiveLimitPos : ST_ServiceCtrl;
+	Arm4RotateNegativeLimitPos : ST_ServiceCtrl;
+	Arm4RotateNozzlePortPos : ST_ServiceCtrl;
+	Arm4RotateNozzle1CenterPos : ST_ServiceCtrl;
+	Arm4Nozzle1Supply : ST_ServiceCtrl;
+
+	// Cup1
+	Cup1DrainSelect : ST_ServiceCtrl;
+
+	// Cup2
+	Cup2DrainSelect : ST_ServiceCtrl;
+
+	// Cup3
+	Cup3DrainSelect : ST_ServiceCtrl;
+
+	// Holder
+	HolderVacuumOn : ST_ServiceCtrl;
+	HolderVacuumOff : ST_ServiceCtrl;
+	HolderRotateMoveVelCW : ST_ServiceCtrl;
+	HolderRotateMoveVelCCW : ST_ServiceCtrl;
+	HolderMoveModulo : ST_ServiceCtrl;
+
+	// Fixed Nozzle
+	FixedNozzleTopside1 : ST_ServiceCtrl;
+	FixedNozzleBackside1 : ST_ServiceCtrl;
+	FixedNozzleBackside2 : ST_ServiceCtrl;
+
+	// Outside Ring
+	OutsideRingLiftTopPos : ST_ServiceCtrl;
+	OutsideRingLiftDownPos : ST_ServiceCtrl;
+
+	// Exhaust
+	ExhaustFanSetPressure : ST_ServiceCtrl;
+	ExhaustFanSetSpeed : ST_ServiceCtrl;
+	ExhaustFanClean : ST_ServiceCtrl;
+	ExhaustDamperAEX : ST_ServiceCtrl;
+	ExhaustDamperSEX : ST_ServiceCtrl;
+
+	// Side Vent
+	SideVentOpen : ST_ServiceCtrl;
+	SideVentClose : ST_ServiceCtrl;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

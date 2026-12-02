@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_ModuleId" Id="{e3ded49e-eed0-4c3c-8f3c-9bbd3bb465ae}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_ModuleId :
+(
+	enum_member := 0,
+	
+	Chamber1 := 100,
+	
+	ChemicalSystem1 := 200,
+	ChemicalSystem2 := 201,
+	ChemicalSystem3 := 202,
+	ChemicalSystem4 := 203
+)UDINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

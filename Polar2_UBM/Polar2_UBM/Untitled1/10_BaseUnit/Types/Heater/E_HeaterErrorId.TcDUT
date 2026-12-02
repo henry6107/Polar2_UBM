@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_HeaterErrorId" Id="{fbcde00b-39b7-4d8c-b37d-029398599ae7}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_HeaterErrorId :
+(
+	None := 0,
+	InvalidTarget := 1201,
+	Timeout := 1202,
+	SensorFault := 1203,
+	CommunicationFault := 1204,
+	OverTemperature := 1205,
+	NonOwnerRejected := 1206,
+	CleanupFailed := 1207,
+	DeviceAlarm := 1208,
+	UnsupportedInputType := 1209,
+	AdjustmentDataFault := 1210,
+	DataBackupFault := 1211,
+	AdConversionFault := 1212,
+	InputTypeMismatch := 1213,
+	InvalidConfiguration := 1214,
+	SvSelectionFault := 1215,
+	CommandVerificationFailed := 1216
+) UDINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

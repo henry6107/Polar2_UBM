@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_BpsI30FeedbackStatus" Id="{f70d3d3e-d80d-4766-8a41-f98da52ab145}">
+    <Declaration><![CDATA[(*! 配對的 FB_Pump_BPS_i30_Temp 更新回授，由 FB_FlowMeter_Levitronix_Temp 保存並透過 getter 發布。
+數值在無效時保留供診斷，不能當成可控制的回授。MeasurementValid 僅指目前模式。
+DeviceFault 與選定通道品質分開，不以 Warning／Message 或另一來源失敗改變有效性。
+FeedbackTimedOut 只提供生命週期消費端，不在此建立未核定 ErrorId 或直接 Abort。 *)
+TYPE ST_BpsI30FeedbackStatus :
+STRUCT
+	ActiveSource : E_BpsI30FeedbackSource;
+	ActiveMode : E_BpsI30FeedbackMode;
+	ActualSpeedRpm : LREAL;
+	ActualFlowLpm : LREAL;
+	ActualProcessPercent : LREAL;
+	AnalogVoltage : LREAL;
+	RawSpeed : WORD;
+	RawProcess : WORD;
+	MeasurementValid : BOOL;
+	SpeedValid : BOOL;
+	FlowValid : BOOL;
+	ConfigurationValid : BOOL;
+	QualityGood : BOOL;
+	RangeValid : BOOL;
+	ModeConfirmed : BOOL;
+	Settling : BOOL;
+	FeedbackTimedOut : BOOL;
+	DeviceFault : BOOL;
+	SampleSequence : UDINT;
+	LastValidAtMs : ULINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

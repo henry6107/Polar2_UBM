@@ -1,0 +1,687 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozzleSupplySuckbackBase_Temp" Id="{386cb8b8-d8bb-4031-81ba-829f82ef3d8b}" SpecialFunc="None">
+    <Declaration><![CDATA[(*
+	Water／Chemical 共用的 Nozzle Supply／Suckback BaseUnit base。M_Supply、M_Stop 的 lifecycle 只在這裡寫一次：
+	owner 檢查、Execute 上升沿接受、參數鎖存與範圍檢查、DINT → LREAL，時序交給 FB_NozzleSuckbackSequence_Temp。
+	設備差異由 adapter（#27 Water、#28 Chemical）實作 H_ApplyOutputs、H_OutputsReached、H_SetSafeOutputs、H_GetDeviceFault、H_HasPipehead。
+	adapter 的 body 必須呼叫 SUPER^()，每個 task scan 一次；本 FB body 必須先於 Service 呼叫。method 造成的變化在下一次 body 反映。
+	M_Supply：Execute 上升沿接受，輸出到位後 Done；持續 TRUE 只接受一次，撤回後再給 TRUE 才是新的 request。
+	SupplySuckbackPercent（VAR_INPUT，DINT %）是 Supply 時回吸閥開度，預設 100（待確認，預設值等辛耘給），由 Module／adapter 設定；Idle 接受新的 Supply 時鎖存。
+	超出 0～100：Idle 拒絕，閥還開著則全關後回 Error。M_Supply 的簽名維持 main 原樣，不帶開度。
+	M_Stop：接受當下鎖存 Gap1、Gap2 與回吸開度；回吸開度（nSuckbackPowerRate）是 Gap1 後回吸閥降到的開度 %，不得高於 Supply 開度。
+	Stop 完成 = 供液閥關、回吸、管口閥關且輸出到位；Idle（沒開過）收到 M_Stop 直接 Done，不動輸出。
+	Stop 最長時間 = Gap1 + Gap2 + 各段輸出到位時間（Gap 從輸出確認到位才開始算）。Service 的 cleanup timeout 與它的關係由 C# 端處理，PLC 不檢查。
+	Stop 參數無效：閥全關（Idle）拒絕、不動設備；閥還開著則立即全關，確認全關後回 Error（E_NozzleSupplyErrorId.InvalidStopParam）。
+	設備錯誤與被中斷立即全關（不回吸、不 purge）；Error 在確認全關後回報，first-error-wins。
+	Module Stop：Module 用 M_SetModuleStopParam 提供兩個 Gap、用 StopSuckbackPercent 提供回吸開度；PackML Stopping 時若沒有 Stop sequence 在跑，用這組參數走回吸；
+	Service 的 Stop 已在跑就用它鎖存的參數跑完（Service 帶的 nSuckbackPowerRate 不受 StopSuckbackPercent 影響）；沒有呼叫過 M_SetModuleStopParam 或參數無效就立即全關。Abort、Disable 立即全關。
+	StopSuckbackPercent（VAR_INPUT，DINT %）只給 Module Stop 用，預設 0（= 最強回吸，待辛耘給值）；開始 Module Stop 回吸時鎖存，不得高於 Supply 開度，否則照舊立即全關。
+	撤回 Supply／Stop 的 Execute 只清 request lifecycle，不動閥、不跳 stage，閥由 M_Stop 照順序關（會回吸）；sequence 照目前 stage 走完（已定）。
+	Resource 釋放（H_OnResourceReleasing）不覆寫，不動輸出。Clearing 要 sequence 回 Idle、全關且設備錯誤消失才放行。
+	Stop 完成後回吸閥降到 0 %（已定）。待確認：輸出到位逾時 cOutputsReachTimeout 與沒有 sensor 的閥推定時間 cNoSensorSettleTime。
+	Supply 開度之後要從 Config 帶，由 Module 寫進 SupplySuckbackPercent；Config／ECID 待定，目前取預設 100。
+*)
+FUNCTION_BLOCK ABSTRACT FB_NozzleSupplySuckbackBase_Temp EXTENDS FB_BaseUnit_PackML IMPLEMENTS I_NozzleWithSuckback_Temp
+VAR_INPUT
+	ScanTimeOverride : TIME; // 大於 T#0S 時取代 task cycle time，給測試固定每 scan 的時間。
+	SupplySuckbackPercent : DINT := 100; // Supply 時回吸閥開度（%），0～100；待確認，預設值等辛耘給。Idle 接受新的 Supply 時鎖存，Supplying 中改值不影響這次。
+	StopSuckbackPercent : DINT := 0; // Module Stop 回吸時回吸閥降到的開度（%），0～Supply 開度，越小回吸越多；預設 0 待辛耘給值。只給 Module Stop 用，開始回吸時鎖存。
+END_VAR
+VAR_TEMP
+	bFault : BOOL;
+	udiFaultId : UDINT;
+END_VAR
+VAR CONSTANT
+	cSuckbackSupplyPercent : LREAL := 100.0; // Supply 開度預設值 (%)：M_Supply 沒有 Supply 過之前（Stop 參數檢查）使用。
+	cOutputsReachTimeout : TIME := T#5S; // 輸出到位等待上限；待確認（Q9）。
+	cNoSensorSettleTime : TIME := T#200MS; // 沒有位置 sensor 的閥：命令送出後推定到位的時間，給 adapter 使用；待確認（Q9）。
+	cDefaultScanTime : TIME := T#10MS; // 讀不到 task cycle time 時的備用值。
+END_VAR
+VAR
+	_Core : FB_NozzleSuckbackSequence_Temp;
+	_CoreStopParam : ST_NozzleSuckbackStopParam; // 傳給 core 的 Stop 參數；只在接受 Stop 時改寫。
+	_ModuleStopParam : ST_NozzleSuckbackStopParam;
+	_ModuleStopParamSet : BOOL;
+	_SupplyPercent : LREAL := cSuckbackSupplyPercent; // Supply 時回吸閥開度 (%)；Idle 接受新的 Supply 時鎖存。
+
+	_SupplyActive : BOOL;
+	_SupplyOwnerId : T_ResourceOwnerId;
+	_StopActive : BOOL;
+	_StopOwnerId : T_ResourceOwnerId;
+	_StartSupply : BOOL; // 本 scan 接受了 Supply，下次 body 傳給 core 的脈衝。
+	_StartSupplyInvalid : BOOL; // 本 scan 接受了參數無效的 Supply（閥還開著），要求全關。
+	_StartStop : BOOL;
+	_ResetCore : BOOL;
+	_StoppingSafeClose : BOOL; // PackML Stopping 時沒有可用的 Stop 參數，要求立即全關。
+
+	// Execute 上升沿記憶；Owner 換手或 Owner 已不持有 Resource 時清除。
+	_SupplyExecuteMemory : BOOL;
+	_StopExecuteMemory : BOOL;
+	_ExecuteOwnerId : T_ResourceOwnerId;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 1. Framework PackML lifecycle（含 H_OnStopping 對 sequence 的要求）。
+M_UpdateBaseUnitPackML();
+
+// 2. Owner 已不持有 Resource（Stopped／Aborted 清除、或已釋放）：只清 request lifecycle，不動閥。
+IF _SupplyActive AND NOT M_IsResourceOwner(OwnerId := _SupplyOwnerId) THEN
+	M_WithdrawSupply();
+END_IF
+IF _StopActive AND NOT M_IsResourceOwner(OwnerId := _StopOwnerId) THEN
+	M_WithdrawStop();
+END_IF
+IF NOT M_IsResourceOwner(OwnerId := _ExecuteOwnerId) THEN
+	_SupplyExecuteMemory := FALSE;
+	_StopExecuteMemory := FALSE;
+	_ExecuteOwnerId := 0;
+END_IF
+IF PackMLOut.eStateCurrent <> E_PackMLState.Stopping THEN
+	_StoppingSafeClose := FALSE;
+END_IF
+
+// 3. 時序 core：每 scan 一次。
+bFault := H_GetDeviceFault(ErrorId => udiFaultId);
+_Core(
+	StartSupply := _StartSupply,
+	StartSupplyInvalid := _StartSupplyInvalid,
+	StartStop := _StartStop,
+	ResetRequest := _ResetCore,
+	SafeCloseRequest := M_SafeCloseRequested(),
+	SupplyActive := _SupplyActive,
+	StopActive := _StopActive,
+	HasPipehead := H_HasPipehead(),
+	StopParam := _CoreStopParam,
+	SupplySuckbackPercent := M_GetSupplySuckbackPercent(),
+	ScanTime := M_GetScanTime(),
+	OutputsReached := H_OutputsReached(),
+	OutputsReachTimeout := cOutputsReachTimeout,
+	DeviceFault := bFault,
+	DeviceFaultId := udiFaultId);
+_StartSupply := FALSE;
+_StartSupplyInvalid := FALSE;
+_StartStop := FALSE;
+_ResetCore := FALSE;
+
+// 4. 根因記到 BaseUnit error（進 PackML Abort）。Interrupted 來自上層 Stop／Abort，不另記。
+IF (_Core.RootErrorId <> 0)
+	AND (_Core.RootErrorId <> TO_UDINT(E_NozzleSupplyErrorId.Interrupted)) THEN
+	M_AddError(
+		MainErrorId := _Core.RootErrorId,
+		SourceErrorId := _Core.SourceErrorId,
+		Message := 'Nozzle supply sequence error');
+END_IF
+
+// 5. 目標輸出只在 Execute 與 Stopping（有 Stop sequence）由 core 決定；Abort、Disable、Clearing 由 hook 直接全關。
+IF IsEnabled OR M_IsStoppingRun() THEN
+	H_ApplyOutputs(
+		CutDownOpen := _Core.CutDownOpen,
+		SuckbackPercent := _Core.SuckbackPercent,
+		PipeheadOpen := _Core.PipeheadOpen);
+END_IF
+]]></ST>
+    </Implementation>
+    <Folder Name="Adapter" Id="{741c39dc-48bd-4903-8318-483c68035963}" />
+    <Folder Name="Command" Id="{40dba222-689f-489c-9df2-9ac64e4bdf74}" />
+    <Folder Name="PackML" Id="{69997e13-e2f5-40a7-be65-7d8d348971a4}" />
+    <Folder Name="Private" Id="{1be2ad48-7b30-4b70-a4f8-61326e8d43d1}" />
+    <Method Name="H_ApplyOutputs" Id="{f28d5e9e-cb86-450a-8fd2-d146117f8670}" FolderPath="Adapter\">
+      <Declaration><![CDATA[(*
+	adapter 實作：把 core 的目標輸出送給實際的閥 FB。每 scan 在 PackML Execute 與 Stopping（有 Stop sequence）時呼叫。
+	SuckbackPercent 為回吸閥開度 (%), 0～100。這裡是 adapter 對閥的唯一寫入點之一（另一個是 H_SetSafeOutputs）。
+*)
+METHOD PROTECTED ABSTRACT H_ApplyOutputs
+VAR_INPUT
+	CutDownOpen : BOOL; // 供液（開斷／Y）閥：TRUE = 開。
+	SuckbackPercent : LREAL; // 回吸閥開度 (%), 0～100。
+	PipeheadOpen : BOOL; // 管口閥：TRUE = 開；沒有管口閥的 adapter 忽略。
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_GetDeviceFault" Id="{554b0a39-76e5-4d3c-a70e-48573d0a72f6}" FolderPath="Adapter\">
+      <Declaration><![CDATA[(* adapter 實作：閥 Error、VTEP 錯誤等設備錯誤，TRUE 時 ErrorId 為來源錯誤碼。 *)
+METHOD PROTECTED ABSTRACT H_GetDeviceFault : BOOL
+VAR_OUTPUT
+	ErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_HasPipehead" Id="{de9e5683-836f-4fc3-ab01-92e0d56795b5}" FolderPath="Adapter\">
+      <Declaration><![CDATA[(* adapter 實作：Chemical TRUE、Water FALSE（Water 跳過管口閥與 Gap2）。 *)
+METHOD PROTECTED ABSTRACT H_HasPipehead : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnAborting" Id="{8a09e709-93af-4c1d-8d32-4f4b1b6eea82}" FolderPath="PackML\">
+      <Declaration><![CDATA[(*
+	Abort：立即全關，不回吸。要等 sequence 確認全關（Idle 或 Fault）才 Done，Resource 才會在 Aborted 釋放；
+	設備一直沒回報全關時由 core 的到位逾時（cOutputsReachTimeout）進 Fault。
+*)
+METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_SafeCloseForPackML();
+IF (_Core.Stage = E_NozzleSuckbackStage.Idle)
+	OR (_Core.Stage = E_NozzleSuckbackStage.Fault) THEN
+	H_OnAborting := E_PackMLHookResult.Done;
+ELSE
+	H_OnAborting := E_PackMLHookResult.Busy;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnDisabled" Id="{66b6ff2c-4b72-4f6b-81d0-b0a8a4c2fb38}" FolderPath="PackML\">
+      <Declaration><![CDATA[(* bEnable = FALSE：立即全關。 *)
+METHOD PROTECTED H_OnDisabled
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_SafeCloseForPackML();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{b47fe05f-7662-4c01-8007-82f39f7e27d6}" FolderPath="PackML\">
+      <Declaration><![CDATA[(* Stopped -> Reset：core 從 Fault 回 Idle（輸出已在 Stopping／Aborting 全關）。 *)
+METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ResetCore := TRUE;
+H_OnResetting := E_PackMLHookResult.Done;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{ac8dbb8b-3234-4f95-b487-6231ee725514}" FolderPath="PackML\">
+      <Declaration><![CDATA[(*
+	Module Stop（Q7）：Module 要回吸。
+	1. Stop sequence 已在跑（Service 的 M_Stop 或先前啟動的）：用鎖存的參數跑完；
+	2. 閥還開著（Opening、Supplying）：有有效的 Module Stop 參數就用它啟動 Stop sequence；沒有就立即全關；
+	3. Idle：沒有東西要關。
+	sequence 回到 Idle 或 Fault（已確認全關）才 Done。Abort 不走這裡，立即全關。
+*)
+METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	stModuleParam : ST_NozzleSuckbackStopParam;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := E_PackMLHookResult.Busy;
+
+CASE _Core.Stage OF
+	E_NozzleSuckbackStage.Idle,
+	E_NozzleSuckbackStage.Fault:
+		H_OnStopping := E_PackMLHookResult.Done;
+
+	E_NozzleSuckbackStage.Opening,
+	E_NozzleSuckbackStage.Supplying:
+		// 回吸開度取 StopSuckbackPercent；Gap 取 M_SetModuleStopParam 的值。檢查與鎖存用同一份。
+		stModuleParam := _ModuleStopParam;
+		stModuleParam.SuckbackTargetPercent := DINT_TO_LREAL(StopSuckbackPercent);
+		IF _ModuleStopParamSet
+			AND NOT _StoppingSafeClose
+			AND F_NozzleStopParamIsValid(
+				Param := stModuleParam,
+				SupplyPercent := M_GetSupplySuckbackPercent()) THEN
+			_CoreStopParam := stModuleParam;
+			_StartStop := TRUE;
+		ELSE
+			_StoppingSafeClose := TRUE;
+		END_IF
+
+	E_NozzleSuckbackStage.StopCutDown,
+	E_NozzleSuckbackStage.StopSuckback,
+	E_NozzleSuckbackStage.StopPipehead,
+	E_NozzleSuckbackStage.WaitClosed,
+	E_NozzleSuckbackStage.SafeClose:
+		// 等 sequence 走完或確認全關。
+		;
+
+ELSE
+	_StoppingSafeClose := TRUE;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OutputsReached" Id="{592af371-d63a-47f2-8702-8cd623ce2458}" FolderPath="Adapter\">
+      <Declaration><![CDATA[(*
+	adapter 實作：最近一次 H_ApplyOutputs 的目標輸出是否已到位。有位置 sensor 的閥看 sensor；
+	沒有的用「命令送出後經過 cNoSensorSettleTime」推定。Gap 從這個訊號成立才開始算。
+*)
+METHOD PROTECTED ABSTRACT H_OutputsReached : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_SetSafeOutputs" Id="{09c83ceb-28f4-411e-922f-957ed5539e1f}" FolderPath="Adapter\">
+      <Declaration><![CDATA[(* adapter 實作：立即全關（供液閥、管口閥關，回吸閥 0 %）。Abort、Disable、Clearing 期間由 base 呼叫。 *)
+METHOD PROTECTED ABSTRACT H_SetSafeOutputs
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="IsCirculate" Id="{62f7b5bc-7aa7-4cd5-9eb6-ecc0ed7af80b}">
+      <Declaration><![CDATA[(*!<summary>Y 閥在 Return、管口閥關、回吸 0 %（Chemical 才有意義）。base 預設 FALSE（Water 固定 FALSE）；Chemical adapter（#28）覆寫。只由 owning FB 更新。</summary>*)
+PROPERTY IsCirculate : BOOL]]></Declaration>
+      <Get Name="Get" Id="{f4e60073-7702-44ce-9426-e37cb7ce0228}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsCirculate := FALSE;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="IsSupply" Id="{f47ff7a9-37bf-4b80-a44d-e046cc546e27}">
+      <Declaration><![CDATA[(*!<summary>供液閥全開到位、沒有 Error。只由 owning FB 更新。</summary>*)
+PROPERTY IsSupply : BOOL]]></Declaration>
+      <Get Name="Get" Id="{92b5e104-25f6-4b93-be30-bcd783a42fec}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsSupply := (_Core.Stage = E_NozzleSuckbackStage.Supplying)
+	AND NOT bError
+	AND H_OutputsReached();
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_ClearError" Id="{1e5ac030-dd88-4623-8f6b-e9c0851236fd}" FolderPath="PackML\">
+      <Declaration><![CDATA[(*
+	Clearing：全關並等 sequence 回 Idle、輸出到位、設備錯誤消失，才放行讓 Framework 清除錯誤紀錄。
+	Resource release 不收閥，要走到這裡才算安全 cleanup 完成。
+*)
+METHOD PROTECTED M_ClearError : BOOL
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDeviceFault : BOOL;
+	udiDeviceFaultId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ResetCore := TRUE;
+H_SetSafeOutputs();
+bDeviceFault := H_GetDeviceFault(ErrorId => udiDeviceFaultId);
+M_ClearError := (NOT bFirstScan)
+	AND (_Core.Stage = E_NozzleSuckbackStage.Idle)
+	AND (_Core.SuckbackPercent < 0.001)
+	AND H_OutputsReached()
+	AND NOT bDeviceFault;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_GetScanTime" Id="{12b7c88f-b1a7-4d51-9825-3fb97b831d29}" FolderPath="Private\">
+      <Declaration><![CDATA[(* 本 scan 的時間：測試用 ScanTimeOverride，否則讀目前 task 的 cycle time（100 ns 單位轉成 TIME）。 *)
+METHOD PRIVATE M_GetScanTime : TIME
+VAR
+	tCycle : TIME;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF ScanTimeOverride > T#0S THEN
+	M_GetScanTime := ScanTimeOverride;
+	RETURN;
+END_IF
+
+tCycle := UDINT_TO_TIME(TwinCAT_SystemInfoVarList._TaskInfo[GETCURTASKINDEXEX()].CycleTime / 10000);
+IF tCycle <= T#0S THEN
+	tCycle := cDefaultScanTime;
+END_IF
+M_GetScanTime := tCycle;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_GetSupplySuckbackPercent" Id="{2ce73511-9d2f-4d4b-bfb3-fb5faac504dc}" FolderPath="Private\">
+      <Declaration><![CDATA[(* Supply 時回吸閥開度 (%)，唯一取值處：core 的時序、Stop 參數檢查都從這裡拿（M_Supply 在 Idle 接受時鎖存）。 *)
+METHOD PRIVATE M_GetSupplySuckbackPercent : LREAL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_GetSupplySuckbackPercent := _SupplyPercent;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsStoppingRun" Id="{4554b37f-1ddc-47c5-9edc-4b4625d672fa}" FolderPath="Private\">
+      <Declaration><![CDATA[(* PackML Stopping 且 bEnable：Stop sequence（或要求全關的 core）還需要 base 把輸出送給設備。 *)
+METHOD PRIVATE M_IsStoppingRun : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsStoppingRun := bEnable AND (PackMLOut.eStateCurrent = E_PackMLState.Stopping);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SafeCloseForPackML" Id="{1049351f-933f-43c6-9cd9-abb7ccfbbf0a}" FolderPath="Private\">
+      <Declaration><![CDATA[(* Abort、Disable 的全關；Module Stop 要不要回吸（Q7）只影響 H_OnStopping，不影響這裡。 *)
+METHOD PRIVATE M_SafeCloseForPackML
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_SetSafeOutputs();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SafeCloseRequested" Id="{3b31a40b-e2f7-4b2d-aa14-4996acb539e3}" FolderPath="Private\">
+      <Declaration><![CDATA[(*
+	給 core 的 SafeCloseRequest：Execute 不要求；PackML Stopping 只在沒有可用 Stop 參數時要求；
+	bEnable = FALSE 與其他 PackML 狀態（Aborting、Aborted、Clearing 等）一律要求。
+*)
+METHOD PRIVATE M_SafeCloseRequested : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bEnable THEN
+	M_SafeCloseRequested := TRUE;
+ELSIF IsEnabled THEN
+	M_SafeCloseRequested := FALSE;
+ELSIF PackMLOut.eStateCurrent = E_PackMLState.Stopping THEN
+	M_SafeCloseRequested := _StoppingSafeClose;
+ELSE
+	M_SafeCloseRequested := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SetModuleStopParam" Id="{4f3c613f-4456-4ecc-919f-7e02b98d58f8}" FolderPath="Command\">
+      <Declaration><![CDATA[(*
+	Module 提供的 Stop 兩個 Gap，Module Stop（PackML Stopping）且沒有 Stop sequence 在跑時使用。Module 每 scan 或 Start 時寫入；
+	回吸開度不在這裡帶，由 VAR_INPUT StopSuckbackPercent 提供。單位與範圍同 M_Stop。
+	Module Stop 當下檢查：無效值（Gap 超過 T#60S、StopSuckbackPercent 不在 0～Supply 開度）視為沒有參數，Module Stop 會立即全關。
+	不是 I_NozzleWithSuckback_Temp 的一部分。
+*)
+METHOD PUBLIC M_SetModuleStopParam
+VAR_INPUT
+	tCutDown_Suckback_GapTime : TIME; // 關閉供液閥 ~ 回吸閥降到設定開度的間隔，T#0MS～T#60S
+	tSuckback_Pipehead_GapTime : TIME; // 回吸閥 ~ 管口閥的間隔，T#0MS～T#60S
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ModuleStopParam.CutDownToSuckbackGap := tCutDown_Suckback_GapTime;
+_ModuleStopParam.SuckbackToPipeheadGap := tSuckback_Pipehead_GapTime;
+_ModuleStopParamSet := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Stop" Id="{601ff8b0-68f1-4f57-86ac-e27f6d9bf426}" FolderPath="Command\">
+      <Declaration><![CDATA[(*
+	停止供液並回吸，由 Resource owner 每 scan 呼叫。接受：Execute 上升沿；接受當下鎖存三個參數，之後每 scan 帶一樣的值即可。
+	nSuckbackPowerRate：回吸時回吸閥降到的開度（%），越小回吸越多；100 = 不回吸；不得高於 Supply 開度。
+	Busy：關閉流程中。Done：供液閥、管口閥關，回吸完成且輸出到位；Idle（沒開過）直接 Done，不動輸出。
+	Error／ErrorId：sequence 根因，確認全關後回報，保持到撤回。根因同時記到 BaseUnit error（M_AddError），BaseUnit 會離開 Execute 進 PackML Abort，
+	之後 M_Stop 回 FALSE／NotEnabled；Service 要讀根因請看 BaseUnit 的 udiErrorID，不要只等這裡的 Error。
+	參數無效：Idle（閥全關）拒絕、回傳 FALSE、不動設備（InvalidStopParam）；閥還開著則接受、立即全關，確認全關後回 Error（InvalidStopParam）。
+	拒絕：NotOwner、NotEnabled、InvalidStopParam、OperationActive、RearmRequired。
+	撤回（Execute = FALSE）不動閥，Stop sequence 照 stage 走完，Busy、Done、Error 全清。
+*)
+METHOD M_Stop : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+	tCutDown_Suckback_GapTime : TIME; // 關閉供液閥 ~ 回吸閥降到設定開度的間隔，T#0MS～T#60S
+	tSuckback_Pipehead_GapTime : TIME; // 回吸閥 ~ 管口閥的間隔，T#0MS～T#60S；Water 不使用
+	nSuckbackPowerRate : DINT; // 回吸時回吸閥降到的開度（%），越小回吸越多；100 = 不回吸
+END_VAR
+VAR_OUTPUT
+	Busy : BOOL;
+	Done : BOOL;
+	Error : BOOL;
+	ErrorId : UDINT;
+END_VAR
+VAR
+	bRisingEdge : BOOL;
+	bAccepted : BOOL;
+	stParam : ST_NozzleSuckbackStopParam;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Stop := FALSE;
+Busy := FALSE;
+Done := FALSE;
+Error := FALSE;
+ErrorId := 0;
+
+IF NOT M_IsResourceOwner(OwnerId := OwnerId) THEN
+	ErrorId := TO_UDINT(E_NozzleSupplyErrorId.NotOwner);
+	RETURN;
+END_IF
+
+IF OwnerId <> _ExecuteOwnerId THEN
+	_SupplyExecuteMemory := FALSE;
+	_StopExecuteMemory := FALSE;
+	_ExecuteOwnerId := OwnerId;
+END_IF
+
+IF NOT Execute THEN
+	_StopExecuteMemory := FALSE;
+	M_WithdrawStop();
+	M_Stop := TRUE;
+	RETURN;
+END_IF
+
+bRisingEdge := NOT _StopExecuteMemory;
+_StopExecuteMemory := TRUE;
+
+IF NOT M_StopCommandAllowed() THEN
+	ErrorId := TO_UDINT(E_NozzleSupplyErrorId.NotEnabled);
+	RETURN;
+END_IF
+
+IF bRisingEdge THEN
+	// Henry 的 M_SafeStopAndRelease 同一 scan 先撤回 Supply 再送 Stop；Supply 還在就是呼叫順序錯。
+	IF _SupplyActive THEN
+		ErrorId := TO_UDINT(E_NozzleSupplyErrorId.OperationActive);
+		RETURN;
+	END_IF
+
+	stParam.CutDownToSuckbackGap := tCutDown_Suckback_GapTime;
+	stParam.SuckbackToPipeheadGap := tSuckback_Pipehead_GapTime;
+	stParam.SuckbackTargetPercent := DINT_TO_LREAL(nSuckbackPowerRate);
+
+	// 參數無效且閥全關：拒絕、不動設備；閥還開著則接受，由 core 立即全關後回 Error。
+	IF (NOT F_NozzleStopParamIsValid(
+			Param := stParam,
+			SupplyPercent := M_GetSupplySuckbackPercent()))
+		AND (_Core.Stage = E_NozzleSuckbackStage.Idle) THEN
+		ErrorId := TO_UDINT(E_NozzleSupplyErrorId.InvalidStopParam);
+		RETURN;
+	END_IF
+
+	_CoreStopParam := stParam;
+	_StopActive := TRUE;
+	_StopOwnerId := OwnerId;
+	_StartStop := TRUE;
+	bAccepted := TRUE;
+END_IF
+
+IF _StopActive AND (OwnerId = _StopOwnerId) THEN
+	Busy := _Core.StopBusy OR bAccepted;
+	Done := _Core.StopDone;
+	Error := _Core.StopError;
+	IF Error THEN
+		ErrorId := _Core.StopErrorId;
+	END_IF
+	M_Stop := TRUE;
+ELSE
+	ErrorId := TO_UDINT(E_NozzleSupplyErrorId.RearmRequired);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopCommandAllowed" Id="{8561ec7d-f242-4988-b358-444afb3a742a}" FolderPath="Private\">
+      <Declaration><![CDATA[(* M_Stop 可接受的 PackML 狀態：Execute，或 Stopping（Module Stop 時 Service 的 Stop 仍可接上）。 *)
+METHOD PRIVATE M_StopCommandAllowed : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopCommandAllowed := IsEnabled OR M_IsStoppingRun();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Supply" Id="{2161be08-bbf9-436f-92ce-0e318abcc6b4}" FolderPath="Command\">
+      <Declaration><![CDATA[(*
+	供液，由 Resource owner 每 scan 呼叫。接受：Execute 上升沿；持續 TRUE 只接受一次（撤回後再給 TRUE）。
+	Supply 時回吸閥開度取自 BaseUnit 的 SupplySuckbackPercent（0～100，預設 100，待確認），Idle 接受時鎖存；Supplying 中再次 Supply 不改開度。
+	超出 0～100：Idle 拒絕（InvalidSupplyParam、不動設備）；閥還開著則接受並立即全關，確認全關後回 Error（InvalidSupplyParam）。
+	Busy：開啟中。Done：輸出到位。Error／ErrorId：sequence 根因（設備錯誤、逾時、被中斷），確認全關後回報，保持到撤回。
+	根因同時記到 BaseUnit error（M_AddError），BaseUnit 會離開 Execute 進 PackML Abort，之後 M_Supply 回 FALSE／NotEnabled；Service 要讀根因請看 BaseUnit 的 udiErrorID，不要只等這裡的 Error。
+	拒絕：回傳 FALSE、不產生設備副作用，ErrorId 為拒絕原因（NotOwner、NotEnabled、InvalidSupplyParam、OperationActive、RearmRequired）。
+	撤回（Execute = FALSE）只要是 owner 就接受，Busy、Done、Error 全清，不動閥。
+*)
+METHOD M_Supply : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+END_VAR
+VAR_OUTPUT
+	Busy : BOOL;
+	Done : BOOL;
+	Error : BOOL;
+	ErrorId : UDINT;
+END_VAR
+VAR
+	bRisingEdge : BOOL;
+	bAccepted : BOOL;
+	bValidRate : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Supply := FALSE;
+Busy := FALSE;
+Done := FALSE;
+Error := FALSE;
+ErrorId := 0;
+
+// Non-owner（含 OwnerId = 0）不得改變任何狀態，也不得產生設備副作用。
+IF NOT M_IsResourceOwner(OwnerId := OwnerId) THEN
+	ErrorId := TO_UDINT(E_NozzleSupplyErrorId.NotOwner);
+	RETURN;
+END_IF
+
+IF OwnerId <> _ExecuteOwnerId THEN
+	_SupplyExecuteMemory := FALSE;
+	_StopExecuteMemory := FALSE;
+	_ExecuteOwnerId := OwnerId;
+END_IF
+
+// 撤回：往安全方向，owner 還在就接受。
+IF NOT Execute THEN
+	_SupplyExecuteMemory := FALSE;
+	M_WithdrawSupply();
+	M_Supply := TRUE;
+	RETURN;
+END_IF
+
+bRisingEdge := NOT _SupplyExecuteMemory;
+_SupplyExecuteMemory := TRUE;
+
+IF NOT IsEnabled THEN
+	ErrorId := TO_UDINT(E_NozzleSupplyErrorId.NotEnabled);
+	RETURN;
+END_IF
+
+IF bRisingEdge THEN
+	// Stop 進行中、或 sequence 正在關閉：不接受 Supply。
+	IF _StopActive
+		OR (_Core.Stage = E_NozzleSuckbackStage.StopCutDown)
+		OR (_Core.Stage = E_NozzleSuckbackStage.StopSuckback)
+		OR (_Core.Stage = E_NozzleSuckbackStage.StopPipehead)
+		OR (_Core.Stage = E_NozzleSuckbackStage.WaitClosed) THEN
+		ErrorId := TO_UDINT(E_NozzleSupplyErrorId.OperationActive);
+		RETURN;
+	END_IF
+	bValidRate := M_SupplyOpeningIsValid(OpeningRate := SupplySuckbackPercent);
+	// 參數無效且閥全關：拒絕、不動設備；閥還開著則接受，由 core 立即全關後回 Error。
+	IF (NOT bValidRate) AND (_Core.Stage = E_NozzleSuckbackStage.Idle) THEN
+		ErrorId := TO_UDINT(E_NozzleSupplyErrorId.InvalidSupplyParam);
+		RETURN;
+	END_IF
+
+	_SupplyActive := TRUE;
+	_SupplyOwnerId := OwnerId;
+	IF bValidRate THEN
+		// 新的 sequence 才改開度；Opening、Supplying 中再次 Supply 沿用已鎖存的值。
+		IF _Core.Stage = E_NozzleSuckbackStage.Idle THEN
+			_SupplyPercent := DINT_TO_LREAL(SupplySuckbackPercent);
+		END_IF
+		_StartSupply := TRUE;
+	ELSE
+		_StartSupplyInvalid := TRUE;
+	END_IF
+	bAccepted := TRUE;
+END_IF
+
+IF _SupplyActive AND (OwnerId = _SupplyOwnerId) THEN
+	Busy := _Core.SupplyBusy OR bAccepted;
+	Done := _Core.SupplyDone;
+	Error := _Core.SupplyError;
+	IF Error THEN
+		ErrorId := _Core.SupplyErrorId;
+	END_IF
+	M_Supply := TRUE;
+ELSE
+	// Execute 持續 TRUE 但這次上升沿已消耗（被拒絕過）：撤回後再給 TRUE。
+	ErrorId := TO_UDINT(E_NozzleSupplyErrorId.RearmRequired);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SupplyOpeningIsValid" Id="{86c6338a-8d56-4a5c-89a1-59060eb20cb0}" FolderPath="Private\">
+      <Declaration><![CDATA[(* Supply 開度是否在 0～100 %。 *)
+METHOD PRIVATE M_SupplyOpeningIsValid : BOOL
+VAR_INPUT
+	OpeningRate : DINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_SupplyOpeningIsValid := (OpeningRate >= 0) AND (OpeningRate <= 100);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WithdrawStop" Id="{65b10fba-2ba4-4eab-b542-9d3585ffc4fe}" FolderPath="Private\">
+      <Declaration><![CDATA[(* Stop 撤回或 owner 消失：只清 request lifecycle，不動閥，sequence 照目前 stage 走完。 *)
+METHOD PRIVATE M_WithdrawStop
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_StopActive := FALSE;
+_StopOwnerId := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WithdrawSupply" Id="{9bca4d4a-e0e0-467d-993f-b61b5c0cd3f3}" FolderPath="Private\">
+      <Declaration><![CDATA[(*
+	Supply 撤回或 owner 消失：只清 request lifecycle，不動閥（Henry 的 M_SafeStopAndRelease 同一 scan 先撤回 Supply 再送 Stop，
+	撤回就關閥會跳過回吸）。已定：撤回不關閥、不跳 stage，等 M_Stop 照順序關。
+*)
+METHOD PRIVATE M_WithdrawSupply
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_SupplyActive := FALSE;
+_SupplyOwnerId := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="SequenceStage" Id="{9679f370-f1c3-4ce7-a89a-34d2999262c4}">
+      <Declaration><![CDATA[(*!<summary>目前 sequence stage，給診斷與測試讀取。</summary>*)
+PROPERTY SequenceStage : E_NozzleSuckbackStage]]></Declaration>
+      <Get Name="Get" Id="{73c858f1-9d31-4bc5-beba-1cdab150eab8}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[SequenceStage := _Core.Stage;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <Itf Name="I_NozzleWithSuckback_Temp" Id="{ab6d90f7-d0d7-4a01-b31e-a7ce86a947ef}">
+    <Declaration><![CDATA[INTERFACE I_NozzleWithSuckback_Temp EXTENDS I_ResourceLock
+]]></Declaration>
+    <Property Name="IsCirculate" Id="{c998203f-a1e1-489d-b16d-cf458db43af5}">
+      <Declaration><![CDATA[(*!<summary>Y 閥在 Return、管口閥關、回吸 0 %（Chemical 才有意義；Water 固定 FALSE）。只由 owning FB 更新。</summary>*)
+PROPERTY IsCirculate : BOOL]]></Declaration>
+      <Get Name="Get" Id="{7537d4c0-b09f-49e8-928b-e3b59d5a2907}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="IsSupply" Id="{206a97ae-c084-47b7-8a78-b61843794221}">
+      <Declaration><![CDATA[(*!<summary>供液閥全開到位、沒有 Error。只由 owning FB 更新。</summary>*)
+PROPERTY IsSupply : BOOL]]></Declaration>
+      <Get Name="Get" Id="{d13f3fb1-1f6c-4bcf-a415-6268186a6b7b}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_Stop" Id="{4d4aac43-9d06-4aaa-8e71-119b90c6d443}">
+      <Declaration><![CDATA[METHOD M_Stop : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute	: BOOL;
+	tCutDown_Suckback_GapTime : TIME;	// 關閉供液閥 ~ 回吸閥 的間隔時間
+	tSuckback_Pipehead_GapTime : TIME;	// 回吸閥 ~ 管口閥 的間隔時間
+	nSuckbackPowerRate : DINT;			// 回吸時回吸閥降到的開度（%），越小回吸越多；100 = 不回吸
+END_VAR
+
+VAR_OUTPUT
+	Busy	: BOOL;
+	Done	: BOOL;
+	Error	: BOOL;
+	ErrorId	: UDINT;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_Supply" Id="{c7949a04-459e-446d-aff3-00d27c0178c5}">
+      <Declaration><![CDATA[METHOD M_Supply : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute	: BOOL;
+END_VAR
+
+VAR_OUTPUT
+	Busy	: BOOL;
+	Done	: BOOL;
+	Error	: BOOL;
+	ErrorId	: UDINT;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

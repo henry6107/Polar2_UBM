@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_BpsI30StopPhase" Id="{7d6239c1-2914-4560-827f-c964d43b7fdf}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_BpsI30StopPhase :
+(
+	Idle := 0,
+	WaitDiagnostics := 1,
+	WaitSpeed := 2,
+	WaitOff := 3,
+	Complete := 4,
+	Failed := 5
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

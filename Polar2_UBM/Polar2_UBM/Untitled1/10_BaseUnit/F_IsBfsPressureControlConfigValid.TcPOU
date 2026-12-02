@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_IsBfsPressureControlConfigValid" Id="{5ac8774c-130f-40b2-9bbe-eb21aba53724}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_IsBfsPressureControlConfigValid : BOOL
+VAR_INPUT
+	Config : ST_BfsPressureControlConfig;
+END_VAR
+VAR CONSTANT
+	cMaxNumericMagnitude : LREAL := 1.0E100;
+	cMaxRegisterRpm : LREAL := 65535.0;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_IsBfsPressureControlConfigValid := FALSE;
+IF NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.MinTargetPa)
+	OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.MaxTargetPa)
+	OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.MinSpeedRpm)
+	OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.MaxSpeedRpm)
+	OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.KpRpmPerPa)
+	OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.KiRpmPerPaSecond)
+	OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := Config.KdRpmSecondsPerPa) THEN
+	RETURN;
+END_IF
+
+F_IsBfsPressureControlConfigValid := (Config.UpdatePeriod > T#0MS)
+	AND (Config.MinTargetPa < Config.MaxTargetPa)
+	AND (ABS(Config.MinTargetPa) <= cMaxNumericMagnitude)
+	AND (ABS(Config.MaxTargetPa) <= cMaxNumericMagnitude)
+	AND (Config.MinSpeedRpm > 0.0) AND (Config.MinSpeedRpm < Config.MaxSpeedRpm)
+	AND (Config.MaxSpeedRpm <= cMaxRegisterRpm)
+	AND (Config.KpRpmPerPa >= 0.0) AND (Config.KpRpmPerPa <= cMaxNumericMagnitude)
+	AND (Config.KiRpmPerPaSecond >= 0.0) AND (Config.KiRpmPerPaSecond <= cMaxNumericMagnitude)
+	AND (Config.KdRpmSecondsPerPa >= 0.0) AND (Config.KdRpmSecondsPerPa <= cMaxNumericMagnitude)
+	AND ((Config.KpRpmPerPa > 0.0) OR (Config.KiRpmPerPaSecond > 0.0));
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

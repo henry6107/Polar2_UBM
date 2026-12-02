@@ -1,0 +1,915 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_HeaterConfigTests" Id="{57e30c53-db4e-47e1-bf3f-a02251886484}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_HeaterConfigTests EXTENDS TcUnit.FB_TestSuite
+VAR
+	_Sut : ARRAY[1..22] OF FB_ReadOnlyHeaterFixture;
+	_Fake : ARRAY[1..22] OF FB_FakeModbusRTU;
+	_Input : ARRAY[1..22] OF ST_PML_Base_In;
+	_Candidate : ARRAY[1..22] OF ST_HeaterConfig;
+	_Scan : ARRAY[1..22] OF UINT;
+	_Stage : ARRAY[1..22] OF E_HeaterProfileSwitchTestStage;
+	_CommandScan : ARRAY[1..22] OF UINT;
+	_Pass : ARRAY[1..22] OF BOOL;
+	_Complete : ARRAY[1..22] OF BOOL;
+	_Finished : ARRAY[1..22] OF BOOL;
+	_SawStarting : ARRAY[1..22] OF BOOL;
+	_SawAborting : ARRAY[1..22] OF BOOL;
+	_AbortingScan : ARRAY[1..22] OF UINT;
+	_SawClearing : ARRAY[1..22] OF BOOL;
+	_SawIdle : ARRAY[1..22] OF BOOL;
+	_RequestBaseline : ARRAY[1..22] OF UINT;
+	_PvBaseline : ARRAY[1..22] OF UINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Test_ValidScalarsMapAllSevenFields();
+Test_Slave257CannotWrapToOne();
+Test_NegativeStableTimeIsRejected();
+Test_NegativeHeatingTimeoutIsRejected();
+Test_NegativeCommunicationTimeoutIsRejected();
+Test_NegativeStopTimeoutIsRejected();
+Test_Tolerance25IsPreservedAndRejected();
+Test_NanToleranceIsPreservedAndRejected();
+Test_PositiveInfinityIsPreservedAndRejected();
+Test_NegativeInfinityIsPreservedAndRejected();
+Test_UnsetInputTypeIsPreservedAndRejected();
+Test_HeatingEqualStableIsRejected();
+Test_StopBelowTwiceCommunicationIsRejected();
+Test_ExecuteKeepsSnapshotUntilRecovery();
+Test_CorrectedConfigurationRecoversThroughClearResetStart();
+Test_DisabledProfileProducesNoModbusTraffic();
+Test_ValidMappedConfigDrivesRequestUnitAndTimeout();
+Test_IdleSwitchToReadWriteIsLatchedAtStarting();
+Test_ExecuteIgnoresSwitchToDisabled();
+Test_ExecuteIgnoresSwitchToReadWrite();
+Test_StartingIgnoresSwitchToDisabled();
+Test_StartingIgnoresSwitchToReadOnly();]]></ST>
+    </Implementation>
+    <Method Name="BuildCandidate" Id="{5eabfb80-3244-461e-a81f-cbedf51fdc0b}">
+      <Declaration><![CDATA[METHOD PRIVATE BuildCandidate : ST_HeaterConfig
+VAR_INPUT
+	CaseIndex : UINT;
+END_VAR
+VAR
+	slaveId : UINT := 1;
+	expectedInputType : UINT := 0;
+	toleranceDegC : LREAL := 1.0;
+	stableTimeMs : DINT := 0;
+	heatingTimeoutMs : DINT := 60000;
+	communicationTimeoutMs : DINT := 1000;
+	stopTimeoutMs : DINT := 5000;
+	toleranceBits : ULINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE CaseIndex OF
+	1:
+		slaveId := 7;
+		expectedInputType := 8;
+		toleranceDegC := 2.5;
+		stableTimeMs := 1234;
+		heatingTimeoutMs := 56789;
+		communicationTimeoutMs := 987;
+		stopTimeoutMs := 4321;
+	2: slaveId := 257;
+	3: stableTimeMs := -1;
+	4: heatingTimeoutMs := -1;
+	5: communicationTimeoutMs := -1;
+	6: stopTimeoutMs := -1;
+	7: toleranceDegC := 25.0;
+	8, 9, 10:
+		CASE CaseIndex OF
+			8: toleranceBits := ULINT#16#7FF8000000000001;
+			9: toleranceBits := ULINT#16#7FF0000000000000;
+			10: toleranceBits := ULINT#16#FFF0000000000000;
+		END_CASE
+		// 用 IEEE754 位元建立非有限初值，避免除零或 NaN 浮點等號。
+		MEMCPY(ADR(toleranceDegC), ADR(toleranceBits), SIZEOF(toleranceDegC));
+	11, 15: expectedInputType := 65535;
+	12:
+		stableTimeMs := 3000;
+		heatingTimeoutMs := 3000;
+	13: stopTimeoutMs := 1999;
+END_CASE
+BuildCandidate := F_BuildHeaterConfig(
+	SlaveId := slaveId,
+	ExpectedInputType := expectedInputType,
+	ToleranceDegC := toleranceDegC,
+	StableTimeMs := stableTimeMs,
+	HeatingTimeoutMs := heatingTimeoutMs,
+	CommunicationTimeoutMs := communicationTimeoutMs,
+	StopTimeoutMs := stopTimeoutMs);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="DriveRecovery" Id="{1c60fca1-d7cf-4f2e-8616-dc7d84820385}">
+      <Declaration><![CDATA[METHOD PRIVATE DriveRecovery
+VAR_INPUT
+	CaseIndex : UINT;
+END_VAR
+VAR
+	i : UINT;
+	nRequest : UINT;
+	newConfig : ST_HeaterConfig;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[i := CaseIndex;
+IF _Scan[i] = 0 THEN
+	_Pass[i] := TRUE;
+	_Candidate[i] := BuildCandidate(CaseIndex := i);
+	_Sut[i].eProfileMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_Fake[i].DelayScans := 1;
+	_Fake[i].InputTypeDelayScans := 1;
+	_Fake[i].ClearDelayScans := 1;
+	_Fake[i].PvDegC := 60.0;
+END_IF
+newConfig := F_BuildHeaterConfig(
+	SlaveId := 2,
+	ExpectedInputType := 0,
+	ToleranceDegC := 2.0,
+	StableTimeMs := 0,
+	HeatingTimeoutMs := 90000,
+	CommunicationTimeoutMs := 2000,
+	StopTimeoutMs := 5000);
+IF _Stage[i] > E_HeaterProfileSwitchTestStage.WaitReady THEN
+	// 模擬 Module 每 scan 發布新 ECID 映射；不直接修改 active snapshot。
+	_Candidate[i] := newConfig;
+END_IF
+_Sut[i].Config := _Candidate[i];
+_Input[i].bCommandChangeRequest := FALSE;
+CASE _Stage[i] OF
+	E_HeaterProfileSwitchTestStage.RequestAbort:
+		_Input[i].eCommand := E_PackMLCommand.Abort;
+		_Input[i].bCommandChangeRequest := TRUE;
+		_CommandScan[i] := _Scan[i];
+		_Stage[i] := E_HeaterProfileSwitchTestStage.WaitAborted;
+	E_HeaterProfileSwitchTestStage.RequestClear:
+		_Input[i].eCommand := E_PackMLCommand.Clear;
+		_Input[i].bCommandChangeRequest := TRUE;
+		_CommandScan[i] := _Scan[i];
+		_Stage[i] := E_HeaterProfileSwitchTestStage.WaitStopped;
+	E_HeaterProfileSwitchTestStage.RequestReset:
+		_Input[i].eCommand := E_PackMLCommand.Reset;
+		_Input[i].bCommandChangeRequest := TRUE;
+		_CommandScan[i] := _Scan[i];
+		_Stage[i] := E_HeaterProfileSwitchTestStage.WaitIdle;
+	E_HeaterProfileSwitchTestStage.RequestStart:
+		_Input[i].eCommand := E_PackMLCommand.Start;
+		_Input[i].bCommandChangeRequest := TRUE;
+		_CommandScan[i] := _Scan[i];
+		_PvBaseline[i] := _Fake[i].PvReadCount;
+		_Stage[i] := E_HeaterProfileSwitchTestStage.VerifyReadWrite;
+END_CASE
+IF _Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Starting THEN
+	_SawStarting[i] := TRUE;
+END_IF
+_Fake[i].ScanId := TO_UDINT(_Scan[i]) + 1;
+_Sut[i](PackMLIn := _Input[i], Transport := _Fake[i], bEnable := TRUE, bExternalFault := FALSE);
+IF _Fake[i].ReadAcceptCount <= 256 THEN
+	FOR nRequest := _RequestBaseline[i] + 1 TO _Fake[i].ReadAcceptCount DO
+		IF _Stage[i] <= E_HeaterProfileSwitchTestStage.WaitAborted THEN
+			_Pass[i] := _Pass[i] AND (_Fake[i].AcceptedUnit[nRequest] = 1)
+				AND (_Fake[i].AcceptedTimeout[nRequest] = T#1S);
+		ELSE
+			_Pass[i] := _Pass[i] AND (_Fake[i].AcceptedUnit[nRequest] = 2)
+				AND (_Fake[i].AcceptedTimeout[nRequest] = T#2S);
+		END_IF
+	END_FOR
+	_RequestBaseline[i] := _Fake[i].ReadAcceptCount;
+ELSE
+	_Pass[i] := FALSE;
+END_IF
+IF _Stage[i] = E_HeaterProfileSwitchTestStage.WaitReady THEN
+	IF (i = 14) AND _Sut[i].IsEnabled AND (_Fake[i].PvReadCount > 0) THEN
+		_PvBaseline[i] := _Fake[i].PvReadCount;
+		_Stage[i] := E_HeaterProfileSwitchTestStage.ObserveActiveProfile;
+	ELSIF (i = 15) AND _SawStarting[i]
+		AND (_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Aborted)
+		AND (_Sut[i].PackMLOut.eStatePrevious = E_PackMLState.Aborting) THEN
+		_Pass[i] := _Pass[i] AND _Sut[i].bError AND (_Sut[i].udiErrorID = 1214)
+			AND (_Fake[i].ReadAcceptCount = 0);
+		_Stage[i] := E_HeaterProfileSwitchTestStage.RequestClear;
+	END_IF
+ELSIF (_Stage[i] = E_HeaterProfileSwitchTestStage.ObserveActiveProfile) AND (_Fake[i].PvReadCount >= _PvBaseline[i] + 3) THEN
+	_Pass[i] := _Pass[i] AND _Sut[i].IsEnabled AND NOT _Sut[i].bError;
+	_Stage[i] := E_HeaterProfileSwitchTestStage.RequestAbort;
+ELSIF (_Stage[i] = E_HeaterProfileSwitchTestStage.WaitAborted) AND (_Scan[i] > _CommandScan[i])
+	AND (_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Aborted) THEN
+	_Pass[i] := _Pass[i] AND NOT _Fake[i].S_Busy AND NOT _Sut[i].ResourceIsAcquired;
+	_Stage[i] := E_HeaterProfileSwitchTestStage.RequestClear;
+ELSIF (_Stage[i] = E_HeaterProfileSwitchTestStage.WaitStopped) THEN
+	IF _Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Clearing THEN
+		_SawClearing[i] := TRUE;
+	END_IF
+	IF (_Scan[i] > _CommandScan[i])
+		AND (_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Stopped) THEN
+		_Pass[i] := _Pass[i] AND _SawClearing[i] AND NOT _Sut[i].bError;
+		_Stage[i] := E_HeaterProfileSwitchTestStage.RequestReset;
+	END_IF
+ELSIF (_Stage[i] = E_HeaterProfileSwitchTestStage.WaitIdle) AND (_Scan[i] > _CommandScan[i])
+	AND (_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Idle) THEN
+	_SawIdle[i] := TRUE;
+	_Stage[i] := E_HeaterProfileSwitchTestStage.RequestStart;
+ELSIF (_Stage[i] = E_HeaterProfileSwitchTestStage.VerifyReadWrite) AND _Sut[i].IsEnabled
+	AND (_Fake[i].PvReadCount > _PvBaseline[i]) THEN
+	_Pass[i] := _Pass[i] AND _SawIdle[i] AND NOT _Sut[i].bError
+		AND (_Fake[i].LastUnitId = 2) AND (_Fake[i].LastTimeout = T#2S)
+		AND (_Fake[i].RunWriteCount = 0) AND (_Fake[i].SetpointWriteCount = 0);
+	_Complete[i] := TRUE;
+END_IF
+_Scan[i] := _Scan[i] + 1;
+IF _Scan[i] > 500 THEN
+	_Pass[i] := FALSE;
+	_Complete[i] := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="DriveRejectedCandidate" Id="{4f9429ae-64ef-4895-b432-8087a9f16c50}">
+      <Declaration><![CDATA[METHOD PRIVATE DriveRejectedCandidate
+VAR_INPUT
+	CaseIndex : UINT;
+END_VAR
+VAR
+	i : UINT;
+	toleranceBits : ULINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[i := CaseIndex;
+IF _Scan[i] = 0 THEN
+	_Pass[i] := TRUE;
+	_Candidate[i] := BuildCandidate(CaseIndex := i);
+	_Sut[i].eProfileMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_Fake[i].DelayScans := 1;
+	_Fake[i].ClearDelayScans := 1;
+	CASE i OF
+		2, 3, 4, 5, 6:
+			_Pass[i] := _Candidate[i].SlaveId = 0;
+		7:
+			_Pass[i] := _Candidate[i].ToleranceDegC = 25.0;
+		8, 9, 10:
+			MEMCPY(ADR(toleranceBits), ADR(_Candidate[i].ToleranceDegC), SIZEOF(toleranceBits));
+			CASE i OF
+				8: _Pass[i] := toleranceBits = ULINT#16#7FF8000000000001;
+				9: _Pass[i] := toleranceBits = ULINT#16#7FF0000000000000;
+				10: _Pass[i] := toleranceBits = ULINT#16#FFF0000000000000;
+			END_CASE
+		11:
+			_Pass[i] := _Candidate[i].ExpectedInputType = 65535;
+		12:
+			_Pass[i] := (_Candidate[i].StableTime = T#3S) AND (_Candidate[i].HeatingTimeout = T#3S);
+		13:
+			_Pass[i] := (_Candidate[i].StopTimeout = T#1999MS) AND (_Candidate[i].Timeout = T#1S);
+	END_CASE
+END_IF
+_Sut[i].Config := _Candidate[i];
+IF _Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Starting THEN
+	_SawStarting[i] := TRUE;
+END_IF
+_Fake[i].ScanId := TO_UDINT(_Scan[i]) + 1;
+_Sut[i](PackMLIn := _Input[i], Transport := _Fake[i], bEnable := TRUE, bExternalFault := FALSE);
+IF _SawStarting[i] AND NOT _SawAborting[i]
+	AND ((_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Aborting)
+		OR ((_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Aborted)
+			AND (_Sut[i].PackMLOut.eStatePrevious = E_PackMLState.Aborting))) THEN
+	_SawAborting[i] := TRUE;
+	_AbortingScan[i] := _Scan[i];
+END_IF
+IF _SawAborting[i] AND (_Scan[i] > _AbortingScan[i])
+	AND (_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Aborted) THEN
+	_Pass[i] := _Pass[i] AND _Sut[i].bError AND (_Sut[i].udiErrorID = 1214)
+		AND NOT _Sut[i].ResourceIsAcquired AND NOT _Fake[i].S_Busy
+		AND (_Fake[i].ReadAcceptCount = 0) AND (_Fake[i].WriteAttemptCount = 0);
+	_Complete[i] := TRUE;
+END_IF
+_Scan[i] := _Scan[i] + 1;
+IF _Scan[i] > 200 THEN
+	_Pass[i] := FALSE;
+	_Complete[i] := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="DriveStartingProfileSwitch" Id="{de4b02ca-2a9c-46d5-9b57-7ffafb332eae}">
+      <Declaration><![CDATA[METHOD PRIVATE DriveStartingProfileSwitch
+VAR_INPUT
+	CaseIndex : UINT;
+END_VAR
+VAR
+	i : UINT;
+	activeMode : E_ModbusDeviceProfileMode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[i := CaseIndex;
+IF _Scan[i] = 0 THEN
+	_Pass[i] := TRUE;
+	_Candidate[i] := BuildCandidate(CaseIndex := 1);
+	_Sut[i].eProfileMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_Fake[i].InputType := 8;
+	_Fake[i].InputTypeDelayScans := 10;
+	_Fake[i].DelayScans := 1;
+	_Fake[i].ClearDelayScans := 1;
+END_IF
+_Sut[i].Config := _Candidate[i];
+_Fake[i].ScanId := TO_UDINT(_Scan[i]) + 1;
+_Sut[i](PackMLIn := _Input[i], Transport := _Fake[i], bEnable := TRUE, bExternalFault := FALSE);
+IF (_Stage[i] = E_HeaterProfileSwitchTestStage.WaitReady) AND (_Sut[i].PackMLOut.eStateCurrent = E_PackMLState.Starting)
+	AND (_Fake[i].InputTypeAcceptCount > 0) AND (_Fake[i].InputTypeReadCount = 0) THEN
+	// 在首筆讀取尚未完成時，跨 scan 修改公開輸入。
+	IF i = 21 THEN
+		_Sut[i].eProfileMode := E_ModbusDeviceProfileMode.Disabled;
+	ELSE
+		_Sut[i].eProfileMode := E_ModbusDeviceProfileMode.ReadOnly;
+	END_IF
+	_Stage[i] := E_HeaterProfileSwitchTestStage.ObserveActiveProfile;
+ELSIF _Stage[i] = E_HeaterProfileSwitchTestStage.ObserveActiveProfile THEN
+	// 不能在四項設定確認完成前進入 Execute。
+	IF _Sut[i].IsEnabled THEN
+		_Sut[i].ReadSnapshot(Mode => activeMode);
+		_Pass[i] := _Pass[i] AND (activeMode = E_ModbusDeviceProfileMode.ReadWrite)
+			AND (_Fake[i].InputTypeReadCount > 0) AND (_Fake[i].DecimalReadCount > 0)
+			AND (_Fake[i].SvSelectionReadCount > 0) AND (_Fake[i].TimerFunctionReadCount > 0)
+			AND NOT _Sut[i].bError AND (_Fake[i].WriteAttemptCount = 0);
+		_Complete[i] := TRUE;
+	ELSIF _Sut[i].PackMLOut.eStateCurrent <> E_PackMLState.Starting THEN
+		_Pass[i] := FALSE;
+		_Complete[i] := TRUE;
+	END_IF
+END_IF
+_Scan[i] := _Scan[i] + 1;
+IF _Scan[i] > 500 THEN
+	_Pass[i] := FALSE;
+	_Complete[i] := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_CorrectedConfigurationRecoversThroughClearResetStart" Id="{df7dbcd1-c055-437b-901a-f5efc6566fb8}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_CorrectedConfigurationRecoversThroughClearResetStart]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[15] THEN
+	RETURN;
+END_IF
+TEST('CorrectedConfigurationRecoversThroughClearResetStart');
+DriveRecovery(CaseIndex := 15);
+IF _Complete[15] THEN
+	AssertTrue(Condition := _Pass[15], Message := 'CorrectedConfigurationRecoversThroughClearResetStart');
+	AssertTrue(Condition := _Fake[15].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[15].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[15] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_DisabledProfileProducesNoModbusTraffic" Id="{8af63b15-bd4b-4237-b6b6-d64ffb9aeb9f}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_DisabledProfileProducesNoModbusTraffic
+VAR
+	activeMode : E_ModbusDeviceProfileMode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[16] THEN
+	RETURN;
+END_IF
+TEST('DisabledProfileProducesNoModbusTraffic');
+// Given：Module 未接通的 Heater 為 Disabled profile，且即使取得合法 Config 也不得通訊。
+IF _Scan[16] = 0 THEN
+	_Pass[16] := TRUE;
+	_Candidate[16] := BuildCandidate(CaseIndex := 1);
+	_Sut[16].eProfileMode := E_ModbusDeviceProfileMode.Disabled;
+	_Sut[16].Config := _Candidate[16];
+END_IF
+// When：持續 enable 並推進固定 scan 數，不使用 wall-clock。
+_Fake[16].ScanId := TO_UDINT(_Scan[16]) + 1;
+_Sut[16](PackMLIn := _Input[16], Transport := _Fake[16], bEnable := TRUE, bExternalFault := FALSE);
+_Pass[16] := _Pass[16] AND NOT _Sut[16].bError AND NOT _Fake[16].S_Busy
+	AND (_Fake[16].ReadAcceptCount = 0) AND (_Fake[16].WriteAttemptCount = 0);
+_Scan[16] := _Scan[16] + 1;
+// Then：全程沒有讀寫請求、沒有錯誤，active profile 維持 Disabled。
+IF _Scan[16] >= 60 THEN
+	_Sut[16].ReadSnapshot(Mode => activeMode);
+	AssertTrue(Condition := _Pass[16], Message := 'Disabled Heater must not accept reads or writes or raise errors');
+	AssertTrue(Condition := activeMode = E_ModbusDeviceProfileMode.Disabled, Message := 'Disabled profile must not become an active communication mode');
+	AssertTrue(Condition := NOT _Fake[16].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[16] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_ExecuteIgnoresSwitchToDisabled" Id="{cc7e8e2f-ff74-4aea-b8d2-b7ad8eb264ef}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_ExecuteIgnoresSwitchToDisabled
+VAR
+	nRequest : UINT;
+	activeMode : E_ModbusDeviceProfileMode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[19] THEN
+	RETURN;
+END_IF
+TEST('ExecuteIgnoresSwitchToDisabled');
+// Given：ReadWrite 已在 Starting 鎖存並進入 Execute 輪詢。
+IF _Scan[19] = 0 THEN
+	_Pass[19] := TRUE;
+	_Candidate[19] := BuildCandidate(CaseIndex := 1);
+	_Sut[19].eProfileMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_Fake[19].InputType := 8;
+	_Fake[19].DelayScans := 1;
+	_Fake[19].InputTypeDelayScans := 1;
+	_Fake[19].ClearDelayScans := 1;
+	_Fake[19].PvDegC := 60.0;
+END_IF
+_Sut[19].Config := _Candidate[19];
+_Fake[19].ScanId := TO_UDINT(_Scan[19]) + 1;
+_Sut[19](PackMLIn := _Input[19], Transport := _Fake[19], bEnable := TRUE, bExternalFault := FALSE);
+IF _Fake[19].ReadAcceptCount <= 256 THEN
+	FOR nRequest := _RequestBaseline[19] + 1 TO _Fake[19].ReadAcceptCount DO
+		_Pass[19] := _Pass[19] AND (_Fake[19].AcceptedUnit[nRequest] = 7)
+			AND (_Fake[19].AcceptedTimeout[nRequest] = T#987MS);
+	END_FOR
+	_RequestBaseline[19] := _Fake[19].ReadAcceptCount;
+ELSE
+	_Pass[19] := FALSE;
+END_IF
+// When：Execute 中把 profile 改成 Disabled。
+IF (_Stage[19] = E_HeaterProfileSwitchTestStage.WaitReady) AND _Sut[19].IsEnabled AND (_Fake[19].PvReadCount >= 3) THEN
+	_Sut[19].eProfileMode := E_ModbusDeviceProfileMode.Disabled;
+	_PvBaseline[19] := _Fake[19].PvReadCount;
+	_AbortingScan[19] := _Scan[19];
+	_Stage[19] := E_HeaterProfileSwitchTestStage.ObserveActiveProfile;
+// Then：已鎖存的 ReadWrite 不受影響，Heater 持續輪詢且沒有錯誤。
+ELSIF (_Stage[19] = E_HeaterProfileSwitchTestStage.ObserveActiveProfile) AND (_Scan[19] >= _AbortingScan[19] + 60) THEN
+	_Sut[19].ReadSnapshot(Mode => activeMode);
+	AssertTrue(Condition := _Pass[19] AND _Sut[19].IsEnabled AND NOT _Sut[19].bError, Message := 'Switching to Disabled during Execute must not disturb the running Heater');
+	AssertTrue(Condition := activeMode = E_ModbusDeviceProfileMode.ReadWrite, Message := 'Active mode must stay latched as ReadWrite');
+	AssertTrue(Condition := _Fake[19].PvReadCount >= _PvBaseline[19] + 3, Message := 'Heater must keep polling PV after the switch');
+	_Finished[19] := TRUE;
+END_IF
+_Scan[19] := _Scan[19] + 1;
+IF (NOT _Finished[19]) AND (_Scan[19] > 800) THEN
+	AssertTrue(Condition := FALSE, Message := 'Execute switch-to-Disabled scenario did not complete within 800 scans');
+	_Finished[19] := TRUE;
+END_IF
+IF _Finished[19] THEN
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_ExecuteIgnoresSwitchToReadWrite" Id="{21b25508-d25b-44c7-a9d1-1eaf3fddda6a}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_ExecuteIgnoresSwitchToReadWrite
+VAR
+	activeMode : E_ModbusDeviceProfileMode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[20] THEN
+	RETURN;
+END_IF
+TEST('ExecuteIgnoresSwitchToReadWrite');
+// Given：Heater 以 Disabled 進入 Execute。
+IF _Scan[20] = 0 THEN
+	_Pass[20] := TRUE;
+	_Candidate[20] := BuildCandidate(CaseIndex := 1);
+	_Sut[20].eProfileMode := E_ModbusDeviceProfileMode.Disabled;
+	_Fake[20].InputType := 8;
+END_IF
+_Sut[20].Config := _Candidate[20];
+_Fake[20].ScanId := TO_UDINT(_Scan[20]) + 1;
+_Sut[20](PackMLIn := _Input[20], Transport := _Fake[20], bEnable := TRUE, bExternalFault := FALSE);
+_Pass[20] := _Pass[20] AND NOT _Sut[20].bError AND NOT _Fake[20].S_Busy
+	AND (_Fake[20].ReadAcceptCount = 0) AND (_Fake[20].WriteAttemptCount = 0);
+// When：Execute 中把 profile 改成 ReadWrite。
+IF (_Stage[20] = E_HeaterProfileSwitchTestStage.WaitReady) AND _Sut[20].IsEnabled THEN
+	_Sut[20].eProfileMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_AbortingScan[20] := _Scan[20];
+	_Stage[20] := E_HeaterProfileSwitchTestStage.ObserveActiveProfile;
+// Then：只有 Starting 能鎖存 ReadWrite；Execute 中的變更不得開始通訊。
+ELSIF (_Stage[20] = E_HeaterProfileSwitchTestStage.ObserveActiveProfile) AND (_Scan[20] >= _AbortingScan[20] + 60) THEN
+	_Sut[20].ReadSnapshot(Mode => activeMode);
+	AssertTrue(Condition := _Pass[20] AND _Sut[20].IsEnabled, Message := 'Switching to ReadWrite during Execute must not start any Modbus traffic');
+	AssertTrue(Condition := activeMode = E_ModbusDeviceProfileMode.Disabled, Message := 'Active mode must stay Disabled until the next Starting');
+	_Finished[20] := TRUE;
+END_IF
+_Scan[20] := _Scan[20] + 1;
+IF (NOT _Finished[20]) AND (_Scan[20] > 800) THEN
+	AssertTrue(Condition := FALSE, Message := 'Execute switch-to-ReadWrite scenario did not complete within 800 scans');
+	_Finished[20] := TRUE;
+END_IF
+IF _Finished[20] THEN
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_ExecuteKeepsSnapshotUntilRecovery" Id="{28223eec-ccad-42b3-ba69-5528e68a5254}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_ExecuteKeepsSnapshotUntilRecovery]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[14] THEN
+	RETURN;
+END_IF
+TEST('ExecuteKeepsSnapshotUntilRecovery');
+DriveRecovery(CaseIndex := 14);
+IF _Complete[14] THEN
+	AssertTrue(Condition := _Pass[14], Message := 'ExecuteKeepsSnapshotUntilRecovery');
+	AssertTrue(Condition := _Fake[14].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[14].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[14] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_HeatingEqualStableIsRejected" Id="{4cf19a65-939b-4587-9186-5bc7c55d9128}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_HeatingEqualStableIsRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[12] THEN
+	RETURN;
+END_IF
+TEST('HeatingEqualStableIsRejected');
+DriveRejectedCandidate(CaseIndex := 12);
+IF _Complete[12] THEN
+	AssertTrue(Condition := _Pass[12], Message := 'HeatingEqualStableIsRejected');
+	AssertTrue(Condition := _Fake[12].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[12].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[12] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_IdleSwitchToReadWriteIsLatchedAtStarting" Id="{6e112c28-2049-4b05-bd36-36adb48d967a}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_IdleSwitchToReadWriteIsLatchedAtStarting
+VAR
+	nRequest : UINT;
+	activeMode : E_ModbusDeviceProfileMode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[18] THEN
+	RETURN;
+END_IF
+TEST('IdleSwitchToReadWriteIsLatchedAtStarting');
+// Given：Heater 以 Disabled 進入 Execute，期間不得有任何通訊。
+IF _Scan[18] = 0 THEN
+	_Pass[18] := TRUE;
+	_Candidate[18] := BuildCandidate(CaseIndex := 1);
+	_Sut[18].eProfileMode := E_ModbusDeviceProfileMode.Disabled;
+	_Fake[18].InputType := 8;
+	_Fake[18].DelayScans := 1;
+	_Fake[18].InputTypeDelayScans := 1;
+	_Fake[18].ClearDelayScans := 1;
+	_Fake[18].PvDegC := 60.0;
+END_IF
+_Sut[18].Config := _Candidate[18];
+_Input[18].bCommandChangeRequest := FALSE;
+CASE _Stage[18] OF
+	E_HeaterProfileSwitchTestStage.RequestAbort:
+		_Input[18].eCommand := E_PackMLCommand.Abort;
+		_Input[18].bCommandChangeRequest := TRUE;
+		_CommandScan[18] := _Scan[18];
+		_Stage[18] := E_HeaterProfileSwitchTestStage.WaitAborted;
+	E_HeaterProfileSwitchTestStage.RequestClear:
+		_Input[18].eCommand := E_PackMLCommand.Clear;
+		_Input[18].bCommandChangeRequest := TRUE;
+		_CommandScan[18] := _Scan[18];
+		_Stage[18] := E_HeaterProfileSwitchTestStage.WaitStopped;
+	E_HeaterProfileSwitchTestStage.RequestReset:
+		_Input[18].eCommand := E_PackMLCommand.Reset;
+		_Input[18].bCommandChangeRequest := TRUE;
+		_CommandScan[18] := _Scan[18];
+		_Stage[18] := E_HeaterProfileSwitchTestStage.WaitIdle;
+	E_HeaterProfileSwitchTestStage.RequestStart:
+		_Input[18].eCommand := E_PackMLCommand.Start;
+		_Input[18].bCommandChangeRequest := TRUE;
+		_CommandScan[18] := _Scan[18];
+		_PvBaseline[18] := _Fake[18].PvReadCount;
+		_Stage[18] := E_HeaterProfileSwitchTestStage.VerifyReadWrite;
+END_CASE
+_Fake[18].ScanId := TO_UDINT(_Scan[18]) + 1;
+_Sut[18](PackMLIn := _Input[18], Transport := _Fake[18], bEnable := TRUE, bExternalFault := FALSE);
+_Pass[18] := _Pass[18] AND (_Stage[18] >= E_HeaterProfileSwitchTestStage.VerifyReadWrite OR (_Fake[18].ReadAcceptCount = 0))
+	AND (_Fake[18].WriteAttemptCount = 0);
+// When：依序 Abort → Clear → Reset 到 Idle，並只在 Idle 把 profile 改成 ReadWrite，再 Start。
+IF (_Stage[18] = E_HeaterProfileSwitchTestStage.WaitReady) AND _Sut[18].IsEnabled THEN
+	_AbortingScan[18] := _Scan[18];
+	_Stage[18] := E_HeaterProfileSwitchTestStage.ObserveActiveProfile;
+ELSIF (_Stage[18] = E_HeaterProfileSwitchTestStage.ObserveActiveProfile) AND (_Scan[18] >= _AbortingScan[18] + 20) THEN
+	_Stage[18] := E_HeaterProfileSwitchTestStage.RequestAbort;
+ELSIF (_Stage[18] = E_HeaterProfileSwitchTestStage.WaitAborted) AND (_Scan[18] > _CommandScan[18])
+	AND (_Sut[18].PackMLOut.eStateCurrent = E_PackMLState.Aborted) THEN
+	_Stage[18] := E_HeaterProfileSwitchTestStage.RequestClear;
+ELSIF (_Stage[18] = E_HeaterProfileSwitchTestStage.WaitStopped) AND (_Scan[18] > _CommandScan[18])
+	AND (_Sut[18].PackMLOut.eStateCurrent = E_PackMLState.Stopped) THEN
+	_Stage[18] := E_HeaterProfileSwitchTestStage.RequestReset;
+ELSIF (_Stage[18] = E_HeaterProfileSwitchTestStage.WaitIdle) AND (_Scan[18] > _CommandScan[18])
+	AND (_Sut[18].PackMLOut.eStateCurrent = E_PackMLState.Idle) THEN
+	_Sut[18].eProfileMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_Stage[18] := E_HeaterProfileSwitchTestStage.RequestStart;
+ELSIF (_Stage[18] = E_HeaterProfileSwitchTestStage.VerifyReadWrite) AND _Sut[18].IsEnabled AND (_Fake[18].PvReadCount >= _PvBaseline[18] + 3) THEN
+	// Then：Starting 才鎖存 ReadWrite；之後所有請求使用映射設定，且沒有錯誤。
+	_Sut[18].ReadSnapshot(Mode => activeMode);
+	IF _Fake[18].ReadAcceptCount <= 256 THEN
+		FOR nRequest := 1 TO _Fake[18].ReadAcceptCount DO
+			_Pass[18] := _Pass[18] AND (_Fake[18].AcceptedUnit[nRequest] = 7)
+				AND (_Fake[18].AcceptedTimeout[nRequest] = T#987MS);
+		END_FOR
+	ELSE
+		_Pass[18] := FALSE;
+	END_IF
+	AssertTrue(Condition := _Pass[18] AND NOT _Sut[18].bError, Message := 'No traffic before the Idle switch and mapped UnitID and Timeout after it');
+	AssertTrue(Condition := activeMode = E_ModbusDeviceProfileMode.ReadWrite, Message := 'ReadWrite selected in Idle must be latched by Starting');
+	AssertTrue(Condition := _Fake[18].ReadAcceptCount > 0, Message := 'Heater must communicate after the Idle switch');
+	_Finished[18] := TRUE;
+END_IF
+_Scan[18] := _Scan[18] + 1;
+IF (NOT _Finished[18]) AND (_Scan[18] > 800) THEN
+	AssertTrue(Condition := FALSE, Message := 'Idle switch scenario did not complete within 800 scans');
+	_Finished[18] := TRUE;
+END_IF
+IF _Finished[18] THEN
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_NanToleranceIsPreservedAndRejected" Id="{b2cce322-9ada-4c22-9c4e-18fbcc91d396}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_NanToleranceIsPreservedAndRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[8] THEN
+	RETURN;
+END_IF
+TEST('NanToleranceIsPreservedAndRejected');
+DriveRejectedCandidate(CaseIndex := 8);
+IF _Complete[8] THEN
+	AssertTrue(Condition := _Pass[8], Message := 'NanToleranceIsPreservedAndRejected');
+	AssertTrue(Condition := _Fake[8].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[8].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[8] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_NegativeCommunicationTimeoutIsRejected" Id="{10880b06-a0af-4b3d-87de-3bfa78b3babd}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_NegativeCommunicationTimeoutIsRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[5] THEN
+	RETURN;
+END_IF
+TEST('NegativeCommunicationTimeoutIsRejected');
+DriveRejectedCandidate(CaseIndex := 5);
+IF _Complete[5] THEN
+	AssertTrue(Condition := _Pass[5], Message := 'NegativeCommunicationTimeoutIsRejected');
+	AssertTrue(Condition := _Fake[5].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[5].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[5] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_NegativeHeatingTimeoutIsRejected" Id="{6deb27ac-6333-4e66-a331-f189e6cfb836}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_NegativeHeatingTimeoutIsRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[4] THEN
+	RETURN;
+END_IF
+TEST('NegativeHeatingTimeoutIsRejected');
+DriveRejectedCandidate(CaseIndex := 4);
+IF _Complete[4] THEN
+	AssertTrue(Condition := _Pass[4], Message := 'NegativeHeatingTimeoutIsRejected');
+	AssertTrue(Condition := _Fake[4].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[4].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[4] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_NegativeInfinityIsPreservedAndRejected" Id="{dda3baf4-b90f-4c43-9d73-7789e978ce6e}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_NegativeInfinityIsPreservedAndRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[10] THEN
+	RETURN;
+END_IF
+TEST('NegativeInfinityIsPreservedAndRejected');
+DriveRejectedCandidate(CaseIndex := 10);
+IF _Complete[10] THEN
+	AssertTrue(Condition := _Pass[10], Message := 'NegativeInfinityIsPreservedAndRejected');
+	AssertTrue(Condition := _Fake[10].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[10].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[10] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_NegativeStableTimeIsRejected" Id="{02893c5a-4ec7-42f4-b1cf-926731cbfc64}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_NegativeStableTimeIsRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[3] THEN
+	RETURN;
+END_IF
+TEST('NegativeStableTimeIsRejected');
+DriveRejectedCandidate(CaseIndex := 3);
+IF _Complete[3] THEN
+	AssertTrue(Condition := _Pass[3], Message := 'NegativeStableTimeIsRejected');
+	AssertTrue(Condition := _Fake[3].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[3].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[3] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_NegativeStopTimeoutIsRejected" Id="{b133b2f9-657a-4f0d-ae61-bc515527856d}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_NegativeStopTimeoutIsRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[6] THEN
+	RETURN;
+END_IF
+TEST('NegativeStopTimeoutIsRejected');
+DriveRejectedCandidate(CaseIndex := 6);
+IF _Complete[6] THEN
+	AssertTrue(Condition := _Pass[6], Message := 'NegativeStopTimeoutIsRejected');
+	AssertTrue(Condition := _Fake[6].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[6].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[6] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_PositiveInfinityIsPreservedAndRejected" Id="{97395d2d-254f-4c90-8e57-083865a243b8}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_PositiveInfinityIsPreservedAndRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[9] THEN
+	RETURN;
+END_IF
+TEST('PositiveInfinityIsPreservedAndRejected');
+DriveRejectedCandidate(CaseIndex := 9);
+IF _Complete[9] THEN
+	AssertTrue(Condition := _Pass[9], Message := 'PositiveInfinityIsPreservedAndRejected');
+	AssertTrue(Condition := _Fake[9].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[9].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[9] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Slave257CannotWrapToOne" Id="{90c210bc-1ec1-4df9-a0bb-82385848e579}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Slave257CannotWrapToOne]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[2] THEN
+	RETURN;
+END_IF
+TEST('Slave257CannotWrapToOne');
+DriveRejectedCandidate(CaseIndex := 2);
+IF _Complete[2] THEN
+	AssertTrue(Condition := _Pass[2], Message := 'Slave257CannotWrapToOne');
+	AssertTrue(Condition := _Fake[2].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[2].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[2] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_StartingIgnoresSwitchToDisabled" Id="{e8eb7b0f-f710-4648-8f03-4f90523dbfed}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_StartingIgnoresSwitchToDisabled]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[21] THEN
+	RETURN;
+END_IF
+TEST('StartingIgnoresSwitchToDisabled');
+DriveStartingProfileSwitch(CaseIndex := 21);
+IF _Complete[21] THEN
+	AssertTrue(Condition := _Pass[21], Message := 'Starting profile switch must not bypass controller checks');
+	_Finished[21] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_StartingIgnoresSwitchToReadOnly" Id="{d20fea40-5dbe-4ff2-8e4e-2814966b5f91}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_StartingIgnoresSwitchToReadOnly]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[22] THEN
+	RETURN;
+END_IF
+TEST('StartingIgnoresSwitchToReadOnly');
+DriveStartingProfileSwitch(CaseIndex := 22);
+IF _Complete[22] THEN
+	AssertTrue(Condition := _Pass[22], Message := 'Starting profile switch must not bypass controller checks');
+	_Finished[22] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_StopBelowTwiceCommunicationIsRejected" Id="{e977804a-e5e0-4d25-bc08-b60de26a0d5f}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_StopBelowTwiceCommunicationIsRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[13] THEN
+	RETURN;
+END_IF
+TEST('StopBelowTwiceCommunicationIsRejected');
+DriveRejectedCandidate(CaseIndex := 13);
+IF _Complete[13] THEN
+	AssertTrue(Condition := _Pass[13], Message := 'StopBelowTwiceCommunicationIsRejected');
+	AssertTrue(Condition := _Fake[13].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[13].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[13] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Tolerance25IsPreservedAndRejected" Id="{7281b2ec-fd73-45e5-abc4-b003b3609029}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Tolerance25IsPreservedAndRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[7] THEN
+	RETURN;
+END_IF
+TEST('Tolerance25IsPreservedAndRejected');
+DriveRejectedCandidate(CaseIndex := 7);
+IF _Complete[7] THEN
+	AssertTrue(Condition := _Pass[7], Message := 'Tolerance25IsPreservedAndRejected');
+	AssertTrue(Condition := _Fake[7].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[7].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[7] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_UnsetInputTypeIsPreservedAndRejected" Id="{8c6b0752-dbb7-4f0b-9e42-8f336fb0dc6a}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_UnsetInputTypeIsPreservedAndRejected]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[11] THEN
+	RETURN;
+END_IF
+TEST('UnsetInputTypeIsPreservedAndRejected');
+DriveRejectedCandidate(CaseIndex := 11);
+IF _Complete[11] THEN
+	AssertTrue(Condition := _Pass[11], Message := 'UnsetInputTypeIsPreservedAndRejected');
+	AssertTrue(Condition := _Fake[11].ParameterMismatchCount = 0, Message := 'Pending request parameters must remain fixed');
+	AssertTrue(Condition := NOT _Fake[11].TraceOverflow, Message := 'Fixture trace must remain bounded');
+	_Finished[11] := TRUE;
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_ValidMappedConfigDrivesRequestUnitAndTimeout" Id="{85080fee-c0ef-46d7-8126-a385b9902e39}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_ValidMappedConfigDrivesRequestUnitAndTimeout
+VAR
+	nRequest : UINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[17] THEN
+	RETURN;
+END_IF
+TEST('ValidMappedConfigDrivesRequestUnitAndTimeout');
+// Given：合法 ECID scalar 經 F_BuildHeaterConfig 映射；控制器回讀的 Input type 與 ExpectedInputType 相符。
+IF _Scan[17] = 0 THEN
+	_Pass[17] := TRUE;
+	_Candidate[17] := BuildCandidate(CaseIndex := 1);
+	_Sut[17].eProfileMode := E_ModbusDeviceProfileMode.ReadWrite;
+	_Fake[17].InputType := 8;
+	_Fake[17].DelayScans := 1;
+	_Fake[17].InputTypeDelayScans := 1;
+	_Fake[17].ClearDelayScans := 1;
+	_Fake[17].PvDegC := 60.0;
+END_IF
+_Sut[17].Config := _Candidate[17];
+// When：Heater 以映射後的設定進入 Execute 並輪詢 PV。
+_Fake[17].ScanId := TO_UDINT(_Scan[17]) + 1;
+_Sut[17](PackMLIn := _Input[17], Transport := _Fake[17], bEnable := TRUE, bExternalFault := FALSE);
+IF _Fake[17].ReadAcceptCount <= 256 THEN
+	FOR nRequest := _RequestBaseline[17] + 1 TO _Fake[17].ReadAcceptCount DO
+		_Pass[17] := _Pass[17] AND (_Fake[17].AcceptedUnit[nRequest] = 7)
+			AND (_Fake[17].AcceptedTimeout[nRequest] = T#987MS);
+	END_FOR
+	_RequestBaseline[17] := _Fake[17].ReadAcceptCount;
+ELSE
+	_Pass[17] := FALSE;
+END_IF
+_Scan[17] := _Scan[17] + 1;
+// Then：每一筆被接受的請求都使用 UnitID 7 與 T#987MS；不得有錯誤。
+IF _Sut[17].IsEnabled AND (_Fake[17].PvReadCount >= 3) THEN
+	AssertTrue(Condition := _Pass[17] AND NOT _Sut[17].bError, Message := 'Mapped UnitID and Timeout must reach every accepted request');
+	AssertTrue(Condition := (_Fake[17].LastUnitId = 7) AND (_Fake[17].LastTimeout = T#987MS), Message := 'Last request must use the mapped UnitID and Timeout');
+	AssertTrue(Condition := (_Fake[17].ParameterMismatchCount = 0) AND NOT _Fake[17].TraceOverflow, Message := 'Request parameters must remain fixed and bounded');
+	_Finished[17] := TRUE;
+ELSIF _Scan[17] > 500 THEN
+	AssertTrue(Condition := FALSE, Message := 'Mapped configuration did not reach Execute within 500 scans');
+	_Finished[17] := TRUE;
+END_IF
+IF _Finished[17] THEN
+	TEST_FINISHED();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_ValidScalarsMapAllSevenFields" Id="{aba4764c-3a7f-4d8d-bff8-e4b63c6bab6c}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_ValidScalarsMapAllSevenFields]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _Finished[1] THEN
+	RETURN;
+END_IF
+TEST('ValidScalarsMapAllSevenFields');
+_Candidate[1] := BuildCandidate(CaseIndex := 1);
+AssertTrue(
+	Condition := (_Candidate[1].SlaveId = 7) AND (_Candidate[1].ExpectedInputType = 8)
+	AND (_Candidate[1].ToleranceDegC = 2.5) AND (_Candidate[1].StableTime = T#1234MS)
+	AND (_Candidate[1].HeatingTimeout = T#56789MS) AND (_Candidate[1].Timeout = T#987MS)
+	AND (_Candidate[1].StopTimeout = T#4321MS),
+	Message := 'All seven scalar fields must map without swapping or truncation');
+// 同一 return storage 先合法後非法；不得沿用上一筆可接受設定。
+_Candidate[1] := BuildCandidate(CaseIndex := 2);
+AssertTrue(
+	Condition := (_Candidate[1].SlaveId = 0) AND (_Candidate[1].StableTime = T#0MS)
+	AND (_Candidate[1].HeatingTimeout = T#0MS) AND (_Candidate[1].Timeout = T#0MS)
+	AND (_Candidate[1].StopTimeout = T#0MS),
+	Message := 'Invalid conversion must replace the entire previous candidate');
+_Finished[1] := TRUE;
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

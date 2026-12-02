@@ -1,0 +1,138 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ServiceParam" Id="{26000000-0000-0000-0000-000000000076}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ServiceParam :
+STRUCT
+	// ST_EmptyServiceParam is a placeholder pending confirmation of call parameters.
+
+	// Module
+	ModuleSetMode : ST_EmptyServiceParam;
+	ModuleForceOutput : ST_EmptyServiceParam;
+	ModuleInitial : ST_EmptyServiceParam;
+	ModuleSingleProcess : ST_EmptyServiceParam;
+	ModuleEMGS : ST_EmptyServiceParam;
+	ModuleSetConfig : T_SetConfigParamList;
+	ModuleArmAlignTest : ST_EmptyServiceParam;
+	ModuleArmTest : ST_EmptyServiceParam;
+	ModuleFlowCalibration : ST_EmptyServiceParam;
+	ModuleCupChamberClean : ST_EmptyServiceParam;
+	ModuleCupTopPos : ST_EmptyServiceParam;
+	ModuleCupMiddlePos : ST_EmptyServiceParam;
+	ModuleCupDownPos : ST_EmptyServiceParam;
+
+	// Arm1
+	Arm1LiftTopPos : ST_EmptyServiceParam;
+	Arm1LiftDownPos : ST_EmptyServiceParam;
+	Arm1RotateOPR : ST_EmptyServiceParam;
+	Arm1RotateJogPositive : ST_EmptyServiceParam;
+	Arm1RotateJogNegative : ST_EmptyServiceParam;
+	Arm1RotateIncrementalJog : ST_EmptyServiceParam;
+	Arm1RotatePositiveLimitPos : ST_EmptyServiceParam;
+	Arm1RotateNegativeLimitPos : ST_EmptyServiceParam;
+	Arm1RotateNozzlePortPos : ST_EmptyServiceParam;
+	Arm1RotateNozzle1CenterPos : ST_EmptyServiceParam;
+	Arm1RotateNozzle2CenterPos : ST_EmptyServiceParam;
+	Arm1RotateNozzle3CenterPos : ST_EmptyServiceParam;
+	Arm1Nozzle1Supply : ST_EmptyServiceParam;
+	Arm1Nozzle2Supply : ST_EmptyServiceParam;
+	Arm1Nozzle3Supply : ST_EmptyServiceParam;
+	Arm1Nozzle1PumpSetSpeed : ST_EmptyServiceParam;
+	Arm1Nozzle3PumpSetSpeed : ST_EmptyServiceParam;
+	Arm1NozzlePortNozzle1Supply : ST_EmptyServiceParam;
+	Arm1NozzlePortNozzle2Supply : ST_EmptyServiceParam;
+	Arm1NozzlePortDrainSelect : ST_EmptyServiceParam;
+	Arm1DoNozzleClean : ST_EmptyServiceParam;
+	Arm1DoNozzlePreflush : ST_EmptyServiceParam;
+
+	// Arm2
+	Arm2LiftTopPos : ST_EmptyServiceParam;
+	Arm2LiftDownPos : ST_EmptyServiceParam;
+	Arm2RotateOPR : ST_EmptyServiceParam;
+	Arm2RotateJogPositive : ST_EmptyServiceParam;
+	Arm2RotateJogNegative : ST_EmptyServiceParam;
+	Arm2RotateIncrementalJog : ST_EmptyServiceParam;
+	Arm2RotatePositiveLimitPos : ST_EmptyServiceParam;
+	Arm2RotateNegativeLimitPos : ST_EmptyServiceParam;
+	Arm2RotateNozzlePortPos : ST_EmptyServiceParam;
+	Arm2RotateNozzle1CenterPos : ST_EmptyServiceParam;
+	Arm2RotateNozzle2CenterPos : ST_EmptyServiceParam;
+	Arm2RotateNozzle3CenterPos : ST_EmptyServiceParam;
+	Arm2Nozzle1Supply : ST_EmptyServiceParam;
+	Arm2Nozzle2Supply : ST_EmptyServiceParam;
+	Arm2Nozzle3Supply : ST_EmptyServiceParam;
+	Arm2Nozzle1PumpSetSpeed : ST_EmptyServiceParam;
+	Arm2Nozzle3PumpSetSpeed : ST_EmptyServiceParam;
+	Arm2NozzlePortNozzle1Supply : ST_EmptyServiceParam;
+	Arm2NozzlePortNozzle2Supply : ST_EmptyServiceParam;
+	Arm2NozzlePortDrainSelect : ST_EmptyServiceParam;
+	Arm2DoNozzleClean : ST_EmptyServiceParam;
+	Arm2DoNozzlePreflush : ST_EmptyServiceParam;
+
+	// Arm3
+	Arm3LiftTopPos : ST_EmptyServiceParam;
+	Arm3LiftDownPos : ST_EmptyServiceParam;
+	Arm3RotateOPR : ST_EmptyServiceParam;
+	Arm3RotateJogPositive : ST_EmptyServiceParam;
+	Arm3RotateJogNegative : ST_EmptyServiceParam;
+	Arm3RotateIncrementalJog : ST_EmptyServiceParam;
+	Arm3RotatePositiveLimitPos : ST_EmptyServiceParam;
+	Arm3RotateNegativeLimitPos : ST_EmptyServiceParam;
+	Arm3RotateNozzlePortPos : ST_EmptyServiceParam;
+	Arm3RotateNozzle1CenterPos : ST_EmptyServiceParam;
+	Arm3RotateNozzle2CenterPos : ST_EmptyServiceParam;
+	Arm3Nozzle1Supply : ST_EmptyServiceParam;
+	Arm3Nozzle2Supply : ST_EmptyServiceParam;
+
+	// Arm4
+	Arm4LiftTopPos : ST_EmptyServiceParam;
+	Arm4LiftDownPos : ST_EmptyServiceParam;
+	Arm4RotateOPR : ST_EmptyServiceParam;
+	Arm4RotateJogPositive : ST_EmptyServiceParam;
+	Arm4RotateJogNegative : ST_EmptyServiceParam;
+	Arm4RotateIncrementalJog : ST_EmptyServiceParam;
+	Arm4RotatePositiveLimitPos : ST_EmptyServiceParam;
+	Arm4RotateNegativeLimitPos : ST_EmptyServiceParam;
+	Arm4RotateNozzlePortPos : ST_EmptyServiceParam;
+	Arm4RotateNozzle1CenterPos : ST_EmptyServiceParam;
+	Arm4Nozzle1Supply : ST_EmptyServiceParam;
+
+	// Cup1
+	Cup1DrainSelect : ST_EmptyServiceParam;
+
+	// Cup2
+	Cup2DrainSelect : ST_EmptyServiceParam;
+
+	// Cup3
+	Cup3DrainSelect : ST_EmptyServiceParam;
+
+	// Holder
+	HolderVacuumOn : ST_EmptyServiceParam;
+	HolderVacuumOff : ST_EmptyServiceParam;
+	HolderRotateMoveVelCW : ST_EmptyServiceParam;
+	HolderRotateMoveVelCCW : ST_EmptyServiceParam;
+	HolderMoveModulo : ST_EmptyServiceParam;
+
+	// Fixed Nozzle
+	FixedNozzleTopside1 : ST_EmptyServiceParam;
+	FixedNozzleBackside1 : ST_EmptyServiceParam;
+	FixedNozzleBackside2 : ST_EmptyServiceParam;
+
+	// Outside Ring
+	OutsideRingLiftTopPos : ST_EmptyServiceParam;
+	OutsideRingLiftDownPos : ST_EmptyServiceParam;
+
+	// Exhaust
+	ExhaustFanSetPressure : ST_EmptyServiceParam;
+	ExhaustFanSetSpeed : ST_EmptyServiceParam;
+	ExhaustFanClean : ST_EmptyServiceParam;
+	ExhaustDamperAEX : ST_EmptyServiceParam;
+	ExhaustDamperSEX : ST_EmptyServiceParam;
+
+	// Side Vent
+	SideVentOpen : ST_EmptyServiceParam;
+	SideVentClose : ST_EmptyServiceParam;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

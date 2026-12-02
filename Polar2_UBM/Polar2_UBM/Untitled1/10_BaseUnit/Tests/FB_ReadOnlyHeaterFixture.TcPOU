@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_ReadOnlyHeaterFixture" Id="{9ab98fc8-5e5e-46b7-a5ec-3b6d3095e893}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ReadOnlyHeaterFixture EXTENDS FB_Heater_RKC_Temp
+VAR_INPUT
+	Transport : I_ModbusRTU;
+	ForceStableElapsed : BOOL;
+	ForceHeatingTimeout : BOOL;
+	ForceStopTimeout : BOOL;
+	ForceClearTimeout : BOOL;
+	ForceCommunicationTimeout : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 每 scan 執行一次 production Heater cyclic；測試只替換 transport。
+SUPER^();]]></ST>
+    </Implementation>
+    <Method Name="H_ClearingTimedOut" Id="{1aff4afd-a19e-4ff7-aef7-44990606b7eb}">
+      <Declaration><![CDATA[METHOD PROTECTED H_ClearingTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_ClearingTimedOut := ForceClearTimeout OR SUPER^.H_ClearingTimedOut();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_CommunicationTimedOut" Id="{1a8ad5ae-17f1-4f26-9b6c-8776dc274495}">
+      <Declaration><![CDATA[METHOD PROTECTED H_CommunicationTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_CommunicationTimedOut := ForceCommunicationTimeout OR SUPER^.H_CommunicationTimedOut();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_HeatingTimedOut" Id="{85366c81-7ccc-41e0-8a7f-2b018a80c18d}">
+      <Declaration><![CDATA[METHOD PROTECTED H_HeatingTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_HeatingTimedOut := ForceHeatingTimeout OR SUPER^.H_HeatingTimedOut();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_ResolveReadTransport" Id="{5e390f41-4278-463e-9d6c-c47e53d3571b}">
+      <Declaration><![CDATA[METHOD PROTECTED H_ResolveReadTransport : I_ModbusRTU]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_ResolveReadTransport := Transport;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_StableTimeElapsed" Id="{61a78551-cd58-4743-950f-d60191ccdd33}">
+      <Declaration><![CDATA[METHOD PROTECTED H_StableTimeElapsed : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_StableTimeElapsed := ForceStableElapsed OR SUPER^.H_StableTimeElapsed();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_StopTimedOut" Id="{748e3702-e05c-4568-a63e-c11cf398e77c}">
+      <Declaration><![CDATA[METHOD PROTECTED H_StopTimedOut : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_StopTimedOut := ForceStopTimeout OR SUPER^.H_StopTimedOut();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ReadSnapshot" Id="{536611e5-b337-4a13-aab5-912988731c72}">
+      <Declaration><![CDATA[METHOD PUBLIC ReadSnapshot
+VAR_OUTPUT
+	Mode : E_ModbusDeviceProfileMode;
+	DecimalPosition : WORD;
+	DecimalRead : BOOL;
+	Temperature : LREAL;
+	MeasurementValid : BOOL;
+	InTolerance : BOOL;
+	PvRaw : WORD;
+	InputType : WORD;
+	InputTypeRead : BOOL;
+	UnitConfirmed : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_GetReadSnapshot(
+	Mode => Mode,
+	DecimalPosition => DecimalPosition,
+	DecimalRead => DecimalRead,
+	Temperature => Temperature,
+	MeasurementValid => MeasurementValid,
+	InTolerance => InTolerance,
+	PvRaw => PvRaw,
+	InputType => InputType,
+	InputTypeRead => InputTypeRead,
+	UnitConfirmed => UnitConfirmed);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

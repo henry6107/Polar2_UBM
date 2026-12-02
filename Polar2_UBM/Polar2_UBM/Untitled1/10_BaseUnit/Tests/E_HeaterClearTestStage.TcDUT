@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_HeaterClearTestStage" Id="{24686229-23ae-44c6-89aa-eee297763dec}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+// 僅供 TcUnit；數值與 UINT 儲存型別沿用既有數字階段。
+TYPE E_HeaterClearTestStage :
+(
+	AwaitCompleting := 0,
+	AwaitInitialStopReads := 1,
+	AwaitAborted := 2,
+	AwaitServiceClear := 3,
+	AwaitHeaterEnabled := 4,
+	ObserveOtherOwner := 5,
+	AwaitRecoveryStopReads := 6,
+	AwaitStopped := 7,
+	ObserveStopped := 8,
+	AwaitIdle := 9,
+	AwaitRestart := 10,
+	AwaitRestartComplete := 11,
+	ObserveComplete := 12
+) UINT;
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

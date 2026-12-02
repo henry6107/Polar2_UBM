@@ -1,0 +1,136 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ServiceStatus" Id="{26000000-0000-0000-0000-000000000077}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ServiceStatus :
+STRUCT
+	// Module
+	ModuleSetMode : ST_ServiceStatus;
+	ModuleForceOutput : ST_ServiceStatus;
+	ModuleInitial : ST_ServiceStatus;
+	ModuleSingleProcess : ST_ServiceStatus;
+	ModuleEMGS : ST_ServiceStatus;
+	ModuleSetConfig : ST_ServiceStatus;
+	ModuleArmAlignTest : ST_ServiceStatus;
+	ModuleArmTest : ST_ServiceStatus;
+	ModuleFlowCalibration : ST_ServiceStatus;
+	ModuleCupChamberClean : ST_ServiceStatus;
+	ModuleCupTopPos : ST_ServiceStatus;
+	ModuleCupMiddlePos : ST_ServiceStatus;
+	ModuleCupDownPos : ST_ServiceStatus;
+
+	// Arm1
+	Arm1LiftTopPos : ST_ServiceStatus;
+	Arm1LiftDownPos : ST_ServiceStatus;
+	Arm1RotateOPR : ST_ServiceStatus;
+	Arm1RotateJogPositive : ST_ServiceStatus;
+	Arm1RotateJogNegative : ST_ServiceStatus;
+	Arm1RotateIncrementalJog : ST_ServiceStatus;
+	Arm1RotatePositiveLimitPos : ST_ServiceStatus;
+	Arm1RotateNegativeLimitPos : ST_ServiceStatus;
+	Arm1RotateNozzlePortPos : ST_ServiceStatus;
+	Arm1RotateNozzle1CenterPos : ST_ServiceStatus;
+	Arm1RotateNozzle2CenterPos : ST_ServiceStatus;
+	Arm1RotateNozzle3CenterPos : ST_ServiceStatus;
+	Arm1Nozzle1Supply : ST_ServiceStatus;
+	Arm1Nozzle2Supply : ST_ServiceStatus;
+	Arm1Nozzle3Supply : ST_ServiceStatus;
+	Arm1Nozzle1PumpSetSpeed : ST_ServiceStatus;
+	Arm1Nozzle3PumpSetSpeed : ST_ServiceStatus;
+	Arm1NozzlePortNozzle1Supply : ST_ServiceStatus;
+	Arm1NozzlePortNozzle2Supply : ST_ServiceStatus;
+	Arm1NozzlePortDrainSelect : ST_ServiceStatus;
+	Arm1DoNozzleClean : ST_ServiceStatus;
+	Arm1DoNozzlePreflush : ST_ServiceStatus;
+
+	// Arm2
+	Arm2LiftTopPos : ST_ServiceStatus;
+	Arm2LiftDownPos : ST_ServiceStatus;
+	Arm2RotateOPR : ST_ServiceStatus;
+	Arm2RotateJogPositive : ST_ServiceStatus;
+	Arm2RotateJogNegative : ST_ServiceStatus;
+	Arm2RotateIncrementalJog : ST_ServiceStatus;
+	Arm2RotatePositiveLimitPos : ST_ServiceStatus;
+	Arm2RotateNegativeLimitPos : ST_ServiceStatus;
+	Arm2RotateNozzlePortPos : ST_ServiceStatus;
+	Arm2RotateNozzle1CenterPos : ST_ServiceStatus;
+	Arm2RotateNozzle2CenterPos : ST_ServiceStatus;
+	Arm2RotateNozzle3CenterPos : ST_ServiceStatus;
+	Arm2Nozzle1Supply : ST_ServiceStatus;
+	Arm2Nozzle2Supply : ST_ServiceStatus;
+	Arm2Nozzle3Supply : ST_ServiceStatus;
+	Arm2Nozzle1PumpSetSpeed : ST_ServiceStatus;
+	Arm2Nozzle3PumpSetSpeed : ST_ServiceStatus;
+	Arm2NozzlePortNozzle1Supply : ST_ServiceStatus;
+	Arm2NozzlePortNozzle2Supply : ST_ServiceStatus;
+	Arm2NozzlePortDrainSelect : ST_ServiceStatus;
+	Arm2DoNozzleClean : ST_ServiceStatus;
+	Arm2DoNozzlePreflush : ST_ServiceStatus;
+
+	// Arm3
+	Arm3LiftTopPos : ST_ServiceStatus;
+	Arm3LiftDownPos : ST_ServiceStatus;
+	Arm3RotateOPR : ST_ServiceStatus;
+	Arm3RotateJogPositive : ST_ServiceStatus;
+	Arm3RotateJogNegative : ST_ServiceStatus;
+	Arm3RotateIncrementalJog : ST_ServiceStatus;
+	Arm3RotatePositiveLimitPos : ST_ServiceStatus;
+	Arm3RotateNegativeLimitPos : ST_ServiceStatus;
+	Arm3RotateNozzlePortPos : ST_ServiceStatus;
+	Arm3RotateNozzle1CenterPos : ST_ServiceStatus;
+	Arm3RotateNozzle2CenterPos : ST_ServiceStatus;
+	Arm3Nozzle1Supply : ST_ServiceStatus;
+	Arm3Nozzle2Supply : ST_ServiceStatus;
+
+	// Arm4
+	Arm4LiftTopPos : ST_ServiceStatus;
+	Arm4LiftDownPos : ST_ServiceStatus;
+	Arm4RotateOPR : ST_ServiceStatus;
+	Arm4RotateJogPositive : ST_ServiceStatus;
+	Arm4RotateJogNegative : ST_ServiceStatus;
+	Arm4RotateIncrementalJog : ST_ServiceStatus;
+	Arm4RotatePositiveLimitPos : ST_ServiceStatus;
+	Arm4RotateNegativeLimitPos : ST_ServiceStatus;
+	Arm4RotateNozzlePortPos : ST_ServiceStatus;
+	Arm4RotateNozzle1CenterPos : ST_ServiceStatus;
+	Arm4Nozzle1Supply : ST_ServiceStatus;
+
+	// Cup1
+	Cup1DrainSelect : ST_ServiceStatus;
+
+	// Cup2
+	Cup2DrainSelect : ST_ServiceStatus;
+
+	// Cup3
+	Cup3DrainSelect : ST_ServiceStatus;
+
+	// Holder
+	HolderVacuumOn : ST_ServiceStatus;
+	HolderVacuumOff : ST_ServiceStatus;
+	HolderRotateMoveVelCW : ST_ServiceStatus;
+	HolderRotateMoveVelCCW : ST_ServiceStatus;
+	HolderMoveModulo : ST_ServiceStatus;
+
+	// Fixed Nozzle
+	FixedNozzleTopside1 : ST_ServiceStatus;
+	FixedNozzleBackside1 : ST_ServiceStatus;
+	FixedNozzleBackside2 : ST_ServiceStatus;
+
+	// Outside Ring
+	OutsideRingLiftTopPos : ST_ServiceStatus;
+	OutsideRingLiftDownPos : ST_ServiceStatus;
+
+	// Exhaust
+	ExhaustFanSetPressure : ST_ServiceStatus;
+	ExhaustFanSetSpeed : ST_ServiceStatus;
+	ExhaustFanClean : ST_ServiceStatus;
+	ExhaustDamperAEX : ST_ServiceStatus;
+	ExhaustDamperSEX : ST_ServiceStatus;
+
+	// Side Vent
+	SideVentOpen : ST_ServiceStatus;
+	SideVentClose : ST_ServiceStatus;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

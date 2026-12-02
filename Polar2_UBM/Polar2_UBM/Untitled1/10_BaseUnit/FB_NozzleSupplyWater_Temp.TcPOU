@@ -1,0 +1,191 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozzleSupplyWater_Temp" Id="{f8225181-b80f-4894-af47-0e21bcdb0a72}" SpecialFunc="None">
+    <Declaration><![CDATA[(*
+	Water Nozzle adapter（#27）：兩閥 = 關斷閥（On／Off）＋回吸閥（比例閥）。時序、lifecycle、Resource 都在 FB_NozzleSupplySuckbackBase_Temp，這裡只接設備。
+	輸出：CutDownValveOpen（TRUE = 開）、SuckbackValvePercent（0～100 %）；Water 沒有管口閥，H_HasPipehead = FALSE，Gap2 不使用。
+	到位：有 feedback 的閥看 feedback，沒有的用「輸出改變後經過 cNoSensorSettleTime」推定；兩閥都到位才回報，Gap 從那一 scan 起算。
+	Feedback 預設都關閉（推定到位）；現場有 sensor 後由 Module 實例化時把 *FeedbackEnabled 設為 TRUE（待確認，等辛耘提供閥件與 feedback 規格）。
+	設備錯誤（來源碼見 cSource*）：關斷閥 Open／Closed feedback 同時成立、回吸閥 feedback 不在 0～100 %（含 NaN）。
+	Supply 時回吸閥開度 SupplySuckbackPercent 暫用 100 %（待確認，等辛耘給值）。
+	每個 task scan 呼叫一次 body，且先於 Service。IsSupply 沿用 base（供液閥全開到位、沒有 Error），IsCirculate 固定 FALSE（Water 沒有 Circulate）。
+*)
+FUNCTION_BLOCK FB_NozzleSupplyWater_Temp EXTENDS FB_NozzleSupplySuckbackBase_Temp
+VAR_INPUT
+	CutDownFeedbackEnabled : BOOL; // TRUE：關斷閥有 Open／Closed feedback；FALSE：用推定時間。
+	CutDownOpenFeedback : BOOL; // 關斷閥開到位 sensor。
+	CutDownClosedFeedback : BOOL; // 關斷閥關到位 sensor。
+	SuckbackFeedbackEnabled : BOOL; // TRUE：回吸閥有開度回授；FALSE：用推定時間。
+	SuckbackActualPercent : LREAL; // 回吸閥實際開度 (%), 0～100。
+	SuckbackTolerancePercent : LREAL := 1.0; // 回吸閥到位容差 (%)。
+END_VAR
+VAR_OUTPUT
+	CutDownValveOpen : BOOL; // 關斷閥命令，TRUE = 開。只由 M_WriteOutputs 寫入。
+	SuckbackValvePercent : LREAL; // 回吸閥開度命令 (%), 0～100。只由 M_WriteOutputs 寫入。
+END_VAR
+VAR
+	_TargetCutDownOpen : BOOL;
+	_TargetSuckbackPercent : LREAL;
+	_SettleElapsed : TIME := T#1H; // 最近一次輸出改變後經過的時間；上電時視為已穩定。
+END_VAR
+VAR CONSTANT
+	cSourceCutDownFeedbackConflict : UDINT := 7650; // SourceErrorId：關斷閥 Open 與 Closed feedback 同時成立。
+	cSourceSuckbackFeedbackInvalid : UDINT := 7651; // SourceErrorId：回吸閥 feedback 不在 0～100 %。
+	cMinPercent : LREAL := 0.0;
+	cMaxPercent : LREAL := 100.0;
+	cChangeTolerance : LREAL := 0.001; // 判斷目標開度是否改變的容差 (%)。
+	cSettleElapsedMax : TIME := T#1H; // 經過時間上限，避免溢位。
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 先累加推定時間，再跑 base（base 在同一次 body 內可能改變輸出並把經過時間歸零）。
+M_AccumulateSettle();
+SUPER^();
+]]></ST>
+    </Implementation>
+    <Method Name="H_ApplyOutputs" Id="{87ccf7d5-85c0-47ac-a859-e813ae28591d}">
+      <Declaration><![CDATA[(* core 的目標輸出：關斷閥、回吸閥。PipeheadOpen 不使用（Water 沒有管口閥）。 *)
+METHOD PROTECTED H_ApplyOutputs
+VAR_INPUT
+	CutDownOpen : BOOL;
+	SuckbackPercent : LREAL;
+	PipeheadOpen : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_WriteOutputs(
+	CutDownOpen := CutDownOpen,
+	SuckbackPercent := SuckbackPercent);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_GetDeviceFault" Id="{1cae2b67-f8e9-4c62-96be-195eadaf6618}">
+      <Declaration><![CDATA[(* 關斷閥 feedback 衝突、回吸閥 feedback 超出範圍（NaN 也算）。沒有啟用的 feedback 不檢查。 *)
+METHOD PROTECTED H_GetDeviceFault : BOOL
+VAR_OUTPUT
+	ErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_GetDeviceFault := FALSE;
+ErrorId := 0;
+
+IF CutDownFeedbackEnabled AND CutDownOpenFeedback AND CutDownClosedFeedback THEN
+	H_GetDeviceFault := TRUE;
+	ErrorId := cSourceCutDownFeedbackConflict;
+ELSIF SuckbackFeedbackEnabled
+	AND NOT ((SuckbackActualPercent >= cMinPercent) AND (SuckbackActualPercent <= cMaxPercent)) THEN
+	H_GetDeviceFault := TRUE;
+	ErrorId := cSourceSuckbackFeedbackInvalid;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_HasPipehead" Id="{c209addb-4a57-416f-9495-6ea4c91a2d2e}">
+      <Declaration><![CDATA[(* Water 沒有管口閥：core 跳過 StopPipehead 與 Gap2。 *)
+METHOD PROTECTED H_HasPipehead : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_HasPipehead := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OutputsReached" Id="{366fd647-1432-4152-8168-28078c3af189}">
+      <Declaration><![CDATA[(* 最近一次寫出的目標已到位：兩閥都到位才成立。 *)
+METHOD PROTECTED H_OutputsReached : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OutputsReached := M_CutDownReached() AND M_SuckbackReached();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_SetSafeOutputs" Id="{28bfd301-cd6f-4b26-a7be-a2da40639057}">
+      <Declaration><![CDATA[(* 立即全關：關斷閥關、回吸閥 0 %。Abort、Disable、Clearing 期間由 base 每 scan 呼叫。 *)
+METHOD PROTECTED H_SetSafeOutputs
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_WriteOutputs(
+	CutDownOpen := FALSE,
+	SuckbackPercent := cMinPercent);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_AccumulateSettle" Id="{c3467343-9c86-4da5-ba85-d315b2a4f00b}">
+      <Declaration><![CDATA[(* 推定到位用的經過時間，每 scan 加一次（測試以 ScanTimeOverride 固定）。 *)
+METHOD PRIVATE M_AccumulateSettle
+VAR
+	tScan : TIME;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF ScanTimeOverride > T#0S THEN
+	tScan := ScanTimeOverride;
+ELSE
+	tScan := UDINT_TO_TIME(TwinCAT_SystemInfoVarList._TaskInfo[GETCURTASKINDEXEX()].CycleTime / 10000);
+	IF tScan <= T#0S THEN
+		tScan := cDefaultScanTime;
+	END_IF
+END_IF
+
+IF _SettleElapsed < cSettleElapsedMax THEN
+	_SettleElapsed := _SettleElapsed + tScan;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CutDownReached" Id="{2905f271-91ee-4f83-8698-f5d80379da40}">
+      <Declaration><![CDATA[(* 關斷閥到位：有 feedback 看 Open／Closed（兩者互斥才算），沒有就看推定時間。 *)
+METHOD PRIVATE M_CutDownReached : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT CutDownFeedbackEnabled THEN
+	M_CutDownReached := _SettleElapsed >= cNoSensorSettleTime;
+ELSIF _TargetCutDownOpen THEN
+	M_CutDownReached := CutDownOpenFeedback AND NOT CutDownClosedFeedback;
+ELSE
+	M_CutDownReached := CutDownClosedFeedback AND NOT CutDownOpenFeedback;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SuckbackReached" Id="{d793ba9c-b4f0-404f-8cde-c9fd9845e6a6}">
+      <Declaration><![CDATA[(* 回吸閥到位：有開度回授看與目標的差，沒有就看推定時間。 *)
+METHOD PRIVATE M_SuckbackReached : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT SuckbackFeedbackEnabled THEN
+	M_SuckbackReached := _SettleElapsed >= cNoSensorSettleTime;
+ELSE
+	M_SuckbackReached := ABS(SuckbackActualPercent - _TargetSuckbackPercent) <= SuckbackTolerancePercent;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WriteOutputs" Id="{f2b07782-8123-4f17-9935-5e46f7e508fe}">
+      <Declaration><![CDATA[(* 對關斷閥與回吸閥的唯一寫入點。目標改變就把推定時間歸零；開度夾在 0～100 %。 *)
+METHOD PRIVATE M_WriteOutputs
+VAR_INPUT
+	CutDownOpen : BOOL;
+	SuckbackPercent : LREAL;
+END_VAR
+VAR
+	lrPercent : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[lrPercent := LIMIT(cMinPercent, SuckbackPercent, cMaxPercent);
+
+IF (CutDownOpen <> _TargetCutDownOpen)
+	OR (ABS(lrPercent - _TargetSuckbackPercent) > cChangeTolerance) THEN
+	_SettleElapsed := T#0S;
+END_IF
+
+_TargetCutDownOpen := CutDownOpen;
+_TargetSuckbackPercent := lrPercent;
+CutDownValveOpen := CutDownOpen;
+SuckbackValvePercent := lrPercent;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

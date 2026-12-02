@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_FfuCommunicationState" Id="{24defe60-4b3e-4376-a13d-a1b6b15577ca}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_FfuCommunicationState :
+(
+	Disabled := 0,
+	Identify := 1, // 舊 ebm-papst 狀態保留數值，ACDT 不使用。
+	ReadSource := 2, // 舊 ebm-papst 狀態保留數值，ACDT 不使用。
+	ReadMode := 3, // 舊 ebm-papst 狀態保留數值，ACDT 不使用。
+	ReadStop := 4, // 舊 ebm-papst 狀態保留數值，ACDT 不使用。
+	ReadScale := 5, // 舊 ebm-papst 狀態保留數值，ACDT 不使用。
+	ReadStatus := 6,
+	ReadInputs := 7, // 舊 ebm-papst 狀態保留數值，ACDT 不使用。
+	Idle := 8,
+	WriteSpeed := 9,
+	Faulted := 10,
+	ReadLimits := 11,
+	WriteRunControl := 12,
+	WriteLifecycleStop := 13,
+	WriteFaultReset := 14
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

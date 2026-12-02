@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_BpsI30AnalogSample" Id="{fb11e7da-7d50-4628-a66f-cffcdab17e2d}">
+    <Declaration><![CDATA[(*! I/O adapter 的工程輸入契約；不代表特定端子的 raw word／品質 bit 定義。
+每次實際取得資料均遞增 Sequence，數值未變也一樣。不能每次複製舊資料就遞增。
+AcquiredAtMs 與 NowMs 使用同一 task 時基；未建立此契約前 QualityGood 必須 FALSE。
+電壓為 Pump Aout 到 PLC Ain 的 0–10 V，不是送往 Pump Ain2 的設定值。 *)
+TYPE ST_BpsI30AnalogSample :
+STRUCT
+	Voltage : LREAL;
+	QualityGood : BOOL;
+	Sequence : UDINT;
+	AcquiredAtMs : ULINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

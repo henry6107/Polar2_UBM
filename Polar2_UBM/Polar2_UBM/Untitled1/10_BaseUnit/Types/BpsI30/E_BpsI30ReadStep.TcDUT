@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_BpsI30ReadStep" Id="{f39a519b-273a-4283-8a5c-d31cf97165fa}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_BpsI30ReadStep :
+(
+	Idle := 0,
+	DeviceType := 1,
+	AoutAssignment := 2,
+	PlcSafeTimeout := 3,
+	Snapshot := 4
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

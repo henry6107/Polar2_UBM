@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <Itf Name="I_VariablePressureDevice_Temp" Id="{93ef2012-c1da-45a3-b491-6c91295a9ce3}">
+    <Declaration><![CDATA[INTERFACE I_VariablePressureDevice_Temp EXTENDS I_VariableSpeedDevice_Temp]]></Declaration>
+    <Property Name="ActualPressure" Id="{6f2b5f9c-4619-4f1c-8eb0-f5314db51c6a}">
+      <Declaration><![CDATA[PROPERTY ActualPressure : LREAL]]></Declaration>
+      <Get Name="Get" Id="{cce79a50-3c10-4b18-99c7-a914629a092d}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_SetPressure" Id="{be8725c2-8513-46de-bb1e-2cda7bf0ca61}">
+      <Declaration><![CDATA[METHOD M_SetPressure : BOOL
+VAR_INPUT
+	OwnerId : T_ResourceOwnerId;
+	Execute : BOOL;
+	Setpoint : LREAL;
+END_VAR
+
+VAR_OUTPUT
+	Busy	: BOOL;
+	Done	: BOOL;
+	Error	: BOOL;
+	ErrorId	: UDINT;
+END_VAR]]></Declaration>
+    </Method>
+    <Property Name="PressureSetpoint" Id="{3cc72ae0-0a8f-448f-b081-abe6dac5726e}">
+      <Declaration><![CDATA[PROPERTY PressureSetpoint : LREAL]]></Declaration>
+      <Get Name="Get" Id="{441d0697-1a37-4e03-9bd8-327be6b1a461}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

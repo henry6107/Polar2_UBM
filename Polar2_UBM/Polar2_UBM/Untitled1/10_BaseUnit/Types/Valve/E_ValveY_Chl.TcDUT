@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_ValveY_Chl" Id="{2ac455c7-9784-48a1-a18a-38fd68d7582a}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_ValveY_Chl :
+(
+	None := 0,
+	Chl_1,
+	Chl_2
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

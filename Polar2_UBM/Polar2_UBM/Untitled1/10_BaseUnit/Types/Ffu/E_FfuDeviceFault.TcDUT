@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_FfuDeviceFault" Id="{142ce473-099e-4d13-922e-215e9da2e654}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_FfuDeviceFault :
+(
+	None := 0,
+	OvercurrentProtection := 16#000E,
+	MotorUPhaseOpen := 16#0011,
+	MotorVPhaseOpen := 16#0012,
+	MotorWPhaseOpen := 16#0013,
+	ControllerUndervoltage := 16#0014,
+	ControllerOvervoltage := 16#0015,
+	InputUndervoltage := 16#0016,
+	InputOvervoltage := 16#0017,
+	ControllerTemperatureRiseResistorOpen := 16#0018,
+	ControllerTemperatureSensorOpen := 16#0019,
+	ControllerOvertemperature := 16#001A,
+	MotorAbnormal := 16#001C,
+	MotorOpenCircuit := 16#001D,
+	Overspeed := 16#001E,
+	Underspeed := 16#001F,
+	MotorTemperatureProtection := 16#0020,
+	Unknown := 16#FFFF
+)UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

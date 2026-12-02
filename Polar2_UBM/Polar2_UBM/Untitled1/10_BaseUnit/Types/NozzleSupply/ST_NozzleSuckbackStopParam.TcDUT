@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_NozzleSuckbackStopParam" Id="{65efdeed-c8d6-4c33-9d21-35691ebcad14}">
+    <Declaration><![CDATA[(*
+	Stop 參數。接受 M_Stop 的那一刻鎖存，之後 Stop 進行中上層改參數不影響本次 sequence。
+*)
+TYPE ST_NozzleSuckbackStopParam :
+STRUCT
+	CutDownToSuckbackGap : TIME; // 關閉供液閥 ~ 回吸閥降到設定開度的間隔，T#0MS～T#60S
+	SuckbackToPipeheadGap : TIME; // 回吸閥 ~ 關閉管口閥的間隔，T#0MS～T#60S；沒有管口閥（Water）時不使用
+	SuckbackTargetPercent : LREAL; // 回吸時回吸閥降到的開度 (%), 0～100；越小回吸越多，100 = 不回吸
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
