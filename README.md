@@ -8,6 +8,17 @@
 
 在每個 Service FB 下建立 TwinCAT 的 `Hook` 和 `Private` 資料夾。`Hook` 收納覆寫的 PackML hook，例如 `H_OnExecute`；`Private` 收納 Service 的私有方法，例如 `M_ParametersValid`、`M_OwnsAxis` 和 `M_StopAndRelease`。直接編輯 `.TcPOU` 時，使用 `Folder` 宣告資料夾，並為每個方法設定對應的 `FolderPath`。
 
+### 空行與程式可讀性
+
+撰寫獨立成行的註解時，在註解上方留一個空行，讓註解與前一段程式碼有清楚的間隔。若註解說明下一行程式碼，兩者保持相鄰。
+
+```iecst
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+
+// 停止命令為同步呼叫，可在逾時前逐 scan 重試。
+bStopped := Cylinder.M_Stop(OwnerId := ServiceId);
+```
+
 ### 參數與命令結果
 
 - 模組保證同一次生命週期內 BaseUnit interface 和 `ServiceId` 固定，直接使用兩個輸入。於 Starting 鎖存目標、動態參數、方向及正值 `Timeout`。Service 檢查參數範圍與數值有效性，設備專屬限制由 BaseUnit 判定。
