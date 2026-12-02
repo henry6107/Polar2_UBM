@@ -342,14 +342,14 @@
     <Compile Include="20_Module\Chamber1\_DUTs\ST_Chamber1_ECID.TcDUT">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="DUTs\E_ModuleId.TcDUT">
+    <Compile Include="_DUTs\E_ModuleId.TcDUT">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="GVLs\GVL_Constant.TcGVL">
+    <Compile Include="_GVLs\GVL_Constant.TcGVL">
       <SubType>Code</SubType>
       <LinkAlways>true</LinkAlways>
     </Compile>
-    <Compile Include="GVLs\GVL_Module.TcGVL">
+    <Compile Include="_GVLs\GVL_Module.TcGVL">
       <SubType>Code</SubType>
       <LinkAlways>true</LinkAlways>
     </Compile>
@@ -383,8 +383,8 @@
     <Folder Include="20_Module\Chamber1\_DUTs" />
     <Folder Include="20_Module\Chamber1\_DUTs\ExternalInterface" />
     <Folder Include="30_Machine" />
-    <Folder Include="DUTs" />
-    <Folder Include="GVLs" />
+    <Folder Include="_DUTs" />
+    <Folder Include="_GVLs" />
   </ItemGroup>
   <ItemGroup>
     <PlaceholderReference Include="RobustSolution_BATW">
