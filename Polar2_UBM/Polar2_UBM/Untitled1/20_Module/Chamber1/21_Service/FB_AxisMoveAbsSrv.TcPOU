@@ -1,0 +1,285 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_AxisMoveAbsSrv" Id="{e5d5fbef-e7c6-4a4f-83cf-2c8f27790785}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AxisMoveAbsSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Axis : I_AxisControl;
+	Position : LREAL;
+	Velocity : LREAL;
+	Acc : LREAL;
+	Dec : LREAL;
+	Timeout : TIME;
+	Direction : MC_Direction := MC_Direction.MC_Shortest_Way;
+END_VAR
+
+VAR
+	_ActivePosition : LREAL;
+	_ActiveDynamics : ST_AxisDynamics;
+	_ActiveDirection : MC_Direction;
+	_ActiveTimeout : TIME;
+	_ExecuteTimer : TON;
+	_StopTimer : TON;
+END_VAR
+
+VAR CONSTANT
+	// Application Service alarm IDs (framework range 1..899).
+	cAxisMissing : UDINT := 101;
+	cInvalidParameters : UDINT := 102;
+	cAcquireFailed : UDINT := 103;
+	cOwnershipLost : UDINT := 104;
+	cMoveError : UDINT := 106;
+	cMoveTimeout : UDINT := 108;
+	cStopError : UDINT := 110;
+	cStopTimeout : UDINT := 112;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{eeabe136-f5d2-43d0-9184-d7c487b16887}" />
+    <Folder Name="Private" Id="{5ee5c9fc-f6bb-4039-bafa-92e626f80db9}" />
+    <Method Name="H_OnAborting" Id="{ced44419-1dfb-4e1b-8c5c-64a9aa1f778a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{b962cb73-e2e9-4620-8b8c-70ca951e3a8b}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnClearing := E_PackMLHookResult.Busy;
+
+M_ClearAllError();
+
+// Reset base unit if base unit has related method
+//If Done: H_OnClearing := E_PackMLHookResult.Done;
+
+//If Error or Timeout: RequestSafetyAbort(), Return
+
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{f903edea-4a23-422c-81bc-06cbd1bac8e2}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompleting := E_PackMLHookResult.Busy;
+
+// Reset function
+Axis.M_MoveAbsolute(OwnerId := ServiceId, Execute := FALSE,
+	Position := _ActivePosition, Dynamics := _ActiveDynamics, Direction := _ActiveDirection);
+
+// Release resource
+Axis.M_ReleaseResource(OwnerId := ServiceId);
+
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{a7db6dac-1db2-4599-84d1-b6d50cb29b4d}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	result : ST_AxisControlResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+
+// Start timeout timer
+_ExecuteTimer(IN := TRUE, PT := _ActiveTimeout);
+
+Axis.M_MoveAbsolute(OwnerId := ServiceId, Execute := TRUE,
+	Position := _ActivePosition, Dynamics := _ActiveDynamics, Direction := _ActiveDirection,
+	Result => result);
+
+IF result.Error THEN
+	M_AddError(cMoveError, result.ErrorId, 'Absolute move failed');
+	RequestSafetyAbort();
+	RETURN;
+
+// Check done
+ELSIF result.Done THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+	RETURN;
+
+// Check timeout
+ELSIF _ExecuteTimer.Q THEN
+	M_AddError(cMoveTimeout, 0, 'Absolute move timed out.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{c5905c4f-3c4d-4f4b-a3a9-27c71d2755d5}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_ActivePosition := 0;
+_ActiveDynamics.Velocity := 0;
+_ActiveDynamics.Acceleration := 0;
+_ActiveDynamics.Deceleration := 0;
+_ActiveDynamics.Jerk := 0;
+_ActiveDirection := MC_Direction.MC_Undefined_Direction;
+_ActiveTimeout := T#0s;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{6db8b78b-a523-4a1a-94a1-5f968b782a67}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+
+IF bFirstScan THEN
+	// Check base unit interface is valid
+	IF Axis = 0 THEN
+		M_AddError(cAxisMissing, 0, 'Axis interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	// Latch params
+	_ActivePosition := Position;
+	_ActiveDynamics.Velocity := Velocity;
+	_ActiveDynamics.Acceleration := Acc;
+	_ActiveDynamics.Deceleration := Dec;
+	_ActiveDynamics.Jerk := 0;
+	_ActiveDirection := Direction;
+	_ActiveTimeout := Timeout;
+
+	// Check params
+	IF NOT M_ParametersValid() THEN
+		M_AddError(cInvalidParameters, 0, 'Invalid absolute move parameters.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	// Try acquire resource
+	IF NOT Axis.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'Axis resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{72a992eb-cd39-48ac-8385-73d2a559bea3}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_OwnsAxis" Id="{12b0cb50-1b0b-4e78-aa09-e79eb5bdf75c}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_OwnsAxis : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_OwnsAxis := (Axis <> 0) AND_THEN Axis.M_IsResourceOwner(OwnerId := ServiceId);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ParametersValid" Id="{62b5c088-49a3-4142-9ce4-d1417020dbb2}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ParametersValid : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ParametersValid := FALSE;
+IF NOT F_AxisFinite(_ActivePosition) OR NOT F_AxisFinite(_ActiveDynamics.Velocity)
+	OR NOT F_AxisFinite(_ActiveDynamics.Acceleration) OR NOT F_AxisFinite(_ActiveDynamics.Deceleration) THEN
+	RETURN;
+END_IF
+M_ParametersValid := (_ActiveDynamics.Velocity > 0) AND (_ActiveDynamics.Acceleration > 0)
+	AND (_ActiveDynamics.Deceleration > 0) AND (_ActiveTimeout > T#0s)
+	AND ((_ActiveDirection = MC_Direction.MC_Positive_Direction)
+		OR (_ActiveDirection = MC_Direction.MC_Negative_Direction)
+		OR (_ActiveDirection = MC_Direction.MC_Shortest_Way));]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{80df8b9e-921b-4d26-8e79-a5edeae31ad2}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	result : ST_AxisControlResult;
+	bStopDone : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+
+// Return done if not base unit owner
+IF NOT M_OwnsAxis() THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+	// Reset function
+	Axis.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+	Axis.M_MoveAbsolute(OwnerId := ServiceId, Execute := FALSE,
+		Position := _ActivePosition, Dynamics := _ActiveDynamics, Direction := _ActiveDirection);
+	_StopTimer(IN := FALSE);
+	RETURN;
+END_IF
+
+// Start timeout timer
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+bStopDone := FALSE;
+
+Axis.M_Stop(OwnerId := ServiceId, Execute := TRUE, Result => result);
+
+IF result.Error THEN
+	M_AddError(cStopError, result.ErrorId, 'Axis stop failed');
+
+// Check done
+ELSIF result.Done THEN
+	bStopDone := TRUE;
+
+// Check timeout
+ELSIF _StopTimer.Q THEN
+	M_AddError(cStopTimeout, 0, 'Axis stop timed out.');
+
+ELSE
+	RETURN;	// Executing function
+END_IF
+
+// Reset command & Release resource no matter done or error
+Axis.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+_StopTimer(IN := FALSE);
+Axis.M_ReleaseResource(OwnerId := ServiceId);
+
+IF bAbortOnFailure AND NOT bStopDone THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

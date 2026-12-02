@@ -309,6 +309,9 @@
     <Compile Include="10_BaseUnit\Types\Valve\E_ValveY_Chl.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveAbsSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\FB_Chamber1.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -380,6 +383,7 @@
     <Folder Include="10_BaseUnit\Types\Valve" />
     <Folder Include="20_Module" />
     <Folder Include="20_Module\Chamber1" />
+    <Folder Include="20_Module\Chamber1\21_Service" />
     <Folder Include="20_Module\Chamber1\_DUTs" />
     <Folder Include="20_Module\Chamber1\_DUTs\ExternalInterface" />
     <Folder Include="30_Machine" />
