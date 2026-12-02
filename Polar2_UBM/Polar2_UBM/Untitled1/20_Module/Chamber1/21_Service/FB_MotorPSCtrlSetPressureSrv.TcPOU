@@ -1,0 +1,207 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_MotorPSCtrlSetPressureSrv" Id="{2a021980-c584-4d97-a62c-b339f3f6a737}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_MotorPSCtrlSetPressureSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Pump : I_VariablePressureDevice_Temp;
+	TargetPressurePa : LREAL;
+	Timeout : TIME;
+END_VAR
+
+VAR
+	_ActiveTargetPressure : LREAL;
+	_ActiveTimeout : TIME;
+	_ExecutionTimer : TON;
+	_StopTimer : TON;
+END_VAR
+
+VAR CONSTANT
+	cMissingInterface : UDINT := 501;
+	cInvalidParameters : UDINT := 502;
+	cAcquireFailed : UDINT := 503;
+	cCommandError : UDINT := 506;
+	cCommandTimeout : UDINT := 508;
+	cCleanupError : UDINT := 510;
+	cCleanupTimeout : UDINT := 512;
+	cReleaseFailed : UDINT := 513;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{1ad37cc7-5954-46d4-aac5-f32beeb5e37d}" />
+    <Folder Name="Private" Id="{17433025-6973-420a-8a3e-8bc3fd3b11b0}" />
+    <Method Name="H_OnStarting" Id="{739bd0dc-e57c-4ce7-97b4-15e0545dbe47}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Pump = 0 THEN
+		M_AddError(cMissingInterface, 0, 'Fan pressure interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	_ActiveTargetPressure := TargetPressurePa;
+	IF (_ActiveTimeout <= T#0s) OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := _ActiveTargetPressure) THEN
+		M_AddError(cInvalidParameters, 0, 'Fan pressure requires a finite target and a positive timeout.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Pump.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'Fan pressure resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{e4489df3-3fce-4e4b-8d77-e0959b8cf29c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
+Pump.M_SetPressure(OwnerId := ServiceId, Execute := TRUE, Setpoint := _ActiveTargetPressure,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	M_AddError(cCommandError, nErrorId, 'Fan pressure command failed.');
+	RequestSafetyAbort();
+ELSIF bDone THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF _ExecutionTimer.Q THEN
+	M_AddError(cCommandTimeout, 0, 'Fan pressure command timed out.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{38fee896-ff64-4f78-ab03-48ff3d8d1c11}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompleting := E_PackMLHookResult.Busy;
+
+// Releasing after Done retains the last PID speed. Withdrawing the setpoint would stop the fan.
+IF Pump.M_ReleaseResource(OwnerId := ServiceId) THEN
+	H_OnCompleting := E_PackMLHookResult.Done;
+ELSE
+	M_AddError(cReleaseFailed, 0, 'Fan pressure resource release failed.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{8730eacf-7ef6-4816-b52e-ec8976571dae}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnAborting" Id="{b9ee4ded-21b3-4cd3-ac06-5d436a969d86}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{9aac9ae5-0159-444b-86d7-dbc044f938de}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{c7fd4470-2919-400a-8ecc-7001dbc7083c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecutionTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_ActiveTimeout := T#0s;
+_ActiveTargetPressure := 0.0;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{25a5204f-55da-4492-8cc7-75921ef32b00}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	bFinished : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+
+IF (Pump = 0) OR_ELSE NOT Pump.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+	_StopTimer(IN := FALSE);
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+bFinished := Pump.M_SetPressure(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetPressure,
+	Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	bFinished := FALSE;
+	M_AddError(cCleanupError, nErrorId, 'Fan pressure command withdrawal failed.');
+ELSIF _StopTimer.Q AND NOT bFinished THEN
+	M_AddError(cCleanupTimeout, 0, 'Fan pressure command withdrawal timed out.');
+END_IF
+
+IF NOT bFinished AND NOT bError AND NOT _StopTimer.Q THEN
+	RETURN;
+END_IF
+
+_StopTimer(IN := FALSE);
+Pump.M_ReleaseResource(OwnerId := ServiceId);
+IF NOT bFinished AND bAbortOnFailure THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

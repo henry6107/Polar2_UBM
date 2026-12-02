@@ -1,0 +1,217 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_VacuumOnSrv" Id="{9f70f7f6-b937-427d-bac5-d1f9e401e38f}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_VacuumOnSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Timeout : TIME;
+	Vacuum : I_VacuumControl;
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_ExecutionTimer : TON;
+	_StopTimer : TON;
+END_VAR
+
+VAR CONSTANT
+	cMissingInterface : UDINT := 601;
+	cInvalidParameters : UDINT := 602;
+	cAcquireFailed : UDINT := 603;
+	cOwnershipLost : UDINT := 604;
+	cCommandError : UDINT := 606;
+	cCommandTimeout : UDINT := 608;
+	cCleanupError : UDINT := 610;
+	cCleanupTimeout : UDINT := 612;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{9524c027-01d3-4c88-9d6a-98008b700d34}" />
+    <Folder Name="Private" Id="{c22bb057-652f-4f96-8e97-0f983c50e74f}" />
+    <Method Name="H_OnStarting" Id="{4576ca21-de4e-4a9b-af63-3847a6daece6}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Vacuum = 0 THEN
+		M_AddError(cMissingInterface, 0, 'Holder vacuum interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	IF _ActiveTimeout <= T#0s THEN
+		M_AddError(cInvalidParameters, 0, 'Holder vacuum timeout must be positive.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Vacuum.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'Holder vacuum resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{806f3631-1ad5-410c-821b-8ecfed6322c3}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bCommandValid : BOOL;
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
+
+// VacuumOn can return the sensor value in Done even when the call is rejected.
+bCommandValid := Vacuum.M_VacuumOn(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	M_AddError(cCommandError, nErrorId, 'Holder vacuum command failed.');
+	RequestSafetyAbort();
+ELSIF bDone AND bCommandValid THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF _ExecutionTimer.Q THEN
+	M_AddError(cCommandTimeout, 0, 'Holder vacuum command timed out.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{6bf374b4-f70d-418e-b94b-78790b3a7d90}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompleting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Completing);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{fde9c4c8-5502-4316-ac15-687704a9503c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Stopping);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnAborting" Id="{d52ff475-02bc-4594-bfcb-08bd662cf4c8}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Aborting);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{0459c934-fd7a-47d0-8e75-d91b33fe30a1}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{e38ef178-3e56-4b63-b078-6c3233f1c600}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecutionTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_ActiveTimeout := T#0s;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FinishAndRelease" Id="{d22e03c1-e3c2-41e7-9922-e310a0617a0f}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_FinishAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	Phase : E_PackMLState;
+END_VAR
+VAR
+	bFinished : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_FinishAndRelease := E_PackMLHookResult.Busy;
+
+IF (Vacuum = 0) OR_ELSE NOT Vacuum.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	IF Phase = E_PackMLState.Completing THEN
+		M_AddError(cOwnershipLost, 0, 'Holder vacuum ownership lost before completion.');
+		RequestSafetyAbort();
+	ELSE
+		M_FinishAndRelease := E_PackMLHookResult.Done;
+	END_IF
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+	_StopTimer(IN := FALSE);
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+IF Phase = E_PackMLState.Completing THEN
+
+	// Rearm VacuumOn while keeping suction active.
+	bFinished := Vacuum.M_VacuumOn(OwnerId := ServiceId, Execute := FALSE,
+		Error => bError, ErrorId => nErrorId);
+ELSE
+	bFinished := Vacuum.M_Stop(OwnerId := ServiceId);
+END_IF
+
+IF bError THEN
+	bFinished := FALSE;
+	M_AddError(cCleanupError, nErrorId, 'Holder vacuum command withdrawal failed.');
+ELSIF _StopTimer.Q AND NOT bFinished THEN
+	M_AddError(cCleanupTimeout, 0, 'Holder vacuum cleanup timed out.');
+END_IF
+
+IF NOT bFinished AND NOT bError AND NOT _StopTimer.Q THEN
+	RETURN;
+END_IF
+
+_StopTimer(IN := FALSE);
+
+// Keep ownership so Aborting can retry a failed completion.
+IF NOT bFinished AND (Phase = E_PackMLState.Completing) THEN
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+Vacuum.M_ReleaseResource(OwnerId := ServiceId);
+
+IF NOT bFinished AND (Phase = E_PackMLState.Stopping) THEN
+	RequestSafetyAbort();
+ELSE
+	M_FinishAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
