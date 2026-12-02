@@ -16,16 +16,16 @@
 
 ### 等待與逾時的判斷寫法
 
-對需要逐 scan 重試、且成功與逾時都要執行相同收尾的命令，使用兩個同層的 `IF`。以氣缸的同步 `M_Stop` 為例，方法預設回傳 Busy。第一個 `IF` 在停止尚未成功且計時未到時直接 `RETURN`，保留資源供下一個 scan 重試。走到第二個 `IF` 時，停止仍未成功就代表已逾時，這時才告警。計時器復位與資源釋放放在兩個判斷之後。若停止成功與計時到期落在同一個 scan，按成功處理。
+以氣缸的同步 `M_Stop` 為例，方法預設回傳 Busy。用兩個同層的 `IF` 先處理逾時告警，再決定是否等待。計時到期且尚未停止時，記錄告警後繼續收尾。尚未停止且仍有時間時，直接 `RETURN`，保留資源供下一個 scan 重試。停止成功時直接收尾，即使剛好在計時到期的 scan 也一樣。
 
 ```iecst
 bStopped := Cylinder.M_Stop(OwnerId := ServiceId);
-IF NOT bStopped AND NOT _StopTimer.Q THEN
-    RETURN;
+IF _StopTimer.Q AND NOT bStopped THEN
+    M_AddError(cStopTimeout, 0, 'Cylinder stop timed out.');
 END_IF
 
-IF NOT bStopped THEN
-    M_AddError(cStopTimeout, 0, 'Cylinder stop timed out.');
+IF NOT bStopped AND NOT _StopTimer.Q THEN
+    RETURN;
 END_IF
 
 _StopTimer(IN := FALSE);
@@ -45,6 +45,14 @@ Cylinder.M_ReleaseResource(OwnerId := ServiceId);
 | Resetting | 復位計時器和會影響下一次 Start 的流程狀態，回 Done。 |
 
 Stopping 和 Aborting 共用停止及釋放邏輯。停止計時和主要命令計時各自從零開始。對需要上升沿的 Stop，進入任一停止流程的首個 scan 先將 Stop 和主要命令的 Execute 拉低並復位停止計時器，下一個 scan 再送 Stop 並開始計時。這也涵蓋 Stopping 途中收到外部 Abort 的情境。
+
+### 多設備、多階段的 Service
+
+1. **成對取得資源。** 若服務需要同時持有多個 BaseUnit，Starting 應依固定順序取得資源。任一 Acquire 失敗時，在同一個 scan 釋放本次已取得的資源，記錄原因並要求 Abort。
+2. **在停機入口確認 ownership。** 若模組保證進入停機方法時資源皆持有或皆未持有，在入口註明此約定並逐一檢查 ownership。以兩個設備為例，`IF NOT bOwnsFlow OR NOT bOwnsValve THEN` 即可回 Done。通過入口後可直接操作兩個設備。若允許部分持有，則須對仍持有的設備執行收尾。
+3. **用具名階段表達命令順序。** 跨 scan 且有先後相依的命令，以 `CASE` 區分階段，例如 `StopFlow` 和 `CloseValve`。每個分支送出該階段的命令，依 Error → Done → Timeout 判斷結果。等待時回 Busy。若下一個命令應於下一個 scan 送出，更新階段後立即 `RETURN`。
+4. **明定停機失敗後仍須執行的動作。** 以供液服務為例，停流 Error 或逾時要先告警，再進入關閥階段。用跨 scan 的旗標保留先前的失敗，讓 Stopping 即使在關閥成功後，仍會於資源釋放後要求 Abort。
+5. **集中釋放資源。** 各階段負責復位自己的命令，例如在 `CloseValve` 分支呼叫 `M_Close(Execute := FALSE)`。成對持有的資源統一在 `END_CASE` 後釋放，再依 Stopping 或 Aborting 的規則處理結果。
 
 ### 驗收情境
 
