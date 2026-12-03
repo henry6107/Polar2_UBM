@@ -1,0 +1,192 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_CylinderRetractSrv" Id="{f72365d9-5ff7-4424-be3c-2fd3efd4980d}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_CylinderRetractSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Timeout : TIME;
+	Cylinder : I_Cylinder_Temp;
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_ExecuteTimer : TON;
+	_StopTimer : TON;
+END_VAR
+
+VAR CONSTANT
+	cCylinderMissing : UDINT := 221;
+	cInvalidTimeout : UDINT := 222;
+	cAcquireFailed : UDINT := 223;
+	cRetractError : UDINT := 226;
+	cRetractTimeout : UDINT := 228;
+	cStopTimeout : UDINT := 232;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{eaf6f738-7211-4bdb-bc5e-6ccd8689cfd6}" />
+    <Folder Name="Private" Id="{6f4beb62-7b0a-4708-a7e8-98462222b646}" />
+    <Method Name="H_OnStarting" Id="{c6e3e0a7-36b2-48ac-8574-0d85be1b085a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Cylinder = 0 THEN
+		M_AddError(cCylinderMissing, 0, 'Cylinder interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	IF _ActiveTimeout <= T#0s THEN
+		M_AddError(cInvalidTimeout, 0, 'Cylinder retract timeout must be positive.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Cylinder.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'Cylinder resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{45689073-7ad7-41da-ab83-855fd2a06110}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecuteTimer(IN := TRUE, PT := _ActiveTimeout);
+Cylinder.M_Retract(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	M_AddError(cRetractError, nErrorId, 'Cylinder retract failed.');
+	RequestSafetyAbort();
+ELSIF bDone THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF _ExecuteTimer.Q THEN
+	M_AddError(cRetractTimeout, 0, 'Cylinder retract timed out.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{842c4711-d7f1-40f2-8e43-361fe742cfb9}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Cylinder.M_Retract(OwnerId := ServiceId, Execute := FALSE);
+Cylinder.M_ReleaseResource(OwnerId := ServiceId);
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{1ed68297-3391-4ebe-bc2c-49a46790ded9}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnAborting" Id="{6f9f58a7-288f-471c-bdd8-068dcf669d24}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{1f1c263f-6aa3-4cf0-95fd-7003ab8d0e0a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{a39bbfc1-c2a0-44d0-a7ec-912d1cfb94aa}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_ActiveTimeout := T#0s;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{2ea9f29a-fb1d-49ca-9345-218ba9ba31e8}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	bStopped : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+
+IF (Cylinder = 0) OR_ELSE NOT Cylinder.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+	Cylinder.M_Retract(OwnerId := ServiceId, Execute := FALSE);
+	_StopTimer(IN := FALSE);
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+
+// Cylinder stop is synchronous. A rejected call can be retried until timeout.
+bStopped := Cylinder.M_Stop(OwnerId := ServiceId);
+
+IF _StopTimer.Q AND NOT bStopped THEN
+	M_AddError(cStopTimeout, 0, 'Cylinder stop timed out.');
+END_IF
+
+IF NOT bStopped AND NOT _StopTimer.Q THEN
+	RETURN;
+END_IF
+
+_StopTimer(IN := FALSE);
+Cylinder.M_ReleaseResource(OwnerId := ServiceId);
+
+IF bAbortOnFailure AND NOT bStopped THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

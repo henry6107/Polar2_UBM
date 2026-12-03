@@ -315,6 +315,24 @@
     <Compile Include="20_Module\Chamber1\21_Service\FB_CylinderExtendSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_CylinderRetractSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveVelSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisJogSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveRelativeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisHomeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveRecipeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_DamperAexSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>

@@ -1,0 +1,240 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_AxisMoveRecipeSrv" Id="{86752ef8-90ed-412c-979d-352823e0f0dc}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AxisMoveRecipeSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Axis : I_AxisControl;
+	StartIndex : USINT;
+	Recipe : T_AxisRecipe;
+	Timeout : TIME;
+END_VAR
+
+VAR
+	_ActiveStartIndex : USINT;
+	_ActiveRecipe : T_AxisRecipe;
+	_ActiveTimeout : TIME;
+	_ExecuteTimer : TON;
+	_StopTimer : TON;
+	_StartupConfirmed : BOOL;
+END_VAR
+
+VAR CONSTANT
+	cAxisMissing : UDINT := 181;
+	cInvalidParameters : UDINT := 182;
+	cAcquireFailed : UDINT := 183;
+	cCommandError : UDINT := 186;
+	cCommandTimeout : UDINT := 188;
+	cStopError : UDINT := 190;
+	cStopTimeout : UDINT := 192;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{c1efd220-d77e-49f7-a898-eff92192c530}" />
+    <Folder Name="Private" Id="{97509c5c-6f51-45f4-82fc-90328f347865}" />
+    <Method Name="H_OnStarting" Id="{5ae85d43-6d6a-4dd1-8a14-3923da62461c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Axis = 0 THEN
+		M_AddError(cAxisMissing, 0, 'Axis interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveStartIndex := StartIndex;
+	_ActiveRecipe := Recipe;
+	_ActiveTimeout := Timeout;
+	IF NOT M_ParametersValid() THEN
+		M_AddError(cInvalidParameters, 0, 'Invalid axis recipe parameters.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Axis.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'Axis resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{88138e0c-efb2-4934-b797-3c18e5ce4e2b}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	result : ST_AxisControlResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecuteTimer(IN := NOT _StartupConfirmed, PT := _ActiveTimeout);
+Axis.M_Recipe(OwnerId := ServiceId, Execute := TRUE,
+	StartIndex := _ActiveStartIndex, Recipe := _ActiveRecipe, Result => result);
+
+IF result.Error THEN
+	M_AddError(cCommandError, result.ErrorId, 'Axis recipe failed.');
+	RequestSafetyAbort();
+ELSIF result.Done THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF result.Busy THEN
+	_StartupConfirmed := TRUE;
+ELSIF _ExecuteTimer.Q THEN
+	M_AddError(cCommandTimeout, 0, 'Axis recipe did not start in time.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{f6858227-a612-496d-90ad-80e773174ca1}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Axis.M_Recipe(OwnerId := ServiceId, Execute := FALSE,
+	StartIndex := _ActiveStartIndex, Recipe := _ActiveRecipe);
+Axis.M_ReleaseResource(OwnerId := ServiceId);
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{1a965b41-ea78-4d72-9dac-7afe3b746e88}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnAborting" Id="{6443c44f-4c28-4a0d-8529-c68d744a6761}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{ac1fffd2-3d90-44be-83c3-bca94373a777}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{c3a92802-3098-4ab2-9fdb-d43703150514}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_StartupConfirmed := FALSE;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ParametersValid" Id="{cebc3b86-a0ae-47c9-9c7c-88c4ac0343fa}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ParametersValid : BOOL
+VAR
+	stepIndex : INT;
+	recipeStep : ST_AxisRecipeStep;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ParametersValid := FALSE;
+IF (_ActiveTimeout <= T#0s) OR (_ActiveStartIndex < 1) OR (_ActiveStartIndex > 100) THEN
+	RETURN;
+END_IF
+
+FOR stepIndex := 1 TO 100 DO
+	recipeStep := _ActiveRecipe[stepIndex];
+	IF (recipeStep.PositionMode <> E_AxisRecipePositionMode.Absolute)
+		AND (recipeStep.PositionMode <> E_AxisRecipePositionMode.Relative) THEN
+		RETURN;
+	END_IF
+	IF (TO_INT(recipeStep.StepType) < TO_INT(E_AxisRecipeStepType.None))
+		OR (TO_INT(recipeStep.StepType) > TO_INT(E_AxisRecipeStepType.EndStep)) THEN
+		RETURN;
+	END_IF
+	IF NOT F_AxisFinite(recipeStep.Position) OR NOT F_AxisFinite(recipeStep.Velocity)
+		OR NOT F_AxisFinite(recipeStep.Acceleration) OR NOT F_AxisFinite(recipeStep.Deceleration)
+		OR NOT F_AxisFinite(recipeStep.Jerk) THEN
+		RETURN;
+	END_IF
+	IF (recipeStep.Velocity < 0) OR (recipeStep.Acceleration < 0) OR (recipeStep.Deceleration < 0)
+		OR (recipeStep.Jerk < 0) OR (recipeStep.Dwell < T#0s) THEN
+		RETURN;
+	END_IF
+END_FOR
+M_ParametersValid := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{42a2a5f6-075c-4e14-adfc-1fc94bf301d1}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	result : ST_AxisControlResult;
+	bStopped : BOOL := FALSE;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+IF (Axis = 0) OR_ELSE NOT Axis.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+// Rearm both commands on entry, including an Abort that interrupts Stopping.
+IF bFirstScan THEN
+	Axis.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+	Axis.M_Recipe(OwnerId := ServiceId, Execute := FALSE,
+		StartIndex := _ActiveStartIndex, Recipe := _ActiveRecipe);
+	_StopTimer(IN := FALSE);
+	RETURN;
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+Axis.M_Stop(OwnerId := ServiceId, Execute := TRUE, Result => result);
+IF result.Error THEN
+	M_AddError(cStopError, result.ErrorId, 'Axis stop failed.');
+ELSIF result.Done THEN
+	bStopped := TRUE;
+ELSIF _StopTimer.Q THEN
+	M_AddError(cStopTimeout, 0, 'Axis stop timed out.');
+ELSE
+	RETURN;
+END_IF
+
+Axis.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+_StopTimer(IN := FALSE);
+Axis.M_ReleaseResource(OwnerId := ServiceId);
+IF bAbortOnFailure AND NOT bStopped THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
