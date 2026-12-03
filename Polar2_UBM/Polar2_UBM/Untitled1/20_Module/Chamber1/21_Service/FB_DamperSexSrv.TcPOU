@@ -1,0 +1,205 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_DamperSexSrv" Id="{73e07e42-15d1-4699-961a-0fbe5183b4eb}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_DamperSexSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Timeout : TIME;
+	Damper : I_Damper_Temp;
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_ExecutionTimer : TON;
+	_StopTimer : TON;
+END_VAR
+
+VAR CONSTANT
+	cMissingInterface : UDINT := 421;
+	cInvalidParameters : UDINT := 422;
+	cAcquireFailed : UDINT := 423;
+	cOwnershipLost : UDINT := 424;
+	cCommandError : UDINT := 426;
+	cCommandTimeout : UDINT := 428;
+	cCleanupError : UDINT := 430;
+	cCleanupTimeout : UDINT := 432;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{6f4fde44-a752-4ce9-8764-4ec8c6e4d885}" />
+    <Folder Name="Private" Id="{8238bd06-f083-46b9-8ea6-da8a54e28076}" />
+    <Method Name="H_OnAborting" Id="{1ba0ca0a-6509-47b4-8c37-99547a891f6a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Aborting);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{fcfded8a-4b97-4700-8947-9b6602b8bba6}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{dbcbe01a-b6c4-407e-ace5-82fcc6abbfd6}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompleting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Completing);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{d1f74b6d-46b2-41e3-8340-610e42f68604}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
+Damper.M_OpenSEX(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	M_AddError(cCommandError, nErrorId, 'SEX damper command failed.');
+	RequestSafetyAbort();
+ELSIF bDone THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF _ExecutionTimer.Q THEN
+	M_AddError(cCommandTimeout, 0, 'SEX damper command timed out.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{f64c26f7-507a-402e-a4e4-9df5caa4caa2}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecutionTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_ActiveTimeout := T#0s;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{3a5540ee-2e8a-4e9e-a906-802bb3e700f7}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Damper = 0 THEN
+		M_AddError(cMissingInterface, 0, 'SEX damper interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	IF (_ActiveTimeout <= T#0s) THEN
+		M_AddError(cInvalidParameters, 0, 'SEX damper timeout must be positive.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Damper.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'SEX damper resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{113c3726-fd8b-4fc3-8153-7fb1762a36bb}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Stopping);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FinishAndRelease" Id="{61c37c7b-47dd-4ac9-9341-3d66ea9bd750}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_FinishAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	Phase : E_PackMLState;
+END_VAR
+VAR
+	bFinished : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_FinishAndRelease := E_PackMLHookResult.Busy;
+
+IF (Damper = 0) OR_ELSE NOT Damper.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	IF Phase = E_PackMLState.Completing THEN
+		M_AddError(cOwnershipLost, 0, 'SEX damper ownership lost before completion.');
+		RequestSafetyAbort();
+	ELSE
+		M_FinishAndRelease := E_PackMLHookResult.Done;
+	END_IF
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+	_StopTimer(IN := FALSE);
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+bFinished := Damper.M_OpenSEX(OwnerId := ServiceId, Execute := FALSE,
+	Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	bFinished := FALSE;
+	M_AddError(cCleanupError, nErrorId, 'SEX damper command withdrawal failed.');
+ELSIF _StopTimer.Q AND NOT bFinished THEN
+	M_AddError(cCleanupTimeout, 0, 'SEX damper command withdrawal timed out.');
+ELSIF NOT bFinished THEN
+	RETURN;
+END_IF
+
+_StopTimer(IN := FALSE);
+
+// Keep ownership so Aborting can retry a failed completion.
+IF NOT bFinished AND (Phase = E_PackMLState.Completing) THEN
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+Damper.M_ReleaseResource(OwnerId := ServiceId);
+IF NOT bFinished AND (Phase = E_PackMLState.Stopping) THEN
+	RequestSafetyAbort();
+ELSE
+	M_FinishAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

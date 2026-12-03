@@ -336,6 +336,9 @@
     <Compile Include="20_Module\Chamber1\21_Service\FB_DamperAexSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_DamperSexSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_MotorPSCtrlSetPressureSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -343,6 +346,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_VacuumOnSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_VacuumOffSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_ValveEOperationSrv.TcPOU">
