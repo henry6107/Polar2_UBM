@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_Chamber1InitialSrv" Id="{039adc6a-09b1-4baf-b385-08b88b888ae8}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1InitialSrv EXTENDS FB_CompositeServiceBase
+VAR_INPUT
+	Param : ST_Chamber1_InitialParam;
+	Timeout : TIME;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

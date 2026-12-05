@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_Chamber1MultiCupMoveSrv" Id="{458109d7-ad19-49c0-b83c-6dff60e99d06}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1MultiCupMoveSrv EXTENDS FB_CompositeServiceBase
+VAR_INPUT
+	Param : ST_Chamber1_MultiCupMoveParam;
+	Timeout : TIME;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

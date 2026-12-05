@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ArmTestParam" Id="{26000000-0000-0000-0000-000000000022}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ArmTestParam :
+STRUCT
+	ArmIndex : UINT; // 1-based
+	NozzleIndex : UINT; // 1-based
+	Recipe : ST_Chamber1_Recipe;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

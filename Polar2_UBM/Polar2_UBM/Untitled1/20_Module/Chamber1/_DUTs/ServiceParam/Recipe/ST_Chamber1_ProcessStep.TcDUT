@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ProcessStep" Id="{26000000-0000-0000-0000-000000000015}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ProcessStep :
+STRUCT
+	ArmIndex : UINT; // 1-based；有效上限為 Param_Chamber.MaxArmCount。
+	RecipeIndex : UINT; // 1-based；有效上限為 Param_Chamber.MaxRecipeCount。
+	ArmNozzleIndex : UINT; // 1-based；有效上限為 Param_Chamber.MaxArmNozzleCount。
+	// 單位：LPM。ArmNozzleFlow[1] 為液體／LFC，ArmNozzleFlow[2] 為氣體／MFC；單流 Nozzle 使用 index 1。
+	ArmNozzleFlow : ARRAY[1..GVL_Constant.FlowParamPerNozzleCount] OF LREAL;
+	ProcessTime : TIME;
+	RotateDirection : E_HolderRotateDirection;
+	RotateSpeed : LREAL; // 單位：RPM。
+	FixedNozzleSetpoint : ARRAY[1..GVL_Constant.MaxFixedNozzleCount] OF LREAL; // 單位：由 nozzle configuration 定義；液體為 ml/sec，氣體為 Pa。
+	CupDrainIndex : UINT; // 1-based；有效上限為 Param_Chamber.MaxDrainChannelCount。
+	CycleControl : E_ProcStepCycleControl;
+	CycleCount : UINT;
+	SideVentOn : BOOL;
+	ExhaustFanMode : E_ExhaustFanControlMode;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

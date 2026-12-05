@@ -29,36 +29,35 @@ END_VAR
     </Implementation>
     <Folder Name="Hook" Id="{9524c027-01d3-4c88-9d6a-98008b700d34}" />
     <Folder Name="Private" Id="{c22bb057-652f-4f96-8e97-0f983c50e74f}" />
-    <Method Name="H_OnStarting" Id="{4576ca21-de4e-4a9b-af63-3847a6daece6}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+    <Method Name="H_OnAborting" Id="{d52ff475-02bc-4594-bfcb-08bd662cf4c8}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
-IF bFirstScan THEN
-	IF Vacuum = 0 THEN
-		M_AddError(cMissingInterface, 0, 'Holder vacuum interface is missing.');
-		RequestSafetyAbort();
-		RETURN;
-	END_IF
-
-	_ActiveTimeout := Timeout;
-	IF _ActiveTimeout <= T#0s THEN
-		M_AddError(cInvalidParameters, 0, 'Holder vacuum timeout must be positive.');
-		RequestSafetyAbort();
-		RETURN;
-	END_IF
-
-	IF NOT Vacuum.M_AcquireResource(OwnerId := ServiceId) THEN
-		M_AddError(cAcquireFailed, 0, 'Holder vacuum resource acquisition failed.');
-		RequestSafetyAbort();
-		RETURN;
-	END_IF
-END_IF
-
-H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+        <ST><![CDATA[H_OnAborting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Aborting);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{0459c934-fd7a-47d0-8e75-d91b33fe30a1}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{6bf374b4-f70d-418e-b94b-78790b3a7d90}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompleting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Completing);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnExecute" Id="{806f3631-1ad5-410c-821b-8ecfed6322c3}" FolderPath="Hook\">
@@ -92,47 +91,6 @@ ELSIF _ExecutionTimer.Q THEN
 END_IF]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnCompleting" Id="{6bf374b4-f70d-418e-b94b-78790b3a7d90}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnCompleting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Completing);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnStopping" Id="{fde9c4c8-5502-4316-ac15-687704a9503c}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnStopping := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Stopping);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnAborting" Id="{d52ff475-02bc-4594-bfcb-08bd662cf4c8}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnAborting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Aborting);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnClearing" Id="{0459c934-fd7a-47d0-8e75-d91b33fe30a1}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[M_ClearAllError();
-H_OnClearing := E_PackMLHookResult.Done;]]></ST>
-      </Implementation>
-    </Method>
     <Method Name="H_OnResetting" Id="{e38ef178-3e56-4b63-b078-6c3233f1c600}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
 VAR_INPUT
@@ -144,6 +102,48 @@ END_VAR
 _StopTimer(IN := FALSE);
 _ActiveTimeout := T#0s;
 H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{4576ca21-de4e-4a9b-af63-3847a6daece6}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Vacuum = 0 THEN
+		M_AddError(cMissingInterface, 0, 'Holder vacuum interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	IF _ActiveTimeout <= T#0s THEN
+		M_AddError(cInvalidParameters, 0, 'Holder vacuum timeout must be positive.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Vacuum.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'Holder vacuum resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{fde9c4c8-5502-4316-ac15-687704a9503c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Stopping);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_FinishAndRelease" Id="{d22e03c1-e3c2-41e7-9922-e310a0617a0f}" FolderPath="Private\">

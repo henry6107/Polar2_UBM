@@ -1,0 +1,223 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_SetChamber1ModeSrv" Id="{9ef660eb-5e01-4acc-9d26-1b64fd957e42}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_SetChamber1ModeSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Param : ST_Chamber1_SetModeParam;
+END_VAR
+
+VAR_IN_OUT
+	// Chamber Module 持有 Coordinator；本 Service 只讀取已註冊 Service 的即時 Status。
+	ServiceCoordinator : FB_ServiceCoordinator;
+	CurrentMode : E_Chamber1_Mode;
+	IsInitialized : BOOL;
+END_VAR
+
+VAR
+	_ActiveParam : ST_Chamber1_SetModeParam;
+END_VAR
+
+VAR CONSTANT
+	cSetModeInvalidTarget : UDINT := 1;
+	cSetModeInterlockUnavailable : UDINT := 2;
+	cSetModeBlockedByServiceState : UDINT := 3;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{73492b0a-00f2-4349-9ab0-faa527bff2ef}" />
+    <Folder Name="Private" Id="{222fec82-9693-43a0-9a6b-a868c3168565}" />
+    <Method Name="H_IsModeChangeInterlockExcluded" Id="{c11b57a9-8506-4c29-af25-ae4fd586e2f0}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_IsModeChangeInterlockExcluded : BOOL
+VAR_INPUT
+	ServiceId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_IsModeChangeInterlockExcluded := FALSE;
+
+// SetMode 本身與 Config-controlled 背景 Service 不阻擋模式切換。
+IF (ServiceId = TO_UDINT(E_Chamber1_ServiceId.ModuleSetMode))
+	OR (ServiceId = TO_UDINT(E_Chamber1_ServiceId.Arm1Nozzle1TempControl))
+	OR (ServiceId = TO_UDINT(E_Chamber1_ServiceId.Arm1Nozzle3TempControl))
+	OR (ServiceId = TO_UDINT(E_Chamber1_ServiceId.Arm2Nozzle1TempControl))
+	OR (ServiceId = TO_UDINT(E_Chamber1_ServiceId.Arm2Nozzle3TempControl))
+	OR (ServiceId = TO_UDINT(E_Chamber1_ServiceId.FFUConfigSpeedControl)) THEN
+	H_IsModeChangeInterlockExcluded := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{a01be202-ebfa-4485-8926-f03c3e1a5f2e}">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{6557930e-cbde-4308-a49a-80159182b57b}">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+
+CASE _ActiveParam.TargetMode OF
+	E_ChamberTargetMode.Manual:
+		CurrentMode := E_Chamber1_Mode.Manual;
+
+	E_ChamberTargetMode.Disable:
+		CurrentMode := E_Chamber1_Mode.Disable;
+END_CASE
+
+IsInitialized := FALSE;
+H_OnExecute := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{1eb56260-3eae-434d-802f-7ec4810daf82}">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bInterlockUnavailable : BOOL;
+	udiBlockingServiceId : UDINT;
+	eBlockingState : E_PackMLState;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+
+IF bFirstScan THEN
+	// 本次 operation 使用同一份已驗證參數，不受執行期間上層修改影響。
+	_ActiveParam := Param;
+
+	IF (_ActiveParam.TargetMode <> E_ChamberTargetMode.Manual)
+		AND (_ActiveParam.TargetMode <> E_ChamberTargetMode.Disable) THEN
+		M_AddError(
+			MainErrorId := cSetModeInvalidTarget,
+			SourceErrorId := TO_UDINT(_ActiveParam.TargetMode),
+			Message := 'Set Mode target is not supported.');
+		RequestCommand(E_PackMLCommand.Abort);
+		RETURN;
+	END_IF
+END_IF
+
+IF NOT M_CheckModeChangeInterlock(
+	InterlockUnavailable => bInterlockUnavailable,
+	BlockingServiceId => udiBlockingServiceId,
+	BlockingState => eBlockingState) THEN
+	M_AbortModeChangeForInterlock(
+		InterlockUnavailable := bInterlockUnavailable,
+		BlockingServiceId := udiBlockingServiceId,
+		BlockingState := eBlockingState);
+	RETURN;
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_AbortModeChangeForInterlock" Id="{1b044f40-98c7-4f57-ad8e-c30b859ee485}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_AbortModeChangeForInterlock
+VAR_INPUT
+	InterlockUnavailable : BOOL;
+	BlockingServiceId : UDINT;
+	BlockingState : E_PackMLState;
+END_VAR
+VAR
+	sMessage : STRING(255);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF InterlockUnavailable THEN
+	// 無法取得足夠資訊來判斷模式切換是否安全
+	M_AddError(
+		MainErrorId := cSetModeInterlockUnavailable,
+		SourceErrorId := 0,
+		Message := 'Set Mode interlock status is unavailable.');
+		
+ELSE
+	sMessage := CONCAT(
+		'Set Mode is blocked by service state: ',
+		F_PackMLStateToString(eState := BlockingState));
+	M_AddError(
+		MainErrorId := cSetModeBlockedByServiceState,
+		SourceErrorId := BlockingServiceId,
+		Message := sMessage);
+END_IF
+
+RequestCommand(E_PackMLCommand.Abort);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CheckModeChangeInterlock" Id="{863042cf-dd5b-4d5f-a7a5-a701e78686b7}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_CheckModeChangeInterlock : BOOL
+VAR_OUTPUT
+	InterlockUnavailable : BOOL;
+	BlockingServiceId : UDINT;
+	BlockingState : E_PackMLState;
+END_VAR
+VAR
+	nIndex : UINT;
+	ServiceStatus : ST_ServiceStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_CheckModeChangeInterlock := FALSE;
+InterlockUnavailable := TRUE;	// 無法取得足夠資訊來判斷模式切換是否安全
+BlockingServiceId := 0;
+BlockingState := E_PackMLState.Undefined;
+
+IF NOT ServiceCoordinator.Ready THEN
+	RETURN;
+END_IF
+
+FOR nIndex := 1 TO ServiceCoordinator.RegisteredCount DO
+	IF NOT ServiceCoordinator.M_GetServiceStatusByIndex(
+		Index := nIndex,
+		Status => ServiceStatus) THEN
+		RETURN;
+	END_IF
+
+	// ServiceId 為 0 表示 Status 尚未由 owning Service 正確更新，不可視為安全狀態。
+	IF ServiceStatus.ServiceId = 0 THEN
+		RETURN;
+	END_IF
+
+	IF H_IsModeChangeInterlockExcluded(ServiceId := ServiceStatus.ServiceId) THEN
+		CONTINUE;
+	END_IF
+
+	// 檢查 Service 不處於 Static State
+	IF NOT M_IsModeChangeStaticState(State := ServiceStatus.PackMLOut.eStateCurrent) THEN
+		InterlockUnavailable := FALSE;
+		BlockingServiceId := ServiceStatus.ServiceId;
+		BlockingState := ServiceStatus.PackMLOut.eStateCurrent;
+		RETURN;
+	END_IF
+END_FOR
+
+InterlockUnavailable := FALSE;
+M_CheckModeChangeInterlock := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsModeChangeStaticState" Id="{370a4e94-28fe-43b8-bc42-501a9be95366}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_IsModeChangeStaticState : BOOL
+VAR_INPUT
+	State : E_PackMLState;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsModeChangeStaticState :=
+	(State = E_PackMLState.Idle) OR
+	(State = E_PackMLState.Stopped) OR
+	(State = E_PackMLState.Aborted) OR
+	(State = E_PackMLState.Complete);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

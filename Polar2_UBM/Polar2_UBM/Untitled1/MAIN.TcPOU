@@ -25,7 +25,7 @@ _Chamber1(
 	SystemContext:= _SystemContext, 
 	HeartbeatIndex:= GVL_Module.Chamber1[1].HeartbeatIndex, 
 	ModuleId:= E_ModuleId.Chamber1, 
-	ModuleType:= GVL_Constant.cChamber1Type, 
+	ModuleType:= GVL_Constant.Chamber1Type, 
 	PersistentWriteCoordinator:= _PersistentWriteCoordinator, 
 	ModuleStatus=> GVL_Module.Chamber1[1].ModuleStatus, 
 	ModuleVariableList=> GVL_Module.Chamber1[1].ModuleVariableList, 

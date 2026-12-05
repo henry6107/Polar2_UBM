@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_Chamber1ArmTestSrv" Id="{a8aa398a-24f2-4da7-8ef0-6f4ba5abcb6f}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1ArmTestSrv EXTENDS FB_CompositeServiceBase
+VAR_INPUT
+	Param : ST_Chamber1_ArmTestParam;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

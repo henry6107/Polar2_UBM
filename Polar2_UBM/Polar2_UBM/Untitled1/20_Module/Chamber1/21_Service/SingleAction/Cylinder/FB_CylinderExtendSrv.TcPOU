@@ -27,6 +27,80 @@ END_VAR
     </Implementation>
     <Folder Name="Hook" Id="{f7ccc2c8-8193-4c3c-8779-744ba2c59bc5}" />
     <Folder Name="Private" Id="{a4dcb1cc-a2cc-472e-a395-4a5a8cb264fe}" />
+    <Method Name="H_OnAborting" Id="{577163ed-53d4-4161-84fb-5ac1c98dee14}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{e11e119a-0702-4337-aa96-05b016b12fb6}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{dac045d4-c9ee-4a94-ab58-c53d08586e81}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Cylinder.M_Extend(OwnerId := ServiceId, Execute := FALSE);
+Cylinder.M_ReleaseResource(OwnerId := ServiceId);
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{23669950-6ce1-4804-8be8-45806942688c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecuteTimer(IN := TRUE, PT := _ActiveTimeout);
+Cylinder.M_Extend(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	M_AddError(cExtendError, nErrorId, 'Cylinder extend failed.');
+	RequestSafetyAbort();
+ELSIF bDone THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF _ExecuteTimer.Q THEN
+	M_AddError(cExtendTimeout, 0, 'Cylinder extend timed out.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{52e9c819-971f-4029-a143-5788d370111f}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_ActiveTimeout := T#0s;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="H_OnStarting" Id="{e9c2ef4a-3ff0-446a-8419-5481c8af22b8}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
 VAR_INPUT
@@ -58,46 +132,6 @@ END_IF
 H_OnStarting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnExecute" Id="{23669950-6ce1-4804-8be8-45806942688c}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-VAR
-	bDone : BOOL;
-	bError : BOOL;
-	nErrorId : UDINT;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
-_ExecuteTimer(IN := TRUE, PT := _ActiveTimeout);
-Cylinder.M_Extend(OwnerId := ServiceId, Execute := TRUE,
-	Done => bDone, Error => bError, ErrorId => nErrorId);
-
-IF bError THEN
-	M_AddError(cExtendError, nErrorId, 'Cylinder extend failed.');
-	RequestSafetyAbort();
-ELSIF bDone THEN
-	H_OnExecute := E_PackMLHookResult.Done;
-ELSIF _ExecuteTimer.Q THEN
-	M_AddError(cExtendTimeout, 0, 'Cylinder extend timed out.');
-	RequestSafetyAbort();
-END_IF]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnCompleting" Id="{dac045d4-c9ee-4a94-ab58-c53d08586e81}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[Cylinder.M_Extend(OwnerId := ServiceId, Execute := FALSE);
-Cylinder.M_ReleaseResource(OwnerId := ServiceId);
-H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
-      </Implementation>
-    </Method>
     <Method Name="H_OnStopping" Id="{b731beec-c676-48ab-8afa-29b94bf98cae}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
 VAR_INPUT
@@ -106,40 +140,6 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnAborting" Id="{577163ed-53d4-4161-84fb-5ac1c98dee14}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnClearing" Id="{e11e119a-0702-4337-aa96-05b016b12fb6}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[M_ClearAllError();
-H_OnClearing := E_PackMLHookResult.Done;]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnResetting" Id="{52e9c819-971f-4029-a143-5788d370111f}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
-_StopTimer(IN := FALSE);
-_ActiveTimeout := T#0s;
-H_OnResetting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_StopAndRelease" Id="{14f43fa4-47b3-4017-b430-cec53898987c}" FolderPath="Private\">

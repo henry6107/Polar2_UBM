@@ -309,76 +309,121 @@
     <Compile Include="10_BaseUnit\Types\Valve\E_ValveY_Chl.TcDUT">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisHomeSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1DoArmNozzleCleanSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisJogSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1DoArmNozzlePreflushSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveAbsSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1MultiCupMoveSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveRecipeSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1EmgsSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveRelativeSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1ArmTestSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveVelSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1ArmAlignTestSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_CylinderExtendSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1FlowCalibrationSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_CylinderRetractSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1SingleProcessSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_DamperAexSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1InitialSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_DamperSexSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1CupCleanSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_FfuSetSpeedSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Composite\FB_Chamber1ConfigArmNozzleCleanSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_MotorPSCtrlSetPressureSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Axis\FB_AxisHomeSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_MotorSCtrlSetSpeedSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Axis\FB_AxisJogSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_NozTempCtrlSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Axis\FB_AxisMoveAbsSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_VacuumOnSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Axis\FB_AxisMoveUpDownSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_VacuumOffSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Axis\FB_AxisMoveRecipeSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_ValveEOperationSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Axis\FB_AxisMoveRelativeSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_ValveYOperationSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Axis\FB_AxisMoveVelSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_FlowControllerSetFlowOpSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Cylinder\FB_CylinderExtendSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozValveOneFlowControllerSupplyOpSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Cylinder\FB_CylinderRetractSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozValveOpenOpSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Damper\FB_DamperAexSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozValveTwoFlowControllerSupplyOpSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Damper\FB_DamperSexSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozWithSuckbackFlowControllerSupplyOpSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\FB_FfuSetSpeedSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozWithSuckbackPumpSupplyOpSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\FB_ForceOutputSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\FB_MotorPSCtrlSetPressureSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\FB_MotorSCtrlSetSpeedSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\FB_NozTempCtrlSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\FB_NozConfigPreflushSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\FB_SetChamber1ModeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\NozzleSupply\FB_FlowControllerSetFlowOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\NozzleSupply\FB_NozValveOneFlowControllerSupplyOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\NozzleSupply\FB_NozValveOpenOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\NozzleSupply\FB_NozValveTwoFlowControllerSupplyOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\NozzleSupply\FB_NozWithSuckbackFlowControllerSupplyOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\NozzleSupply\FB_NozWithSuckbackPumpSupplyOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Vacuum\FB_VacuumOffSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Vacuum\FB_VacuumOnSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Valve\FB_ValveEOperationSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\SingleAction\Valve\FB_ValveYOperationSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\FB_Chamber1.TcPOU">
@@ -409,6 +454,63 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_SVID.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_Mode.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\E_CupPos.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\E_SwitchModeAfterInitial.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\E_ChamberTargetMode.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe\E_CleanType.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe\E_ProcStepCycleControl.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe\E_ExhaustFanControlMode.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe\E_HolderRotateDirection.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe\ST_Chamber1_CleanSetting.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe\ST_Chamber1_ProcessStep.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe\ST_Chamber1_Recipe.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_ArmAlignTestParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_MultiCupMoveParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_FlowCalibrationParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_SetModeParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_SingleProcessParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_InitialParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_ArmTestParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_CupCleanParam.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\ST_Chamber1_ECID.TcDUT">
@@ -453,10 +555,18 @@
     <Folder Include="20_Module" />
     <Folder Include="20_Module\Chamber1" />
     <Folder Include="20_Module\Chamber1\21_Service" />
-    <Folder Include="20_Module\Chamber1\21_Service\Axis" />
-    <Folder Include="20_Module\Chamber1\21_Service\NozzleSupply" />
+    <Folder Include="20_Module\Chamber1\21_Service\Composite" />
+    <Folder Include="20_Module\Chamber1\21_Service\SingleAction" />
+    <Folder Include="20_Module\Chamber1\21_Service\SingleAction\Axis" />
+    <Folder Include="20_Module\Chamber1\21_Service\SingleAction\Cylinder" />
+    <Folder Include="20_Module\Chamber1\21_Service\SingleAction\Damper" />
+    <Folder Include="20_Module\Chamber1\21_Service\SingleAction\NozzleSupply" />
+    <Folder Include="20_Module\Chamber1\21_Service\SingleAction\Vacuum" />
+    <Folder Include="20_Module\Chamber1\21_Service\SingleAction\Valve" />
     <Folder Include="20_Module\Chamber1\_DUTs" />
     <Folder Include="20_Module\Chamber1\_DUTs\ExternalInterface" />
+    <Folder Include="20_Module\Chamber1\_DUTs\ServiceParam" />
+    <Folder Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe" />
     <Folder Include="30_Machine" />
     <Folder Include="_DUTs" />
     <Folder Include="_GVLs" />

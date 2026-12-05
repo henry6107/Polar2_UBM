@@ -15,7 +15,53 @@ VAR
 	_EffectiveServiceCtrl : ST_Chamber1_ServiceCtrl;
 	_EffectiveServiceParam : ST_Chamber1_ServiceParam;
 	
+	// General Chamber Service
+	_SetModeSrv : FB_SetChamber1ModeSrv;
+	_ForceOutputSrv : FB_ForceOutputSrv;
+	_InitialSrv : FB_Chamber1InitialSrv;
+	_SingleProcessSrv : FB_Chamber1SingleProcessSrv;
+	_EmgsSrv : FB_Chamber1EmgsSrv;
 	_SetConfigParamSrv : FB_SetConfigParamService;
+	_ArmAlignTestSrv : FB_Chamber1ArmAlignTestSrv;
+	_ArmTestSrv : FB_Chamber1ArmTestSrv;
+	_FlowCalibrationSrv : FB_Chamber1FlowCalibrationSrv;
+	_CupCleanSrv : FB_Chamber1CupCleanSrv;
+	_MultiCupMoveSrv : FB_Chamber1MultiCupMoveSrv;
+	
+	// Arm Lift
+	_ArmLiftOprSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisHomeSrv;
+	_ArmLiftTopPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
+	_ArmLiftDownPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
+	_ArmLiftCycleUpDownSrv : ARRAY[1..GVL_Constant.MaxArmCount-2] OF FB_AxisMoveUpDownSrv;	// Internally used Arm1/Arm2 Nozzle Clean
+	
+	// Arm Rotate
+	_ArmRotateOprSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisHomeSrv;
+	_ArmRotateJogPositiveSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisJogSrv;
+	_ArmRotateJogNegativeSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisJogSrv;
+	_ArmRotateIncrementalJogSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveRelativeSrv;
+	_ArmRotateNegativeLimitPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
+	_ArmRotatePositiveLimitPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
+	_ArmRotateNozzlePortPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
+	_ArmRotateNozzle1CenterPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
+	_ArmRotateNozzle2CenterPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount-1] OF FB_AxisMoveAbsSrv;	// Arm4 沒有 Nozzle2
+	_ArmRotateNozzle3CenterPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount-2] OF FB_AxisMoveAbsSrv;	// Arm3, Arm4 沒有 Nozzle3
+	_ArmRotateMoveAbsSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;	// Internally used (移動至Offset的下酸點)
+	_ArmRotateMoveRecipeSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveRecipeSrv; // Internally used (ArmTest, SingleProcess, ...)
+	
+	// Arm1 Nozzle Supply, TempControl, PumpSetSpeed
+	// TBC...
+	
+	// Arm1 Nozzle Port
+	_Arm1NpNozzle1SupplySrv : FB_NozValveOpenOpSrv;
+	_Arm1NpNozzle2SupplySrv : FB_NozValveOpenOpSrv;
+	_Arm1NpDrainSrv : FB_ValveYOperationSrv;
+	
+	// Arm1 Nozzle Clean/Preflush
+	_Arm1DoNozzlePreflushSrv : FB_Chamber1DoArmNozzlePreflushSrv;
+	_Arm1ConfigNozPreflushAndCleanSrv : FB_NozConfigPreflushSrv;
+	_Arm1DoNozzleCleanSrv : FB_Chamber1DoArmNozzleCleanSrv;
+	_Arm1ConfigNozzleCleanSrv : FB_Chamber1ConfigArmNozzleCleanSrv;
+	
 END_VAR
 
 VAR PERSISTENT

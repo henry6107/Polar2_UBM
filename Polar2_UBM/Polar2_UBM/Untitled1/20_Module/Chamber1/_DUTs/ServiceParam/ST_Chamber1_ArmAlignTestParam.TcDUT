@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ArmAlignTestParam" Id="{7229c013-cda7-4762-badd-c7a7103d7459}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ArmAlignTestParam EXTENDS ST_Chamber1_ArmTestParam :
+STRUCT
+	TestTime : TIME;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

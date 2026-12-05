@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozConfigPreflushSrv" Id="{ed9ed4c9-e4e3-4dc8-bf00-1bc463b1bd57}" SpecialFunc="None">
+    <Declaration><![CDATA[// 僅根據ECID參數計時，並更新是否要執行 preflush 的旗標
+FUNCTION_BLOCK FB_NozConfigPreflushSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	CurrentMode : E_Chamber1_Mode;
+	Enable : BOOL;
+	IdleTime : DINT;	// 單位：ms
+END_VAR
+
+VAR_OUTPUT
+END_VAR
+
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

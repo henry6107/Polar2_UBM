@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_Chamber1ConfigArmNozzleCleanSrv" Id="{374f12b1-478b-4215-98ac-7776a036e341}" SpecialFunc="None">
+    <Declaration><![CDATA[//ECID選擇->是否每次出貨(製程結束Wafer離開Chamber)時，開始clean
+FUNCTION_BLOCK FB_Chamber1ConfigArmNozzleCleanSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+END_VAR
+
+VAR_OUTPUT
+END_VAR
+
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

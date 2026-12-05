@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_Chamber1DoArmNozzlePreflushSrv" Id="{d54ba5f6-0405-42c1-b4fc-820d4f6098be}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1DoArmNozzlePreflushSrv EXTENDS FB_CompositeServiceBase
+VAR_INPUT
+	FlowLpm : REAL;	// 單位：LPM；同一 Arm 的所有 Preflush supply 共用。
+	FlushTime : DINT;	// 單位：ms
+	Timeout : DINT;	// 單位：ms
+END_VAR
+
+VAR_OUTPUT
+END_VAR
+
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

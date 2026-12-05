@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_CupCleanParam" Id="{26000000-0000-0000-0000-000000000020}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_CupCleanParam :
+STRUCT
+	ProcessStepCount : UINT; // Active range 為 1..ProcessStepCount，不得超過 GVL_Constant.MaxProcessStepCount。
+	ProcessSteps : ARRAY[1..GVL_Constant.MaxProcessStepCount] OF ST_Chamber1_ProcessStep;
+	RecipeCount : UINT; // Active range 為 1..RecipeCount，不得超過 GVL_Constant.MaxRecipeCount。
+	Recipes : ARRAY[1..GVL_Constant.MaxRecipeCount] OF ST_Chamber1_Recipe;
+	CleanSettingCount : UINT; // Active range 為 1..CleanSettingCount，不得超過 GVL_Constant.MaxProcessStepCount。
+	CleanSettings : ARRAY[1..GVL_Constant.MaxProcessStepCount] OF ST_Chamber1_CleanSetting;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

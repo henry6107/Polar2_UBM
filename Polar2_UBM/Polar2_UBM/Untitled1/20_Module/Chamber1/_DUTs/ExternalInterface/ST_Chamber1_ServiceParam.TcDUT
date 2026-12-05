@@ -6,10 +6,10 @@ STRUCT
 	// ST_EmptyServiceParam is a placeholder pending confirmation of call parameters.
 
 	// Module
-	ModuleSetMode : ST_EmptyServiceParam;
+	ModuleSetMode : ST_Chamber1_SetModeParam;
 	ModuleForceOutput : ST_EmptyServiceParam;
 	ModuleInitial : ST_EmptyServiceParam;
-	ModuleSingleProcess : ST_EmptyServiceParam;
+	ModuleSingleProcess : ST_Chamber1_SingleProcessParam;
 	ModuleEMGS : ST_EmptyServiceParam;
 	ModuleSetConfig : T_SetConfigParamList;
 	ModuleArmAlignTest : ST_EmptyServiceParam;

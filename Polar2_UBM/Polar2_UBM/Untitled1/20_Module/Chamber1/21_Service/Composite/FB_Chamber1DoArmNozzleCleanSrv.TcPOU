@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_Chamber1DoArmNozzleCleanSrv" Id="{9b55c281-d1a0-4ccb-ae96-667b0a3c8ab6}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1DoArmNozzleCleanSrv EXTENDS FB_CompositeServiceBase
+VAR_INPUT
+	SupplyTime : DINT;	// 單位：ms
+	UpDownCycleCount : DINT;
+	Timeout : DINT;	// 單位：ms
+END_VAR
+
+VAR_OUTPUT
+END_VAR
+
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

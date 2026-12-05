@@ -3,7 +3,21 @@
   <GVL Name="GVL_Constant" Id="{df401b6e-b38f-456c-8c71-e4418d258afd}">
     <Declaration><![CDATA[{attribute 'qualified_only'}
 VAR_GLOBAL CONSTANT
-	cChamber1Type : STRING := 'Chamber1';
+	Chamber1Type : STRING := 'Chamber1';
+	
+	MaxArmCount : UINT := 4;
+	MaxArmNozzleCount : UINT := 3;
+	MaxNozzlePortNozzleCount : UINT := 3;
+	MaxCupCount : UINT := 4;
+	MaxFixedNozzleCount : UINT := 3;
+	MaxChemicalCount : UINT := 10;
+	MaxExhaustFanCount : UINT := 4;
+	MaxSideVentCount : UINT := 4;
+	MaxDrainChannelCount : UINT := 3;
+	MaxProcessStepCount : UINT := 50;
+	MaxRecipeCount : UINT := 50;
+	MaxRecipeSpeedPointCount : UINT := 50;
+	FlowParamPerNozzleCount : UINT := 2;
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

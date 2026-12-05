@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_SingleProcessParam" Id="{26000000-0000-0000-0000-000000000019}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_SingleProcessParam :
+STRUCT
+	ProcessStepCount : UINT; // Active range 為 1..ProcessStepCount，不得超過 Param_Chamber.MaxProcessStepCount。
+	ProcessSteps : ARRAY[1..GVL_Constant.MaxProcessStepCount] OF ST_Chamber1_ProcessStep;
+	RecipeCount : UINT; // Active range 為 1..RecipeCount，不得超過 Param_Chamber.MaxRecipeCount。
+	Recipes : ARRAY[1..GVL_Constant.MaxRecipeCount] OF ST_Chamber1_Recipe;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

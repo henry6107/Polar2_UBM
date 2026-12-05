@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_AxisMoveUpDownSrv" Id="{552019b0-ecc8-4d35-8541-6dcb4a711af3}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AxisMoveUpDownSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Axis : I_AxisControl;
+	PosUp : LREAL;
+	PosDown : LREAL;
+	CycleCount : UINT;
+	Velocity : LREAL;
+	Acc : LREAL;
+	Dec : LREAL;
+	Timeout : TIME;
+	Direction : MC_Direction := MC_Direction.MC_Shortest_Way;
+END_VAR
+
+VAR
+	_ActivePosUp : LREAL;
+	_ActivePosDown : LREAL;
+	_ActiveCycleCount : UINT;
+	_ActiveDynamics : ST_AxisDynamics;
+	_ActiveDirection : MC_Direction;
+	_ActiveTimeout : TIME;
+	_ExecuteTimer : TON;
+	_StopTimer : TON;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

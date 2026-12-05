@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_MultiCupMoveParam" Id="{8e1e8426-77bf-4689-946b-0cf8d76d101b}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_MultiCupMoveParam :
+STRUCT
+	CupIndex : UINT; // 1-based
+	TargetPos : E_CupPos;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

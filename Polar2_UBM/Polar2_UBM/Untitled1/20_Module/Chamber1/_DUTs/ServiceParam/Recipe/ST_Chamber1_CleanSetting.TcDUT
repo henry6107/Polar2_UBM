@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_CleanSetting" Id="{26000000-0000-0000-0000-000000000016}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_CleanSetting :
+STRUCT
+	TargetCupIndex : UINT; // 1-based；有效上限為 Param_Chamber.MaxCupCount。
+	CleanType : E_CleanType;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
