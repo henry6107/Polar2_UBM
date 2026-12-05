@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_FfuSetSpeedSrv" Id="{9ba2fed8-8692-4a72-9e26-8ae815cc5fc2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_FfuSetSpeedSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Motor : I_VariableSpeedDevice_Temp;
+	TargetSpeedRpm : LREAL;
+	Timeout : TIME;
+END_VAR
+VAR
+	_ActiveTargetSpeedRpm : LREAL;
+	_ActiveTimeout : TIME;
+	_ExecutionTimer : TON;
+	_StopTimer : TON;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

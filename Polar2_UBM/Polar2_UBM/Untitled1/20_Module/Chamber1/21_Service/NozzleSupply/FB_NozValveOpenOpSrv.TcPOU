@@ -1,0 +1,199 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozValveOpenOpSrv" Id="{60d0b680-eefa-4d1b-b2df-8c906636eab4}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_NozValveOpenOpSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Valve : I_Valve_OnOff;
+	Timeout : TIME;
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_PhaseTimer : TON;
+	_OpenConfirmed : BOOL;
+END_VAR
+
+VAR CONSTANT
+	cMissingValve : UDINT := 321;
+	cInvalidTimeout : UDINT := 322;
+	cValveUnavailable : UDINT := 323;
+	cOpenError : UDINT := 324;
+	cOpenTimeout : UDINT := 325;
+	cOpenFeedbackLost : UDINT := 326;
+	cCloseError : UDINT := 327;
+	cCloseTimeout : UDINT := 328;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{5d353755-121a-4e63-ba11-dda00001504c}" />
+    <Folder Name="Private" Id="{00e384d9-b4e1-4761-a86c-2a0a1712ee27}" />
+    <Method Name="H_OnAborting" Id="{333364a8-2d49-469c-bfea-253a42b8183e}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{10fff0a5-01d7-4f13-93ae-dcca7a833e19}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{637fcf01-9d23-4349-a47d-99cad1b30b43}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	_OpenConfirmed := FALSE;
+	_PhaseTimer(IN := FALSE);
+END_IF
+
+IF NOT _OpenConfirmed THEN
+	_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+	Valve.M_Open(OwnerId := ServiceId, Execute := TRUE,
+		Done => bDone, Error => bError, ErrorId => nErrorId);
+	IF bError THEN
+		M_AddError(cOpenError, nErrorId, 'Nozzle valve open failed.');
+		RequestSafetyAbort();
+	ELSIF bDone THEN
+		_PhaseTimer(IN := FALSE);
+		_OpenConfirmed := TRUE;
+	ELSIF _PhaseTimer.Q THEN
+		M_AddError(cOpenTimeout, 0, 'Nozzle valve open timed out.');
+		RequestSafetyAbort();
+	END_IF
+END_IF
+
+IF _OpenConfirmed AND_THEN NOT Valve.IsOpen THEN
+	M_AddError(cOpenFeedbackLost, 0, 'Nozzle valve open feedback was lost.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{66c29637-e410-42ca-a26c-235a9434d1a3}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_PhaseTimer(IN := FALSE);
+_OpenConfirmed := FALSE;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{c177baae-ca21-421a-a0f0-462096d364c8}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Valve = 0 THEN
+		M_AddError(cMissingValve, 0, 'Nozzle valve interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	IF _ActiveTimeout <= T#0s THEN
+		M_AddError(cInvalidTimeout, 0, 'Nozzle valve timeout must be positive.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Valve.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cValveUnavailable, 0, 'Nozzle valve resource is unavailable.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{ac481218-d1aa-4159-8b23-5fed20d1d897}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{6f8455e7-1cfa-42e1-b7c0-390f104a0f82}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	bCloseFailed : BOOL;
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+IF (Valve = 0) OR_ELSE NOT Valve.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+	_PhaseTimer(IN := FALSE);
+	Valve.M_Open(OwnerId := ServiceId, Execute := FALSE);
+	Valve.M_Close(OwnerId := ServiceId, Execute := FALSE);
+	RETURN;
+END_IF
+
+_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+Valve.M_Close(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+IF bError THEN
+	M_AddError(cCloseError, nErrorId, 'Nozzle valve close failed.');
+	bCloseFailed := TRUE;
+ELSIF bDone THEN
+	bCloseFailed := FALSE;
+ELSIF _PhaseTimer.Q THEN
+	M_AddError(cCloseTimeout, 0, 'Nozzle valve close timed out.');
+	bCloseFailed := TRUE;
+ELSE
+	RETURN;
+END_IF
+
+Valve.M_Close(OwnerId := ServiceId, Execute := FALSE);
+_PhaseTimer(IN := FALSE);
+Valve.M_ReleaseResource(OwnerId := ServiceId);
+IF bAbortOnFailure AND bCloseFailed THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -30,6 +30,78 @@ END_VAR
     </Implementation>
     <Folder Name="Hook" Id="{c8bc4380-7edd-4d62-b033-6dc36c4efbce}" />
     <Folder Name="Private" Id="{5e770258-3c13-4151-9fe9-a95f6f6db076}" />
+    <Method Name="H_OnAborting" Id="{7ddb9f2d-37b7-4c1b-b37d-533e1e731f2b}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{04e42d0f-edb7-4045-8695-88f2df29604a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{4bf69840-cbaa-4e45-a197-38ec524cef19}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Axis.M_Home(OwnerId := ServiceId, Execute := FALSE,
+	Position := _ActivePosition);
+Axis.M_ReleaseResource(OwnerId := ServiceId);
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{29cab2ed-6bc8-4f71-ac7b-dec3abd6ad95}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	result : ST_AxisControlResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecuteTimer(IN := TRUE, PT := _ActiveTimeout);
+Axis.M_Home(OwnerId := ServiceId, Execute := TRUE,
+	Position := _ActivePosition, Result => result);
+
+IF result.Error THEN
+	M_AddError(cCommandError, result.ErrorId, 'Axis home failed.');
+	RequestSafetyAbort();
+ELSIF result.Done THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF _ExecuteTimer.Q THEN
+	M_AddError(cCommandTimeout, 0, 'Axis home timed out.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{f7f12dd4-2a1c-4cf0-8c2d-eb4267f3e409}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="H_OnStarting" Id="{90e3790c-7599-4d7e-ad02-bcf99753bef1}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
 VAR_INPUT
@@ -62,45 +134,6 @@ END_IF
 H_OnStarting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnExecute" Id="{29cab2ed-6bc8-4f71-ac7b-dec3abd6ad95}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-VAR
-	result : ST_AxisControlResult;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
-_ExecuteTimer(IN := TRUE, PT := _ActiveTimeout);
-Axis.M_Home(OwnerId := ServiceId, Execute := TRUE,
-	Position := _ActivePosition, Result => result);
-
-IF result.Error THEN
-	M_AddError(cCommandError, result.ErrorId, 'Axis home failed.');
-	RequestSafetyAbort();
-ELSIF result.Done THEN
-	H_OnExecute := E_PackMLHookResult.Done;
-ELSIF _ExecuteTimer.Q THEN
-	M_AddError(cCommandTimeout, 0, 'Axis home timed out.');
-	RequestSafetyAbort();
-END_IF]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnCompleting" Id="{4bf69840-cbaa-4e45-a197-38ec524cef19}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[Axis.M_Home(OwnerId := ServiceId, Execute := FALSE,
-	Position := _ActivePosition);
-Axis.M_ReleaseResource(OwnerId := ServiceId);
-H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
-      </Implementation>
-    </Method>
     <Method Name="H_OnStopping" Id="{792f4ea3-2e71-4ef6-adaa-b23c60653cdd}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
 VAR_INPUT
@@ -109,39 +142,6 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnAborting" Id="{7ddb9f2d-37b7-4c1b-b37d-533e1e731f2b}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnClearing" Id="{04e42d0f-edb7-4045-8695-88f2df29604a}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[M_ClearAllError();
-H_OnClearing := E_PackMLHookResult.Done;]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnResetting" Id="{f7f12dd4-2a1c-4cf0-8c2d-eb4267f3e409}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
-_StopTimer(IN := FALSE);
-H_OnResetting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_ParametersValid" Id="{23886d41-5252-4a5e-8ba4-367f676ddc69}" FolderPath="Private\">

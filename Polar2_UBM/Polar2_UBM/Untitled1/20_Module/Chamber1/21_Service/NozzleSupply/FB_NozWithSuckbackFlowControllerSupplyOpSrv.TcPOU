@@ -1,0 +1,362 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozWithSuckbackFlowControllerSupplyOpSrv" Id="{2b844f1e-3250-4824-a188-32208c89f105}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_NozWithSuckbackFlowControllerSupplyOpSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	NozWithSuckback : I_NozzleWithSuckback_Temp;
+	FlowController : I_FlowController;
+	RequestedFlowLpm : LREAL;
+	Timeout : TIME;
+	CutDownToSuckBackGapTime : TIME;
+	SuckBackToPipeHeadGapTime : TIME;
+	SuckBackPowerPercent : DINT;
+	FlowStableTime : TIME;
+	FlowPositiveDeviationLimitLpm : LREAL;
+	FlowNegativeDeviationLimitLpm : LREAL;
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_StopParam : ST_NozzleSuckbackStopParam;
+	_ActiveTargetFlow : LREAL;
+	_ActiveFlowStableTime : TIME;
+	_ActiveFlowPositiveDeviation : LREAL;
+	_ActiveFlowNegativeDeviation : LREAL;
+	_ActiveMinFlow : LREAL;
+	_ActiveMaxFlow : LREAL;
+
+	_ExecutionState : (CommandOutlet, CommandSetFlow, Evaluate);
+	_PhaseTimer : TON;
+	_FlowStableTimer : TON;
+	_StopPhase : (StopFlow, StopNozzle);
+	_StopFailed : BOOL;
+END_VAR
+
+VAR CONSTANT
+	cMaxLReal : LREAL := 1.7976931348623157E308;
+	cMissingInterface : UDINT := 371;
+	cInvalidParameters : UDINT := 372;
+	cNozzleUnavailable : UDINT := 373;
+	cFlowUnavailable : UDINT := 374;
+	cSupplyError : UDINT := 375;
+	cSupplyTimeout : UDINT := 376;
+	cSetFlowError : UDINT := 377;
+	cSetFlowTimeout : UDINT := 378;
+	cFlowOutOfRange : UDINT := 379;
+	cStopFlowError : UDINT := 380;
+	cStopFlowTimeout : UDINT := 381;
+	cNozzleStopError : UDINT := 382;
+	cNozzleStopTimeout : UDINT := 383;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{5b5daed6-1482-4e66-8026-98af7764df4f}" />
+    <Folder Name="Private" Id="{d487e307-f19b-462a-8829-1cb7659b46b8}" />
+    <Method Name="H_OnAborting" Id="{f09c028e-50a8-4641-a9a1-d8d8b5428c27}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{a49b1720-a326-4f15-88dd-edd35f1688a2}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{677e9ae6-4aa5-45fc-819d-afa94549d0ff}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	_ExecutionState := CommandOutlet;
+	_PhaseTimer(IN := FALSE);
+	_FlowStableTimer(IN := FALSE);
+END_IF
+
+_FlowStableTimer(IN := TRUE, PT := _ActiveFlowStableTime);
+IF (_ActiveFlowStableTime = T#0s) OR _FlowStableTimer.Q THEN
+	IF NOT M_FlowInRange(ActualFlow := FlowController.ActualFlow) THEN
+		M_AddError(cFlowOutOfRange, 0, 'Nozzle actual flow is invalid or outside the allowed range.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+CASE _ExecutionState OF
+	CommandOutlet:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		NozWithSuckback.M_Supply(OwnerId := ServiceId, Execute := TRUE,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+		IF bError THEN
+			M_AddError(cSupplyError, nErrorId, 'Nozzle supply failed.');
+			RequestSafetyAbort();
+		ELSIF bDone THEN
+			_PhaseTimer(IN := FALSE);
+			_ExecutionState := CommandSetFlow;
+		ELSIF _PhaseTimer.Q THEN
+			M_AddError(cSupplyTimeout, 0, 'Nozzle supply timed out.');
+			RequestSafetyAbort();
+		END_IF
+
+	CommandSetFlow:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		FlowController.M_SetFlow(OwnerId := ServiceId, Execute := TRUE, Setpoint := _ActiveTargetFlow,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+		IF bError THEN
+			M_AddError(cSetFlowError, nErrorId, 'Nozzle flow setpoint command failed.');
+			RequestSafetyAbort();
+		ELSIF bDone THEN
+			_PhaseTimer(IN := FALSE);
+			_ExecutionState := Evaluate;
+		ELSIF _PhaseTimer.Q THEN
+			M_AddError(cSetFlowTimeout, 0, 'Nozzle flow setpoint command timed out.');
+			RequestSafetyAbort();
+		END_IF
+
+	Evaluate:
+		RETURN;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{edcc2778-da86-4fd2-bec1-3015acc3f9b1}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_PhaseTimer(IN := FALSE);
+_FlowStableTimer(IN := FALSE);
+_ExecutionState := CommandOutlet;
+_StopPhase := StopFlow;
+_StopFailed := FALSE;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{b01f1fe0-e5ae-4c5e-a07b-fc0426feec25}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF (NozWithSuckback = 0) OR (FlowController = 0) THEN
+		M_AddError(cMissingInterface, 0, 'Nozzle or flow controller interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	_StopParam.CutDownToSuckbackGap := CutDownToSuckBackGapTime;
+	_StopParam.SuckbackToPipeheadGap := SuckBackToPipeHeadGapTime;
+	_StopParam.SuckbackTargetPercent := DINT_TO_LREAL(SuckBackPowerPercent);
+	_ActiveTargetFlow := RequestedFlowLpm;
+	_ActiveFlowStableTime := FlowStableTime;
+	_ActiveFlowPositiveDeviation := FlowPositiveDeviationLimitLpm;
+	_ActiveFlowNegativeDeviation := FlowNegativeDeviationLimitLpm;
+	IF NOT M_ParametersValid() THEN
+		M_AddError(cInvalidParameters, 0, 'Invalid nozzle supply parameters.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveMinFlow := _ActiveTargetFlow - _ActiveFlowNegativeDeviation;
+	IF NOT F_AxisFiniteSum(A := _ActiveTargetFlow, B := _ActiveFlowPositiveDeviation, Result => _ActiveMaxFlow) THEN
+
+		// With validated inputs, overflow means every finite flow is below the upper limit.
+		_ActiveMaxFlow := cMaxLReal;
+	END_IF
+
+	IF NOT NozWithSuckback.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cNozzleUnavailable, 0, 'Nozzle resource is unavailable.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT FlowController.M_AcquireResource(OwnerId := ServiceId) THEN
+		NozWithSuckback.M_ReleaseResource(OwnerId := ServiceId);
+		M_AddError(cFlowUnavailable, 0, 'Flow controller resource is unavailable.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{826176ac-123e-4779-aa4c-47f314087541}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CommandNozzleStop" Id="{01af9830-a711-4ae7-8bf3-ebcf5ca7891e}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_CommandNozzleStop
+VAR_INPUT
+	Execute : BOOL;
+END_VAR
+VAR_OUTPUT
+	Done : BOOL;
+	Error : BOOL;
+	ErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[NozWithSuckback.M_Stop(OwnerId := ServiceId, Execute := Execute,
+	tCutDown_Suckback_GapTime := _StopParam.CutDownToSuckbackGap,
+	tSuckback_Pipehead_GapTime := _StopParam.SuckbackToPipeheadGap,
+	nSuckbackPowerRate := LREAL_TO_DINT(_StopParam.SuckbackTargetPercent),
+	Done => Done, Error => Error, ErrorId => ErrorId);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FlowInRange" Id="{4a5322ad-d446-4df0-80fc-148e50cd6498}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_FlowInRange : BOOL
+VAR_INPUT
+	ActualFlow : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_FlowInRange := F_AxisFinite(ActualFlow)
+	AND_THEN ((ActualFlow >= _ActiveMinFlow) AND (ActualFlow <= _ActiveMaxFlow));]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ParametersValid" Id="{c5c00677-0d49-41b7-9408-9e28f8e00b38}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ParametersValid : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ParametersValid := FALSE;
+IF NOT F_AxisFinite(_ActiveTargetFlow) OR NOT F_AxisFinite(_ActiveFlowPositiveDeviation)
+	OR NOT F_AxisFinite(_ActiveFlowNegativeDeviation) THEN
+	RETURN;
+END_IF
+
+// Check the service range here. The nozzle checks its configured supply opening when it accepts Stop.
+M_ParametersValid := (_ActiveTimeout > T#0s) AND (_ActiveTargetFlow > 0.0)
+	AND (_ActiveFlowPositiveDeviation >= 0.0) AND (_ActiveFlowNegativeDeviation >= 0.0)
+	AND F_NozzleStopParamIsValid(Param := _StopParam, SupplyPercent := 100.0);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{e373f2df-20c6-4b11-b827-838ad926e386}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	bOwnsFlow : BOOL;
+	bOwnsNozzle : BOOL;
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+
+bOwnsFlow := (FlowController <> 0) AND_THEN FlowController.M_IsResourceOwner(OwnerId := ServiceId);
+bOwnsNozzle := (NozWithSuckback <> 0) AND_THEN NozWithSuckback.M_IsResourceOwner(OwnerId := ServiceId);
+
+// Starting releases the nozzle if acquiring the flow controller fails.
+// On entry to this method, the service owns either both resources or neither.
+IF NOT bOwnsFlow OR NOT bOwnsNozzle THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+
+	// Abort may interrupt Stopping. Re-arm the commands before starting a new timeout.
+	_PhaseTimer(IN := FALSE);
+	_FlowStableTimer(IN := FALSE);
+	_StopFailed := FALSE;
+	_StopPhase := StopFlow;
+	FlowController.M_SetFlow(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetFlow);
+	FlowController.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+	NozWithSuckback.M_Supply(OwnerId := ServiceId, Execute := FALSE);
+	M_CommandNozzleStop(Execute := FALSE);
+	RETURN;
+END_IF
+
+CASE _StopPhase OF
+	StopFlow:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		FlowController.M_Stop(OwnerId := ServiceId, Execute := TRUE,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+
+		IF bError THEN
+			M_AddError(cStopFlowError, nErrorId, 'Nozzle flow controller stop failed.');
+			_StopFailed := TRUE;
+		ELSIF bDone THEN
+			// Stop confirmed, including on the timeout scan.
+		ELSIF _PhaseTimer.Q THEN
+			M_AddError(cStopFlowTimeout, 0, 'Nozzle flow controller stop timed out.');
+			_StopFailed := TRUE;
+		ELSE
+			RETURN;
+		END_IF
+
+		FlowController.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+		_PhaseTimer(IN := FALSE);
+		_StopPhase := StopNozzle;
+		RETURN; // Issue nozzle M_Stop on the next scan with a fresh timeout.
+
+	StopNozzle:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		M_CommandNozzleStop(Execute := TRUE,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+
+		IF bError THEN
+			M_AddError(cNozzleStopError, nErrorId, 'Nozzle suckback stop failed.');
+			_StopFailed := TRUE;
+		ELSIF bDone THEN
+			// Suckback stop confirmed. Preserve any earlier stop-flow failure.
+		ELSIF _PhaseTimer.Q THEN
+			M_AddError(cNozzleStopTimeout, 0, 'Nozzle suckback stop timed out.');
+			_StopFailed := TRUE;
+		ELSE
+			RETURN;
+		END_IF
+
+		M_CommandNozzleStop(Execute := FALSE);
+END_CASE
+
+_PhaseTimer(IN := FALSE);
+
+NozWithSuckback.M_ReleaseResource(OwnerId := ServiceId);
+FlowController.M_ReleaseResource(OwnerId := ServiceId);
+
+IF bAbortOnFailure AND _StopFailed THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

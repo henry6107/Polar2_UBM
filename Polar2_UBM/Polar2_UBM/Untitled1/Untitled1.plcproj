@@ -309,7 +309,22 @@
     <Compile Include="10_BaseUnit\Types\Valve\E_ValveY_Chl.TcDUT">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveAbsSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisHomeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisJogSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveAbsSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveRecipeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveRelativeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\Axis\FB_AxisMoveVelSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_CylinderExtendSrv.TcPOU">
@@ -318,31 +333,22 @@
     <Compile Include="20_Module\Chamber1\21_Service\FB_CylinderRetractSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveVelSrv.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisJogSrv.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveRelativeSrv.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisHomeSrv.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_AxisMoveRecipeSrv.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_DamperAexSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_DamperSexSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_FfuSetSpeedSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_MotorPSCtrlSetPressureSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="20_Module\Chamber1\21_Service\FB_NozValveOneFlowControllerSupplyOpSrv.TcPOU">
+    <Compile Include="20_Module\Chamber1\21_Service\FB_MotorSCtrlSetSpeedSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\FB_NozTempCtrlSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_VacuumOnSrv.TcPOU">
@@ -355,6 +361,24 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\21_Service\FB_ValveYOperationSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_FlowControllerSetFlowOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozValveOneFlowControllerSupplyOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozValveOpenOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozValveTwoFlowControllerSupplyOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozWithSuckbackFlowControllerSupplyOpSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\21_Service\NozzleSupply\FB_NozWithSuckbackPumpSupplyOpSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\FB_Chamber1.TcPOU">
@@ -429,6 +453,8 @@
     <Folder Include="20_Module" />
     <Folder Include="20_Module\Chamber1" />
     <Folder Include="20_Module\Chamber1\21_Service" />
+    <Folder Include="20_Module\Chamber1\21_Service\Axis" />
+    <Folder Include="20_Module\Chamber1\21_Service\NozzleSupply" />
     <Folder Include="20_Module\Chamber1\_DUTs" />
     <Folder Include="20_Module\Chamber1\_DUTs\ExternalInterface" />
     <Folder Include="30_Machine" />
@@ -466,8 +492,8 @@
   <ProjectExtensions>
     <PlcProjectOptions>
       <XmlArchive>
-  <Data>
-    <o xml:space="preserve" t="OptionKey">
+        <Data>
+          <o xml:space="preserve" t="OptionKey">
       <v n="Name">"&lt;ProjectRoot&gt;"</v>
       <d n="SubKeys" t="Hashtable" ckt="String" cvt="OptionKey">
         <v>{192FAD59-8248-4824-A8DE-9177C94C195A}</v>
@@ -537,14 +563,14 @@
       </d>
       <d n="Values" t="Hashtable" />
     </o>
-  </Data>
-  <TypeList>
-    <Type n="Boolean">System.Boolean</Type>
-    <Type n="Hashtable">System.Collections.Hashtable</Type>
-    <Type n="OptionKey">{54dd0eac-a6d8-46f2-8c27-2f43c7e49861}</Type>
-    <Type n="String">System.String</Type>
-  </TypeList>
-</XmlArchive>
+        </Data>
+        <TypeList>
+          <Type n="Boolean">System.Boolean</Type>
+          <Type n="Hashtable">System.Collections.Hashtable</Type>
+          <Type n="OptionKey">{54dd0eac-a6d8-46f2-8c27-2f43c7e49861}</Type>
+          <Type n="String">System.String</Type>
+        </TypeList>
+      </XmlArchive>
     </PlcProjectOptions>
   </ProjectExtensions>
 </Project>

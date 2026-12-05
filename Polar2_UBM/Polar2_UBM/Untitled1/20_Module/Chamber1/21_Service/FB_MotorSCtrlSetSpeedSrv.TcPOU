@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_MotorSCtrlSetSpeedSrv" Id="{a1794541-dfc2-4159-a165-95d0edb7882d}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_MotorSCtrlSetSpeedSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Motor : I_VariableSpeedDevice_Temp;
+	TargetSpeedRpm : LREAL;
+	Timeout : TIME;
+END_VAR
+
+VAR
+	_ActiveTargetSpeedRpm : LREAL;
+	_ActiveTimeout : TIME;
+	_ExecutionTimer : TON;
+	_StopTimer : TON;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

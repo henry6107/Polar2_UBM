@@ -1,0 +1,435 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozValveTwoFlowControllerSupplyOpSrv" Id="{3787b6de-bb72-51cb-5e34-2bd1d72b742e}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_NozValveTwoFlowControllerSupplyOpSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	ValveOnOff : I_Valve_OnOff;
+	FlowController1 : I_FlowController;
+	FlowController2 : I_FlowController;
+	RequestedFlow1Lpm : LREAL;
+	RequestedFlow2Lpm : LREAL;
+	Timeout : TIME;
+	FlowStableTime : TIME;
+	FlowPositiveDeviationLimitLpm : LREAL;
+	FlowNegativeDeviationLimitLpm : LREAL;
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_ActiveTargetFlow : ARRAY[1..2] OF LREAL;
+	_ActiveFlowStableTime : TIME;
+	_ActiveFlowPositiveDeviation : LREAL;
+	_ActiveFlowNegativeDeviation : LREAL;
+
+	_ActiveMinFlow : ARRAY[1..2] OF LREAL;
+	_ActiveMaxFlow : ARRAY[1..2] OF LREAL;
+	_FlowSetDone : ARRAY[1..2] OF BOOL;
+	_FlowStopFinished : ARRAY[1..2] OF BOOL;
+	_ExecutionState : (CommandOutlet, CommandSetFlow, Evaluate);
+	_PhaseTimer : TON;
+	_FlowStableTimer : TON;
+	_StopPhase : (StopFlow, CloseValve);
+	_StopFailed : BOOL;
+END_VAR
+
+VAR CONSTANT
+	cMaxLReal : LREAL := 1.7976931348623157E308;
+	cMissingInterface : UDINT := 341;
+	cInvalidParameters : UDINT := 342;
+	cValveUnavailable : UDINT := 343;
+	cFlow1Unavailable : UDINT := 344;
+	cFlow2Unavailable : UDINT := 345;
+	cOpenError : UDINT := 346;
+	cOpenTimeout : UDINT := 347;
+	cSetFlowError : ARRAY[1..2] OF UDINT := [348, 349];
+	cSetFlowTimeout : ARRAY[1..2] OF UDINT := [350, 351];
+	cFlow1OutOfRange : UDINT := 352;
+	cFlow2OutOfRange : UDINT := 353;
+	cStopFlowError : ARRAY[1..2] OF UDINT := [354, 355];
+	cStopFlowTimeout : ARRAY[1..2] OF UDINT := [356, 357];
+	cCloseError : UDINT := 358;
+	cCloseTimeout : UDINT := 359;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{73f83f3b-d014-4439-a374-6ded6ddc702d}" />
+    <Folder Name="Private" Id="{6b4ce8a8-e70b-4589-b0cf-847e65f8206d}" />
+    <Method Name="H_OnAborting" Id="{9c7211ed-5071-482d-8983-bf65294d22b3}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{86774ebe-1cf7-41af-9ca4-14f50006c82b}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{356b4ced-3d18-4a6c-a445-95727edc1ad7}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bFailed1 : BOOL;
+	bFailed2 : BOOL;
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	_ExecutionState := CommandOutlet;
+	_FlowSetDone[1] := FALSE;
+	_FlowSetDone[2] := FALSE;
+	_PhaseTimer(IN := FALSE);
+	_FlowStableTimer(IN := FALSE);
+END_IF
+
+_FlowStableTimer(IN := TRUE, PT := _ActiveFlowStableTime);
+IF (_ActiveFlowStableTime = T#0s) OR _FlowStableTimer.Q THEN
+	bFailed1 := NOT M_FlowInRange(Channel := 1, ActualFlow := FlowController1.ActualFlow);
+	bFailed2 := NOT M_FlowInRange(Channel := 2, ActualFlow := FlowController2.ActualFlow);
+	IF bFailed1 THEN
+		M_AddError(cFlow1OutOfRange, 0, 'Nozzle flow on channel 1 is invalid or outside the allowed range.');
+	END_IF
+	IF bFailed2 THEN
+		M_AddError(cFlow2OutOfRange, 0, 'Nozzle flow on channel 2 is invalid or outside the allowed range.');
+	END_IF
+	IF bFailed1 OR bFailed2 THEN
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+CASE _ExecutionState OF
+	CommandOutlet:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		ValveOnOff.M_Open(OwnerId := ServiceId, Execute := TRUE,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+		IF bError THEN
+			M_AddError(cOpenError, nErrorId, 'Nozzle valve open failed.');
+			RequestSafetyAbort();
+		ELSIF bDone THEN
+			_PhaseTimer(IN := FALSE);
+			_ExecutionState := CommandSetFlow;
+		ELSIF _PhaseTimer.Q THEN
+			M_AddError(cOpenTimeout, 0, 'Nozzle valve open timed out.');
+			RequestSafetyAbort();
+		END_IF
+
+	CommandSetFlow:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		M_SetChannelFlow(Controller := FlowController1, Channel := 1, Failed => bFailed1);
+		M_SetChannelFlow(Controller := FlowController2, Channel := 2, Failed => bFailed2);
+		IF bFailed1 OR bFailed2 THEN
+			RequestSafetyAbort();
+		ELSIF _FlowSetDone[1] AND _FlowSetDone[2] THEN
+			_PhaseTimer(IN := FALSE);
+			_ExecutionState := Evaluate;
+		END_IF
+
+	Evaluate:
+		RETURN;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{19d9f9ce-82cd-4e09-ab89-942dbfb752b3}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_PhaseTimer(IN := FALSE);
+_FlowStableTimer(IN := FALSE);
+_ExecutionState := CommandOutlet;
+_StopPhase := StopFlow;
+_StopFailed := FALSE;
+_FlowSetDone[1] := FALSE;
+_FlowSetDone[2] := FALSE;
+_FlowStopFinished[1] := FALSE;
+_FlowStopFinished[2] := FALSE;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{fff05b55-402e-487d-9bf8-cb599361a72f}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF (ValveOnOff = 0) OR (FlowController1 = 0) OR (FlowController2 = 0) THEN
+		M_AddError(cMissingInterface, 0, 'Nozzle valve or flow controller interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF FlowController1 = FlowController2 THEN
+		M_AddError(cInvalidParameters, 0, 'The two flow channels require separate controllers.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	_ActiveFlowStableTime := FlowStableTime;
+	_ActiveTargetFlow[1] := RequestedFlow1Lpm;
+	_ActiveTargetFlow[2] := RequestedFlow2Lpm;
+	_ActiveFlowPositiveDeviation := FlowPositiveDeviationLimitLpm;
+	_ActiveFlowNegativeDeviation := FlowNegativeDeviationLimitLpm;
+	IF NOT M_ParametersValid() THEN
+		M_AddError(cInvalidParameters, 0, 'Invalid dual-flow nozzle supply parameters.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	FOR i := 1 TO 2 DO
+		_ActiveMinFlow[i] := _ActiveTargetFlow[i] - _ActiveFlowNegativeDeviation;
+		IF NOT F_AxisFiniteSum(A := _ActiveTargetFlow[i], B := _ActiveFlowPositiveDeviation, Result => _ActiveMaxFlow[i]) THEN
+			_ActiveMaxFlow[i] := cMaxLReal;
+		END_IF
+	END_FOR
+
+	IF NOT ValveOnOff.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cValveUnavailable, 0, 'Nozzle valve resource is unavailable.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT FlowController1.M_AcquireResource(OwnerId := ServiceId) THEN
+		ValveOnOff.M_ReleaseResource(OwnerId := ServiceId);
+		M_AddError(cFlow1Unavailable, 0, 'Flow controller 1 is unavailable.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT FlowController2.M_AcquireResource(OwnerId := ServiceId) THEN
+		FlowController1.M_ReleaseResource(OwnerId := ServiceId);
+		ValveOnOff.M_ReleaseResource(OwnerId := ServiceId);
+		M_AddError(cFlow2Unavailable, 0, 'Flow controller 2 is unavailable.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{ee7b89a5-c0d8-406b-a6ed-4fd93960b80e}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FlowInRange" Id="{89ef7211-4d68-432c-8cd3-c1602f05acd7}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_FlowInRange : BOOL
+VAR_INPUT
+	Channel : INT;
+	ActualFlow : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_FlowInRange := F_AxisFinite(ActualFlow)
+	AND_THEN ((ActualFlow >= _ActiveMinFlow[Channel]) AND (ActualFlow <= _ActiveMaxFlow[Channel]));]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ParametersValid" Id="{0d11d52c-a326-414a-ac27-87a8a353364d}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ParametersValid : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ParametersValid := FALSE;
+IF NOT F_AxisFinite(_ActiveTargetFlow[1]) OR NOT F_AxisFinite(_ActiveTargetFlow[2])
+	OR NOT F_AxisFinite(_ActiveFlowPositiveDeviation)
+	OR NOT F_AxisFinite(_ActiveFlowNegativeDeviation) THEN
+	RETURN;
+END_IF
+M_ParametersValid := (_ActiveTimeout > T#0s) AND (_ActiveTargetFlow[1] > 0.0) AND (_ActiveTargetFlow[2] > 0.0)
+	AND (_ActiveFlowPositiveDeviation >= 0.0) AND (_ActiveFlowNegativeDeviation >= 0.0);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SetChannelFlow" Id="{ad4d1687-87ba-4099-a326-6c2525d4acfb}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_SetChannelFlow
+VAR_INPUT
+	Controller : I_FlowController;
+	Channel : INT;
+END_VAR
+VAR_OUTPUT
+	Failed : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Failed := FALSE;
+IF _FlowSetDone[Channel] THEN
+	RETURN;
+END_IF
+
+Controller.M_SetFlow(OwnerId := ServiceId, Execute := TRUE, Setpoint := _ActiveTargetFlow[Channel],
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+IF bError THEN
+	M_AddError(cSetFlowError[Channel], nErrorId, CONCAT('Set flow failed on channel ', INT_TO_STRING(Channel)));
+	Failed := TRUE;
+ELSIF bDone THEN
+	_FlowSetDone[Channel] := TRUE;
+ELSIF _PhaseTimer.Q THEN
+	M_AddError(cSetFlowTimeout[Channel], 0, CONCAT('Set flow timed out on channel ', INT_TO_STRING(Channel)));
+	Failed := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{34b12930-8a96-4e32-9c1a-76aa810867c8}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	bOwnsFlow1 : BOOL;
+	bOwnsFlow2 : BOOL;
+	bOwnsValve : BOOL;
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+
+bOwnsFlow1 := (FlowController1 <> 0) AND_THEN FlowController1.M_IsResourceOwner(OwnerId := ServiceId);
+bOwnsFlow2 := (FlowController2 <> 0) AND_THEN FlowController2.M_IsResourceOwner(OwnerId := ServiceId);
+bOwnsValve := (ValveOnOff <> 0) AND_THEN ValveOnOff.M_IsResourceOwner(OwnerId := ServiceId);
+
+// Starting rolls back partial acquisition, so all three resources are owned together.
+IF NOT bOwnsFlow1 OR NOT bOwnsFlow2 OR NOT bOwnsValve THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+
+	// Abort may interrupt Stopping. Re-arm the commands before starting a new timeout.
+	_PhaseTimer(IN := FALSE);
+	_FlowStableTimer(IN := FALSE);
+	_StopFailed := FALSE;
+	_StopPhase := StopFlow;
+	_FlowStopFinished[1] := FALSE;
+	_FlowStopFinished[2] := FALSE;
+	FlowController1.M_SetFlow(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetFlow[1]);
+	FlowController2.M_SetFlow(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetFlow[2]);
+	FlowController1.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+	FlowController2.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+	ValveOnOff.M_Open(OwnerId := ServiceId, Execute := FALSE);
+	ValveOnOff.M_Close(OwnerId := ServiceId, Execute := FALSE);
+	RETURN;
+END_IF
+
+CASE _StopPhase OF
+	StopFlow:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		M_StopChannel(Controller := FlowController1, Channel := 1);
+		M_StopChannel(Controller := FlowController2, Channel := 2);
+		IF NOT (_FlowStopFinished[1] AND _FlowStopFinished[2]) THEN
+			RETURN;
+		END_IF
+
+		_PhaseTimer(IN := FALSE);
+		_StopPhase := CloseValve;
+		RETURN; // Issue M_Close on the next scan with a fresh timeout.
+
+	CloseValve:
+		_PhaseTimer(IN := TRUE, PT := _ActiveTimeout);
+		ValveOnOff.M_Close(OwnerId := ServiceId, Execute := TRUE,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+
+		IF bError THEN
+			M_AddError(cCloseError, nErrorId, 'Nozzle valve close failed.');
+			_StopFailed := TRUE;
+		ELSIF bDone THEN
+			// Close confirmed. Preserve any earlier stop-flow failure.
+		ELSIF _PhaseTimer.Q THEN
+			M_AddError(cCloseTimeout, 0, 'Nozzle valve close timed out.');
+			_StopFailed := TRUE;
+		ELSE
+			RETURN;
+		END_IF
+
+		ValveOnOff.M_Close(OwnerId := ServiceId, Execute := FALSE);
+END_CASE
+
+_PhaseTimer(IN := FALSE);
+
+FlowController2.M_ReleaseResource(OwnerId := ServiceId);
+FlowController1.M_ReleaseResource(OwnerId := ServiceId);
+ValveOnOff.M_ReleaseResource(OwnerId := ServiceId);
+
+IF bAbortOnFailure AND _StopFailed THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopChannel" Id="{8cc939ff-eeb0-4e34-aa0d-1a747d9dedfc}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopChannel
+VAR_INPUT
+	Controller : I_FlowController;
+	Channel : INT;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF _FlowStopFinished[Channel] THEN
+	RETURN;
+END_IF
+
+Controller.M_Stop(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+IF bError THEN
+	M_AddError(cStopFlowError[Channel], nErrorId, CONCAT('Stop flow failed on channel ', INT_TO_STRING(Channel)));
+	_StopFailed := TRUE;
+ELSIF bDone THEN
+	// Done wins on the timeout scan.
+ELSIF _PhaseTimer.Q THEN
+	M_AddError(cStopFlowTimeout[Channel], 0, CONCAT('Stop flow timed out on channel ', INT_TO_STRING(Channel)));
+	_StopFailed := TRUE;
+ELSE
+	RETURN;
+END_IF
+
+_FlowStopFinished[Channel] := TRUE;
+Controller.M_Stop(OwnerId := ServiceId, Execute := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

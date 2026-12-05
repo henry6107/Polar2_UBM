@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozTempCtrlSrv" Id="{9348ee54-f21a-4a98-b3f6-b603fe38c08c}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_NozTempCtrlSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Heater : I_Heater_Temp;
+	FlowMeter : I_FlowMeter_Temp;
+	Enable : BOOL;	// Allow instantly change from outside
+	TargetTemperature : LREAL;	// Allow instantly change from outside
+	
+	StableTime : TIME;
+	TempPositiveDevLimit : LREAL;
+	TempNegativeDevLimit : LREAL;
+	Timeout : TIME;
+END_VAR
+
+VAR_OUTPUT
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_ActiveStableTime : TIME;
+	_ActiveTempPositiveDevLimit : LREAL;
+	_ActiveTempNegativeDevLimit : LREAL;
+END_VAR
+
+VAR CONSTANT
+	cMinFlowLpm : LREAL := 100.0; // L/min，待設備確認最低加熱流量。
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

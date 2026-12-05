@@ -33,6 +33,67 @@ END_VAR
     </Implementation>
     <Folder Name="Hook" Id="{4fb825b2-98df-406e-9551-07b835c70469}" />
     <Folder Name="Private" Id="{8ee0e612-9a04-4ab9-aeb2-b10c22e22faf}" />
+    <Method Name="H_OnAborting" Id="{f2f886df-4ee9-4ef4-921a-df63d46f523c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{313d504e-806a-41f4-baaf-5fe48e3eacdd}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{5b4e507f-1d44-423b-bae1-4ad60f216b43}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	result : ST_AxisControlResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecuteTimer(IN := NOT _StartupConfirmed, PT := _ActiveTimeout);
+Axis.M_Velocity(OwnerId := ServiceId, Execute := TRUE,
+	Velocity := _ActiveDynamics.Velocity, Acceleration := _ActiveDynamics.Acceleration,
+	Deceleration := _ActiveDynamics.Deceleration, Jerk := _ActiveDynamics.Jerk, Result => result);
+
+IF result.Error THEN
+	M_AddError(cCommandError, result.ErrorId, 'Axis velocity failed.');
+	RequestSafetyAbort();
+ELSIF Axis.P_InVelocity THEN
+	_StartupConfirmed := TRUE;
+ELSIF _ExecuteTimer.Q THEN
+	M_AddError(cCommandTimeout, 0, 'Axis did not reach the target velocity in time.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{82bbeb2e-83a9-4711-aae7-b111d35dc4de}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_StartupConfirmed := FALSE;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="H_OnStarting" Id="{ec74b460-8c31-4032-84ac-4cda4f449069}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
 VAR_INPUT
@@ -68,33 +129,6 @@ END_IF
 H_OnStarting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnExecute" Id="{5b4e507f-1d44-423b-bae1-4ad60f216b43}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-VAR
-	result : ST_AxisControlResult;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
-_ExecuteTimer(IN := NOT _StartupConfirmed, PT := _ActiveTimeout);
-Axis.M_Velocity(OwnerId := ServiceId, Execute := TRUE,
-	Velocity := _ActiveDynamics.Velocity, Acceleration := _ActiveDynamics.Acceleration,
-	Deceleration := _ActiveDynamics.Deceleration, Jerk := _ActiveDynamics.Jerk, Result => result);
-
-IF result.Error THEN
-	M_AddError(cCommandError, result.ErrorId, 'Axis velocity failed.');
-	RequestSafetyAbort();
-ELSIF Axis.P_InVelocity THEN
-	_StartupConfirmed := TRUE;
-ELSIF _ExecuteTimer.Q THEN
-	M_AddError(cCommandTimeout, 0, 'Axis did not reach the target velocity in time.');
-	RequestSafetyAbort();
-END_IF]]></ST>
-      </Implementation>
-    </Method>
     <Method Name="H_OnStopping" Id="{10e28bc5-2174-40c6-b4e2-2e61791781c7}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
 VAR_INPUT
@@ -103,40 +137,6 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnAborting" Id="{f2f886df-4ee9-4ef4-921a-df63d46f523c}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnClearing" Id="{313d504e-806a-41f4-baaf-5fe48e3eacdd}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[M_ClearAllError();
-H_OnClearing := E_PackMLHookResult.Done;]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnResetting" Id="{82bbeb2e-83a9-4711-aae7-b111d35dc4de}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[_ExecuteTimer(IN := FALSE);
-_StopTimer(IN := FALSE);
-_StartupConfirmed := FALSE;
-H_OnResetting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_ParametersValid" Id="{b3855806-3fff-4721-ada3-ece45f5de49e}" FolderPath="Private\">

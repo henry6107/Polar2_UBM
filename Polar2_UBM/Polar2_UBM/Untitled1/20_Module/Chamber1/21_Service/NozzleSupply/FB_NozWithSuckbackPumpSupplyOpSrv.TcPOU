@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_NozWithSuckbackPumpSupplyOpSrv" Id="{a85f6fdb-ac75-47e4-a7c2-8c8474588493}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_NozWithSuckbackPumpSupplyOpSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	NozWithSuckback : I_NozzleWithSuckback_Temp;
+	Pump : I_VariableFlowDevice_Temp;
+	RequestedFlowLpm : LREAL;
+	Timeout : TIME;
+	CirculatePumpSpeedRpm : LREAL;
+	CutDownToSuckBackGapTime : TIME;
+	SuckBackToPipeHeadGapTime : TIME;
+	SuckBackPowerPercent : DINT;
+	FlowStableTime : TIME;
+	FlowPositiveDeviationLimitLpm : LREAL;
+	FlowNegativeDeviationLimitLpm : LREAL;
+END_VAR
+
+VAR
+	_ActiveTimeout : TIME;
+	_ActiveTargetFlow : LREAL;
+	_ActiveCirculatePumpSpeed : LREAL;
+	_ActiveCutDownToSuckBackGapTime : TIME;
+	_ActiveSuckBackToPipeHeadGapTime : TIME;
+	_ActiveSuckBackPowerRate : DINT;
+	_ActiveFlowStableTime : TIME;
+	_ActiveFlowPositiveDeviation : LREAL;
+	_ActiveFlowNegativeDeviation : LREAL;
+
+	_ExecutionState : (CommandSetFlow, CommandOutlet, Evaluate);
+	_PhaseTimer : TON;
+	_FlowStableTimer : TON;
+	_StopPhase : (CloseValve, CommandCirculate);
+	_StopFailed : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
