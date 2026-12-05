@@ -1,10 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
-  <DUT Name="E_Chamber1_ECIDId" Id="{bd08a200-2d5b-43e8-899e-e717e1a37a83}">
+  <DUT Name="E_Chamber1_ECID" Id="{bd08a200-2d5b-43e8-899e-e717e1a37a83}">
     <Declaration><![CDATA[{attribute 'qualified_only'}
 {attribute 'strict'}
 {attribute 'to_string'}
-TYPE E_Chamber1_ECIDId :
+TYPE E_Chamber1_ECID :
 (
 	None := 0,
 
