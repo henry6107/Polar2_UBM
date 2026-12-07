@@ -20,7 +20,6 @@ VAR CONSTANT
 	cOwnershipLost : UDINT := 604;
 	cCommandError : UDINT := 606;
 	cCommandTimeout : UDINT := 608;
-	cCleanupError : UDINT := 610;
 	cCleanupTimeout : UDINT := 612;
 END_VAR
 ]]></Declaration>
@@ -36,7 +35,7 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnAborting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Aborting);]]></ST>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAborting := TRUE);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnClearing" Id="{0459c934-fd7a-47d0-8e75-d91b33fe30a1}" FolderPath="Hook\">
@@ -57,7 +56,9 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnCompleting := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Completing);]]></ST>
+        <ST><![CDATA[Vacuum.M_VacuumOn(OwnerId := ServiceId, Execute := FALSE);
+Vacuum.M_ReleaseResource(OwnerId := ServiceId);
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnExecute" Id="{806f3631-1ad5-410c-821b-8ecfed6322c3}" FolderPath="Hook\">
@@ -143,74 +144,47 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnStopping := M_FinishAndRelease(bFirstScan := bFirstScan, Phase := E_PackMLState.Stopping);]]></ST>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAborting := FALSE);]]></ST>
       </Implementation>
     </Method>
-    <Method Name="M_FinishAndRelease" Id="{d22e03c1-e3c2-41e7-9922-e310a0617a0f}" FolderPath="Private\">
-      <Declaration><![CDATA[METHOD PRIVATE M_FinishAndRelease : E_PackMLHookResult
+    <Method Name="M_StopAndRelease" Id="{d22e03c1-e3c2-41e7-9922-e310a0617a0f}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
-	Phase : E_PackMLState;
-END_VAR
-VAR
-	bFinished : BOOL;
-	bError : BOOL;
-	nErrorId : UDINT;
+	bAborting : BOOL;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[M_FinishAndRelease := E_PackMLHookResult.Busy;
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
 
 IF (Vacuum = 0) OR_ELSE NOT Vacuum.M_IsResourceOwner(OwnerId := ServiceId) THEN
-	IF Phase = E_PackMLState.Completing THEN
-		M_AddError(cOwnershipLost, 0, 'Holder vacuum ownership lost before completion.');
-		RequestSafetyAbort();
-	ELSE
-		M_FinishAndRelease := E_PackMLHookResult.Done;
-	END_IF
+	M_StopAndRelease := E_PackMLHookResult.Done;
 	RETURN;
 END_IF
 
 IF bFirstScan THEN
 	_StopTimer(IN := FALSE);
+	Vacuum.M_VacuumOn(OwnerId := ServiceId, Execute := FALSE);
 END_IF
 
 _StopTimer(IN := TRUE, PT := _ActiveTimeout);
-IF Phase = E_PackMLState.Completing THEN
+IF NOT Vacuum.M_Stop(OwnerId := ServiceId) THEN
+	IF NOT _StopTimer.Q THEN
+		RETURN;
+	END_IF
 
-	// Rearm VacuumOn while keeping suction active.
-	bFinished := Vacuum.M_VacuumOn(OwnerId := ServiceId, Execute := FALSE,
-		Error => bError, ErrorId => nErrorId);
-ELSE
-	bFinished := Vacuum.M_Stop(OwnerId := ServiceId);
-END_IF
-
-IF bError THEN
-	bFinished := FALSE;
-	M_AddError(cCleanupError, nErrorId, 'Holder vacuum command withdrawal failed.');
-ELSIF _StopTimer.Q AND NOT bFinished THEN
-	M_AddError(cCleanupTimeout, 0, 'Holder vacuum cleanup timed out.');
-END_IF
-
-IF NOT bFinished AND NOT bError AND NOT _StopTimer.Q THEN
-	RETURN;
+	IF bAborting THEN
+		M_AddError(cCleanupTimeout, 0, 'Holder vacuum M_Stop timed out during Aborting.');
+	ELSE
+		M_AddError(cCleanupTimeout, 0, 'Holder vacuum M_Stop timed out during Stopping.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
 END_IF
 
 _StopTimer(IN := FALSE);
-
-// Keep ownership so Aborting can retry a failed completion.
-IF NOT bFinished AND (Phase = E_PackMLState.Completing) THEN
-	RequestSafetyAbort();
-	RETURN;
-END_IF
-
 Vacuum.M_ReleaseResource(OwnerId := ServiceId);
-
-IF NOT bFinished AND (Phase = E_PackMLState.Stopping) THEN
-	RequestSafetyAbort();
-ELSE
-	M_FinishAndRelease := E_PackMLHookResult.Done;
-END_IF]]></ST>
+M_StopAndRelease := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
   </POU>
