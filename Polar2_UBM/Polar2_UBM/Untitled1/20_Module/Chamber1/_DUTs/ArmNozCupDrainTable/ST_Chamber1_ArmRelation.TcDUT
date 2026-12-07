@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ArmRelation" Id="{fac6f69a-2ac1-4d4c-a331-fd0e7e91da48}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ArmRelation :
+STRUCT
+	LiftTopPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	LiftDownPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	RotateNegativeLimitPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	RotatePositiveLimitPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	RotateNozzlePortPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	Nozzles : ARRAY[1..GVL_Constant.MaxArmNozzleCount] OF ST_Chamber1_ArmNozzleRelation;
+	NozzlePortNozzles : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF ST_Chamber1_NamedNozzleRelation;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

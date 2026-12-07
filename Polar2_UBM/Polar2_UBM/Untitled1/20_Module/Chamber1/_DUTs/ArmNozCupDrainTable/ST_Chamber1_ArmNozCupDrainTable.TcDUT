@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ArmNozCupDrainTable" Id="{3f5bd333-cfc2-4b07-8113-4da3fa5150e6}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ArmNozCupDrainTable :
+STRUCT
+	Arms : ARRAY[1..GVL_Constant.MaxArmCount] OF ST_Chamber1_ArmRelation;
+	Chemicals : ARRAY[1..GVL_Constant.MaxChemicalCount] OF ST_Chamber1_ChemicalRelation;
+	Cups : ARRAY[1..GVL_Constant.MaxCupCount] OF ST_Chamber1_CupRelation;
+	FixedNozzles : ARRAY[1..GVL_Constant.MaxFixedNozzleCount] OF ST_Chamber1_NamedNozzleRelation;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

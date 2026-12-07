@@ -453,6 +453,24 @@
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_ServiceId.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_ArmNozzleRelation.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_NamedNozzleRelation.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_ArmRelation.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_ChemicalRelation.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_CupRelation.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_ArmNozCupDrainTable.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_SVID.TcDUT">
       <SubType>Code</SubType>
     </Compile>
@@ -589,6 +607,7 @@
     <Folder Include="20_Module\Chamber1\21_Service\SingleAction\Valve" />
     <Folder Include="20_Module\Chamber1\_DUTs" />
     <Folder Include="20_Module\Chamber1\_DUTs\ExternalInterface" />
+    <Folder Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable" />
     <Folder Include="20_Module\Chamber1\_DUTs\ServiceParam" />
     <Folder Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe" />
     <Folder Include="30_Machine" />

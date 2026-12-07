@@ -14,6 +14,120 @@ END_VAR
 VAR
 	_EffectiveServiceCtrl : ST_Chamber1_ServiceCtrl;
 	_EffectiveServiceParam : ST_Chamber1_ServiceParam;
+
+	_ArmNozCupDrainTable : ST_Chamber1_ArmNozCupDrainTable := (
+		Arms := [
+
+			// Arm1
+			(
+				LiftTopPosServiceId := E_Chamber1_ServiceId.Arm1LiftTopPos,
+				LiftDownPosServiceId := E_Chamber1_ServiceId.Arm1LiftDownPos,
+				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm1RotateNegativeLimitPos,
+				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm1RotatePositiveLimitPos,
+				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzlePortPos,
+				Nozzles := [
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm1Nozzle1Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle1CenterPos),
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm1Nozzle2Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle2CenterPos),
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm1Nozzle3Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle3CenterPos)
+				],
+				NozzlePortNozzles := [
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm1NozzlePortNozzle1Supply),
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm1NozzlePortNozzle2Supply)
+				]
+			),
+
+			// Arm2
+			(
+				LiftTopPosServiceId := E_Chamber1_ServiceId.Arm2LiftTopPos,
+				LiftDownPosServiceId := E_Chamber1_ServiceId.Arm2LiftDownPos,
+				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm2RotateNegativeLimitPos,
+				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm2RotatePositiveLimitPos,
+				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzlePortPos,
+				Nozzles := [
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm2Nozzle1Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle1CenterPos),
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm2Nozzle2Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle2CenterPos),
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm2Nozzle3Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle3CenterPos)
+				],
+				NozzlePortNozzles := [
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm2NozzlePortNozzle1Supply),
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm2NozzlePortNozzle2Supply)
+				]
+			),
+
+			// Arm3
+			(
+				LiftTopPosServiceId := E_Chamber1_ServiceId.Arm3LiftTopPos,
+				LiftDownPosServiceId := E_Chamber1_ServiceId.Arm3LiftDownPos,
+				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm3RotateNegativeLimitPos,
+				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm3RotatePositiveLimitPos,
+				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm3RotateNozzlePortPos,
+				Nozzles := [
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm3Nozzle1Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm3RotateNozzle1CenterPos),
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm3Nozzle2Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm3RotateNozzle2CenterPos)
+				]
+			),
+
+			// Arm4
+			(
+				LiftTopPosServiceId := E_Chamber1_ServiceId.Arm4LiftTopPos,
+				LiftDownPosServiceId := E_Chamber1_ServiceId.Arm4LiftDownPos,
+				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm4RotateNegativeLimitPos,
+				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm4RotatePositiveLimitPos,
+				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm4RotateNozzlePortPos,
+				Nozzles := [
+					(SupplyServiceId := E_Chamber1_ServiceId.Arm4Nozzle1Supply,
+					 CenterPosServiceId := E_Chamber1_ServiceId.Arm4RotateNozzle1CenterPos)
+				]
+			)
+		],
+		Cups := [
+
+			// Cup1
+			(
+				DrainSelectServiceId := E_Chamber1_ServiceId.Cup1DrainSelect,
+				MoveUpServiceId := E_Chamber1_ServiceId.Cup1TopPos,
+				MoveDownServiceId := E_Chamber1_ServiceId.Cup1DownPos,
+				MoveMiddleServiceId := E_Chamber1_ServiceId.None
+			),
+
+			// Cup2
+			(
+				DrainSelectServiceId := E_Chamber1_ServiceId.Cup2DrainSelect,
+				MoveUpServiceId := E_Chamber1_ServiceId.Cup2TopPos,
+				MoveDownServiceId := E_Chamber1_ServiceId.Cup2DownPos,
+				MoveMiddleServiceId := E_Chamber1_ServiceId.None
+			),
+
+			// Cup3
+			(
+				DrainSelectServiceId := E_Chamber1_ServiceId.Cup3DrainSelect,
+				MoveUpServiceId := E_Chamber1_ServiceId.Cup3TopPos,
+				MoveDownServiceId := E_Chamber1_ServiceId.Cup3DownPos,
+				MoveMiddleServiceId := E_Chamber1_ServiceId.None
+			),
+
+			// Cup4
+			(
+				DrainSelectServiceId := E_Chamber1_ServiceId.None,
+				MoveUpServiceId := E_Chamber1_ServiceId.Cup4TopPos,
+				MoveDownServiceId := E_Chamber1_ServiceId.Cup4DownPos,
+				MoveMiddleServiceId := E_Chamber1_ServiceId.Cup4MiddlePos
+			)
+		],
+		FixedNozzles := [
+			(SupplyServiceId := E_Chamber1_ServiceId.FixedNozzleTopside1),
+			(SupplyServiceId := E_Chamber1_ServiceId.FixedNozzleBackside1),
+			(SupplyServiceId := E_Chamber1_ServiceId.FixedNozzleBackside2)
+		]
+	);
 	
 	// General Chamber Service
 	_SetModeSrv : FB_SetChamber1ModeSrv;
@@ -69,7 +183,9 @@ VAR PERSISTENT
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[M_UpdateModule();]]></ST>
+      <ST><![CDATA[M_UpdateModule();
+
+M_RefreshRelationTableFromECID();]]></ST>
     </Implementation>
     <Method Name="H_RegisterConfigParams" Id="{78900b87-ecf0-45f6-b252-dfcffa3071d2}">
       <Declaration><![CDATA[METHOD PROTECTED H_RegisterConfigParams
@@ -1419,6 +1535,53 @@ M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_End_Center_Encoder,
 	Name := 'Align_Arm4_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_Swing_Time,
 	Name := 'ArmAlignTest_Arm4_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RefreshRelationTableFromECID" Id="{ce58190c-2420-4f6f-81b0-fe74a2e32552}">
+      <Declaration><![CDATA[METHOD PRIVATE M_RefreshRelationTableFromECID
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ArmNozCupDrainTable.Arms[1].Nozzles[1].ChemicalIndex := _ECID.Arm1Nozzle1ChemicalIndex;
+_ArmNozCupDrainTable.Arms[1].Nozzles[2].ChemicalIndex := _ECID.Arm1Nozzle2ChemicalIndex;
+_ArmNozCupDrainTable.Arms[1].Nozzles[3].ChemicalIndex := _ECID.Arm1Nozzle3ChemicalIndex;
+_ArmNozCupDrainTable.Arms[1].NozzlePortNozzles[1].Name := _ECID.Arm1NozzlePortNozzle1ChemicalName;
+_ArmNozCupDrainTable.Arms[1].NozzlePortNozzles[2].Name := _ECID.Arm1NozzlePortNozzle2ChemicalName;
+
+_ArmNozCupDrainTable.Arms[2].Nozzles[1].ChemicalIndex := _ECID.Arm2Nozzle1ChemicalIndex;
+_ArmNozCupDrainTable.Arms[2].Nozzles[2].ChemicalIndex := _ECID.Arm2Nozzle2ChemicalIndex;
+_ArmNozCupDrainTable.Arms[2].Nozzles[3].ChemicalIndex := _ECID.Arm2Nozzle3ChemicalIndex;
+_ArmNozCupDrainTable.Arms[2].NozzlePortNozzles[1].Name := _ECID.Arm2NozzlePortNozzle1ChemicalName;
+_ArmNozCupDrainTable.Arms[2].NozzlePortNozzles[2].Name := _ECID.Arm2NozzlePortNozzle2ChemicalName;
+
+_ArmNozCupDrainTable.Arms[3].Nozzles[1].ChemicalIndex := _ECID.Arm3Nozzle1ChemicalIndex;
+_ArmNozCupDrainTable.Arms[3].Nozzles[2].ChemicalIndex := _ECID.Arm3Nozzle2ChemicalIndex;
+
+_ArmNozCupDrainTable.Arms[4].Nozzles[1].ChemicalIndex := _ECID.Arm4Nozzle1ChemicalIndex;
+
+_ArmNozCupDrainTable.Chemicals[1].Name := _ECID.Chemical1Name;
+_ArmNozCupDrainTable.Chemicals[1].RelatedCupIndex := _ECID.Chemical1RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[2].Name := _ECID.Chemical2Name;
+_ArmNozCupDrainTable.Chemicals[2].RelatedCupIndex := _ECID.Chemical2RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[3].Name := _ECID.Chemical3Name;
+_ArmNozCupDrainTable.Chemicals[3].RelatedCupIndex := _ECID.Chemical3RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[4].Name := _ECID.Chemical4Name;
+_ArmNozCupDrainTable.Chemicals[4].RelatedCupIndex := _ECID.Chemical4RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[5].Name := _ECID.Chemical5Name;
+_ArmNozCupDrainTable.Chemicals[5].RelatedCupIndex := _ECID.Chemical5RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[6].Name := _ECID.Chemical6Name;
+_ArmNozCupDrainTable.Chemicals[6].RelatedCupIndex := _ECID.Chemical6RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[7].Name := _ECID.Chemical7Name;
+_ArmNozCupDrainTable.Chemicals[7].RelatedCupIndex := _ECID.Chemical7RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[8].Name := _ECID.Chemical8Name;
+_ArmNozCupDrainTable.Chemicals[8].RelatedCupIndex := _ECID.Chemical8RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[9].Name := _ECID.Chemical9Name;
+_ArmNozCupDrainTable.Chemicals[9].RelatedCupIndex := _ECID.Chemical9RelatedCupIndex;
+_ArmNozCupDrainTable.Chemicals[10].Name := _ECID.Chemical10Name;
+_ArmNozCupDrainTable.Chemicals[10].RelatedCupIndex := _ECID.Chemical10RelatedCupIndex;
+
+_ArmNozCupDrainTable.FixedNozzles[1].Name := _ECID.FixedNozzle1ChemicalName;
+_ArmNozCupDrainTable.FixedNozzles[2].Name := _ECID.FixedNozzle2ChemicalName;
+_ArmNozCupDrainTable.FixedNozzles[3].Name := _ECID.FixedNozzle3ChemicalName;]]></ST>
       </Implementation>
     </Method>
   </POU>

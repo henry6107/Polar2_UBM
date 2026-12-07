@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_CupRelation" Id="{2905eeda-c7df-41a9-b0c6-0cd41379c313}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_CupRelation :
+STRUCT
+	DrainSelectServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	MoveUpServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	MoveDownServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	MoveMiddleServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ArmNozzleRelation" Id="{1011a4b8-cfa9-43c4-b019-58c171004b0a}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ArmNozzleRelation :
+STRUCT
+	ChemicalIndex : DINT; // 1-based; 0 = unconfigured.
+	SupplyServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	CenterPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
