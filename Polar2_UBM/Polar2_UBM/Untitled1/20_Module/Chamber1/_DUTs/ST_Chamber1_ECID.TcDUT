@@ -6,11 +6,11 @@ STRUCT
 
 	// Module
 	DoorInterlockEnable : BOOL := TRUE;
-	//FlowTestTime : DINT; // [ms]
-	InitialTimeout : DINT; // [ms]
-	SingleProcessTimeout : DINT; // [ms]
-	EMGSTimeout : DINT; // [ms]
-	CupChamberCleanTimeout : DINT; // [ms]
+	//FlowTestTime : UDINT; // [ms]
+	InitialTimeout : UDINT; // [ms]
+	SingleProcessTimeout : UDINT; // [ms]
+	EMGSTimeout : UDINT; // [ms]
+	CupChamberCleanTimeout : UDINT; // [ms]
 
 	// Arm1
 	Arm1LiftSpeed : LREAL; // [mm/s]
@@ -20,7 +20,7 @@ STRUCT
 	Arm1LiftNegativeLimitPos : LREAL; // [mm]
 	Arm1LiftTopPos : LREAL; // [mm]
 	Arm1LiftDownPos : LREAL; // [mm]
-	Arm1LiftTimeout : DINT; // [ms]
+	Arm1LiftTimeout : UDINT; // [ms]
 	Arm1RotateSpeedNormal : DINT; // [rpm]
 	Arm1RotateSpeedJog : DINT; // [rpm]
 	Arm1RotateSpeedOPR : DINT; // [rpm]
@@ -34,67 +34,67 @@ STRUCT
 	Arm1RotateNozzle1CenterPos : LREAL; // [deg]
 	Arm1RotateNozzle2CenterPos : LREAL; // [deg]
 	Arm1RotateNozzle3CenterPos : LREAL; // [deg]
-	Arm1RotateTimeoutNormal : DINT; // [ms]
-	Arm1RotateTimeoutOPR : DINT; // [ms]
+	Arm1RotateTimeoutNormal : UDINT; // [ms]
+	Arm1RotateTimeoutOPR : UDINT; // [ms]
 	Arm1Nozzle1ChemicalIndex : DINT; // 0 表示未配置。
 	Arm1Nozzle1FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm1Nozzle1CutDownSuckBackGapTime : DINT; // [ms]
-	Arm1Nozzle1SuckbackPipeheadGapTime : DINT; // [ms]
+	Arm1Nozzle1CutDownSuckBackGapTime : UDINT; // [ms]
+	Arm1Nozzle1SuckbackPipeheadGapTime : UDINT; // [ms]
 	Arm1Nozzle1SuckbackPowerRate : DINT; // [%] 回吸時的閥開度，100 表示不回吸。
-	Arm1Nozzle1Timeout : DINT; // [ms]
-	Arm1Nozzle1StableTime : DINT; // [ms]
+	Arm1Nozzle1Timeout : UDINT; // [ms]
+	Arm1Nozzle1StableTime : UDINT; // [ms]
 	Arm1Nozzle1FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm1Nozzle1FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm1Nozzle1CirculatePumpSpeed : DINT; // [rpm]
-	Arm1Nozzle1CirculatePumpTimeout : DINT; // [ms]
+	Arm1Nozzle1CirculatePumpTimeout : UDINT; // [ms]
 	Arm1Nozzle1HeaterEnable : BOOL;
 	Arm1Nozzle1TargetTemperature : LREAL; // [degC]
-	Arm1Nozzle1TemperatureStableTime : DINT; // [ms]
+	Arm1Nozzle1TemperatureStableTime : UDINT; // [ms]
 	Arm1Nozzle1TemperaturePositiveDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm1Nozzle1TemperatureNegativeDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm1Nozzle2ChemicalIndex : DINT; // 0 表示未配置。
 	Arm1Nozzle2FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm1Nozzle2CutDownSuckBackGapTime : DINT; // [ms]
+	Arm1Nozzle2CutDownSuckBackGapTime : UDINT; // [ms]
 	Arm1Nozzle2SuckbackPowerRate : DINT; // [%] 回吸時的閥開度，100 表示不回吸。
-	Arm1Nozzle2Timeout : DINT; // [ms]
-	Arm1Nozzle2StableTime : DINT; // [ms]
+	Arm1Nozzle2Timeout : UDINT; // [ms]
+	Arm1Nozzle2StableTime : UDINT; // [ms]
 	Arm1Nozzle2FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm1Nozzle2FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm1Nozzle3ChemicalIndex : DINT; // 0 表示未配置。
 	Arm1Nozzle3FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm1Nozzle3CutDownSuckBackGapTime : DINT; // [ms]
-	Arm1Nozzle3SuckbackPipeheadGapTime : DINT; // [ms]
+	Arm1Nozzle3CutDownSuckBackGapTime : UDINT; // [ms]
+	Arm1Nozzle3SuckbackPipeheadGapTime : UDINT; // [ms]
 	Arm1Nozzle3SuckbackPowerRate : DINT; // [%] 回吸時的閥開度，100 表示不回吸。
-	Arm1Nozzle3Timeout : DINT; // [ms]
-	Arm1Nozzle3StableTime : DINT; // [ms]
+	Arm1Nozzle3Timeout : UDINT; // [ms]
+	Arm1Nozzle3StableTime : UDINT; // [ms]
 	Arm1Nozzle3FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm1Nozzle3FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm1Nozzle3CirculatePumpSpeed : DINT; // [rpm]
-	Arm1Nozzle3CirculatePumpTimeout : DINT; // [ms]
+	Arm1Nozzle3CirculatePumpTimeout : UDINT; // [ms]
 	Arm1Nozzle3HeaterEnable : BOOL;
 	Arm1Nozzle3TargetTemperature : LREAL; // [degC]
-	Arm1Nozzle3TemperatureStableTime : DINT; // [ms]
+	Arm1Nozzle3TemperatureStableTime : UDINT; // [ms]
 	Arm1Nozzle3TemperaturePositiveDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm1Nozzle3TemperatureNegativeDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm1NozzlePreflushEnable : BOOL;
-	Arm1NozzlePreflushIdleTime : DINT; // [ms]
-	Arm1NozzlePreflushFlushTime : DINT; // [ms]
-	Arm1NozzlePreflushTimeout : DINT; // [ms]
+	Arm1NozzlePreflushIdleTime : UDINT; // [ms]
+	Arm1NozzlePreflushFlushTime : UDINT; // [ms]
+	Arm1NozzlePreflushTimeout : UDINT; // [ms]
 	Arm1NozzleCleanIdleEnable : BOOL;
-	Arm1NozzleCleanIdleTime : DINT; // [ms]
+	Arm1NozzleCleanIdleTime : UDINT; // [ms]
 	Arm1NozzleCleanWaferCountEnable : BOOL;
 	Arm1NozzleCleanWaferCount : DINT; // [wafer]
 	Arm1NozzleCleanUpPos : LREAL; // [mm] 清洗往復上位置，下位置使用同一支 Arm 的 Lift Down Pos。
-	Arm1NozzleCleanN2SupplyTime : DINT; // [ms]
-	Arm1NozzleCleanDICO2SupplyTime : DINT; // [ms]
+	Arm1NozzleCleanN2SupplyTime : UDINT; // [ms]
+	Arm1NozzleCleanDICO2SupplyTime : UDINT; // [ms]
 	Arm1NozzleCleanUpDownCycle : DINT; // [cycle]
-	Arm1NozzleCleanTimeout : DINT; // [ms]
+	Arm1NozzleCleanTimeout : UDINT; // [ms]
 	Arm1NozzlePortNozzle1ChemicalName : STRING(80);
 	Arm1NozzlePortNozzle2ChemicalName : STRING(80);
 	Arm1NozzlePortDrain1Name : STRING(80);
 	Arm1NozzlePortDrain2Name : STRING(80);
-	Arm1NozzlePortNozzleTimeout : DINT; // [ms]
-	Arm1NozzlePortDrainTimeout : DINT; // [ms]
+	Arm1NozzlePortNozzleTimeout : UDINT; // [ms]
+	Arm1NozzlePortDrainTimeout : UDINT; // [ms]
 
 	// Arm2
 	Arm2LiftSpeed : LREAL; // [mm/s]
@@ -104,7 +104,7 @@ STRUCT
 	Arm2LiftNegativeLimitPos : LREAL; // [mm]
 	Arm2LiftTopPos : LREAL; // [mm]
 	Arm2LiftDownPos : LREAL; // [mm]
-	Arm2LiftTimeout : DINT; // [ms]
+	Arm2LiftTimeout : UDINT; // [ms]
 	Arm2RotateSpeedNormal : DINT; // [rpm]
 	Arm2RotateSpeedJog : DINT; // [rpm]
 	Arm2RotateSpeedOPR : DINT; // [rpm]
@@ -118,67 +118,67 @@ STRUCT
 	Arm2RotateNozzle1CenterPos : LREAL; // [deg]
 	Arm2RotateNozzle2CenterPos : LREAL; // [deg]
 	Arm2RotateNozzle3CenterPos : LREAL; // [deg]
-	Arm2RotateTimeoutNormal : DINT; // [ms]
-	Arm2RotateTimeoutOPR : DINT; // [ms]
+	Arm2RotateTimeoutNormal : UDINT; // [ms]
+	Arm2RotateTimeoutOPR : UDINT; // [ms]
 	Arm2Nozzle1ChemicalIndex : DINT; // 0 表示未配置。
 	Arm2Nozzle1FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm2Nozzle1CutDownSuckBackGapTime : DINT; // [ms]
-	Arm2Nozzle1SuckbackPipeheadGapTime : DINT; // [ms]
+	Arm2Nozzle1CutDownSuckBackGapTime : UDINT; // [ms]
+	Arm2Nozzle1SuckbackPipeheadGapTime : UDINT; // [ms]
 	Arm2Nozzle1SuckbackPowerRate : DINT; // [%] 回吸時的閥開度，100 表示不回吸。
-	Arm2Nozzle1Timeout : DINT; // [ms]
-	Arm2Nozzle1StableTime : DINT; // [ms]
+	Arm2Nozzle1Timeout : UDINT; // [ms]
+	Arm2Nozzle1StableTime : UDINT; // [ms]
 	Arm2Nozzle1FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm2Nozzle1FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm2Nozzle1CirculatePumpSpeed : DINT; // [rpm]
-	Arm2Nozzle1CirculatePumpTimeout : DINT; // [ms]
+	Arm2Nozzle1CirculatePumpTimeout : UDINT; // [ms]
 	Arm2Nozzle1HeaterEnable : BOOL;
 	Arm2Nozzle1TargetTemperature : LREAL; // [degC]
-	Arm2Nozzle1TemperatureStableTime : DINT; // [ms]
+	Arm2Nozzle1TemperatureStableTime : UDINT; // [ms]
 	Arm2Nozzle1TemperaturePositiveDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm2Nozzle1TemperatureNegativeDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm2Nozzle2ChemicalIndex : DINT; // 0 表示未配置。
 	Arm2Nozzle2FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm2Nozzle2CutDownSuckBackGapTime : DINT; // [ms]
+	Arm2Nozzle2CutDownSuckBackGapTime : UDINT; // [ms]
 	Arm2Nozzle2SuckbackPowerRate : DINT; // [%] 回吸時的閥開度，100 表示不回吸。
-	Arm2Nozzle2Timeout : DINT; // [ms]
-	Arm2Nozzle2StableTime : DINT; // [ms]
+	Arm2Nozzle2Timeout : UDINT; // [ms]
+	Arm2Nozzle2StableTime : UDINT; // [ms]
 	Arm2Nozzle2FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm2Nozzle2FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm2Nozzle3ChemicalIndex : DINT; // 0 表示未配置。
 	Arm2Nozzle3FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm2Nozzle3CutDownSuckBackGapTime : DINT; // [ms]
-	Arm2Nozzle3SuckbackPipeheadGapTime : DINT; // [ms]
+	Arm2Nozzle3CutDownSuckBackGapTime : UDINT; // [ms]
+	Arm2Nozzle3SuckbackPipeheadGapTime : UDINT; // [ms]
 	Arm2Nozzle3SuckbackPowerRate : DINT; // [%] 回吸時的閥開度，100 表示不回吸。
-	Arm2Nozzle3Timeout : DINT; // [ms]
-	Arm2Nozzle3StableTime : DINT; // [ms]
+	Arm2Nozzle3Timeout : UDINT; // [ms]
+	Arm2Nozzle3StableTime : UDINT; // [ms]
 	Arm2Nozzle3FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm2Nozzle3FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm2Nozzle3CirculatePumpSpeed : DINT; // [rpm]
-	Arm2Nozzle3CirculatePumpTimeout : DINT; // [ms]
+	Arm2Nozzle3CirculatePumpTimeout : UDINT; // [ms]
 	Arm2Nozzle3HeaterEnable : BOOL;
 	Arm2Nozzle3TargetTemperature : LREAL; // [degC]
-	Arm2Nozzle3TemperatureStableTime : DINT; // [ms]
+	Arm2Nozzle3TemperatureStableTime : UDINT; // [ms]
 	Arm2Nozzle3TemperaturePositiveDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm2Nozzle3TemperatureNegativeDevLimit : LREAL; // [degC] 容許偏差幅度（非負值）。
 	Arm2NozzlePreflushEnable : BOOL;
-	Arm2NozzlePreflushIdleTime : DINT; // [ms]
-	Arm2NozzlePreflushFlushTime : DINT; // [ms]
-	Arm2NozzlePreflushTimeout : DINT; // [ms]
+	Arm2NozzlePreflushIdleTime : UDINT; // [ms]
+	Arm2NozzlePreflushFlushTime : UDINT; // [ms]
+	Arm2NozzlePreflushTimeout : UDINT; // [ms]
 	Arm2NozzleCleanIdleEnable : BOOL;
-	Arm2NozzleCleanIdleTime : DINT; // [ms]
+	Arm2NozzleCleanIdleTime : UDINT; // [ms]
 	Arm2NozzleCleanWaferCountEnable : BOOL;
 	Arm2NozzleCleanWaferCount : DINT; // [wafer]
 	Arm2NozzleCleanUpPos : LREAL; // [mm] 清洗往復上位置，下位置使用同一支 Arm 的 Lift Down Pos。
-	Arm2NozzleCleanN2SupplyTime : DINT; // [ms]
-	Arm2NozzleCleanDICO2SupplyTime : DINT; // [ms]
+	Arm2NozzleCleanN2SupplyTime : UDINT; // [ms]
+	Arm2NozzleCleanDICO2SupplyTime : UDINT; // [ms]
 	Arm2NozzleCleanUpDownCycle : DINT; // [cycle]
-	Arm2NozzleCleanTimeout : DINT; // [ms]
+	Arm2NozzleCleanTimeout : UDINT; // [ms]
 	Arm2NozzlePortNozzle1ChemicalName : STRING(80);
 	Arm2NozzlePortNozzle2ChemicalName : STRING(80);
 	Arm2NozzlePortDrain1Name : STRING(80);
 	Arm2NozzlePortDrain2Name : STRING(80);
-	Arm2NozzlePortNozzleTimeout : DINT; // [ms]
-	Arm2NozzlePortDrainTimeout : DINT; // [ms]
+	Arm2NozzlePortNozzleTimeout : UDINT; // [ms]
+	Arm2NozzlePortDrainTimeout : UDINT; // [ms]
 
 	// Arm3
 	Arm3LiftSpeed : LREAL; // [mm/s]
@@ -188,7 +188,7 @@ STRUCT
 	Arm3LiftNegativeLimitPos : LREAL; // [mm]
 	Arm3LiftTopPos : LREAL; // [mm]
 	Arm3LiftDownPos : LREAL; // [mm]
-	Arm3LiftTimeout : DINT; // [ms]
+	Arm3LiftTimeout : UDINT; // [ms]
 	Arm3RotateSpeedNormal : DINT; // [rpm]
 	Arm3RotateSpeedJog : DINT; // [rpm]
 	Arm3RotateSpeedOPR : DINT; // [rpm]
@@ -201,20 +201,20 @@ STRUCT
 	Arm3RotateNozzlePortPos : LREAL; // [deg]
 	Arm3RotateNozzle1CenterPos : LREAL; // [deg]
 	Arm3RotateNozzle2CenterPos : LREAL; // [deg]
-	Arm3RotateTimeoutNormal : DINT; // [ms]
-	Arm3RotateTimeoutOPR : DINT; // [ms]
+	Arm3RotateTimeoutNormal : UDINT; // [ms]
+	Arm3RotateTimeoutOPR : UDINT; // [ms]
 	Arm3Nozzle1ChemicalIndex : DINT; // 0 表示未配置。
 	Arm3Nozzle1FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm3Nozzle1CutDownSuckBackGapTime : DINT; // [ms]
+	Arm3Nozzle1CutDownSuckBackGapTime : UDINT; // [ms]
 	Arm3Nozzle1SuckbackPowerRate : DINT; // [%] 回吸時的閥開度，100 表示不回吸。
-	Arm3Nozzle1Timeout : DINT; // [ms]
-	Arm3Nozzle1StableTime : DINT; // [ms]
+	Arm3Nozzle1Timeout : UDINT; // [ms]
+	Arm3Nozzle1StableTime : UDINT; // [ms]
 	Arm3Nozzle1FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm3Nozzle1FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm3Nozzle2ChemicalIndex : DINT; // 0 表示未配置。
 	Arm3Nozzle2FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm3Nozzle2Timeout : DINT; // [ms]
-	Arm3Nozzle2StableTime : DINT; // [ms]
+	Arm3Nozzle2Timeout : UDINT; // [ms]
+	Arm3Nozzle2StableTime : UDINT; // [ms]
 	Arm3Nozzle2FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm3Nozzle2FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 
@@ -226,7 +226,7 @@ STRUCT
 	Arm4LiftNegativeLimitPos : LREAL; // [mm]
 	Arm4LiftTopPos : LREAL; // [mm]
 	Arm4LiftDownPos : LREAL; // [mm]
-	Arm4LiftTimeout : DINT; // [ms]
+	Arm4LiftTimeout : UDINT; // [ms]
 	Arm4RotateSpeedNormal : DINT; // [rpm]
 	Arm4RotateSpeedJog : DINT; // [rpm]
 	Arm4RotateSpeedOPR : DINT; // [rpm]
@@ -238,12 +238,12 @@ STRUCT
 	Arm4RotateNegativeLimitPos : LREAL; // [deg]
 	Arm4RotateNozzlePortPos : LREAL; // [deg]
 	Arm4RotateNozzle1CenterPos : LREAL; // [deg]
-	Arm4RotateTimeoutNormal : DINT; // [ms]
-	Arm4RotateTimeoutOPR : DINT; // [ms]
+	Arm4RotateTimeoutNormal : UDINT; // [ms]
+	Arm4RotateTimeoutOPR : UDINT; // [ms]
 	Arm4Nozzle1ChemicalIndex : DINT; // 0 表示未配置。
 	Arm4Nozzle1FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	Arm4Nozzle1Timeout : DINT; // [ms]
-	Arm4Nozzle1StableTime : DINT; // [ms]
+	Arm4Nozzle1Timeout : UDINT; // [ms]
+	Arm4Nozzle1StableTime : UDINT; // [ms]
 	Arm4Nozzle1FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	Arm4Nozzle1FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 
@@ -256,8 +256,8 @@ STRUCT
 	Cup1LiftNegativeLimitPos : LREAL; // [mm]
 	Cup1LiftTopPos : LREAL; // [mm]
 	Cup1LiftDownPos : LREAL; // [mm]
-	Cup1LiftTimeout : DINT; // [ms]
-	Cup1DrainSelectTimeout : DINT; // [ms]
+	Cup1LiftTimeout : UDINT; // [ms]
+	Cup1DrainSelectTimeout : UDINT; // [ms]
 	Cup1Drain1Name : STRING(80);
 	Cup1Drain2Name : STRING(80);
 
@@ -270,8 +270,8 @@ STRUCT
 	Cup2LiftNegativeLimitPos : LREAL; // [mm]
 	Cup2LiftTopPos : LREAL; // [mm]
 	Cup2LiftDownPos : LREAL; // [mm]
-	Cup2LiftTimeout : DINT; // [ms]
-	Cup2DrainSelectTimeout : DINT; // [ms]
+	Cup2LiftTimeout : UDINT; // [ms]
+	Cup2DrainSelectTimeout : UDINT; // [ms]
 	Cup2Drain1Name : STRING(80);
 	Cup2Drain2Name : STRING(80);
 	Cup2Drain3Name : STRING(80);
@@ -285,8 +285,8 @@ STRUCT
 	Cup3LiftNegativeLimitPos : LREAL; // [mm]
 	Cup3LiftTopPos : LREAL; // [mm]
 	Cup3LiftDownPos : LREAL; // [mm]
-	Cup3LiftTimeout : DINT; // [ms]
-	Cup3DrainSelectTimeout : DINT; // [ms]
+	Cup3LiftTimeout : UDINT; // [ms]
+	Cup3DrainSelectTimeout : UDINT; // [ms]
 	Cup3Drain1Name : STRING(80);
 	Cup3Drain2Name : STRING(80);
 
@@ -300,7 +300,7 @@ STRUCT
 	Cup4LiftTopPos : LREAL; // [mm]
 	Cup4LiftMiddlePos : LREAL; // [mm]
 	Cup4LiftDownPos : LREAL; // [mm]
-	Cup4LiftTimeout : DINT; // [ms]
+	Cup4LiftTimeout : UDINT; // [ms]
 
 	// Holder
 	HolderRotateSpeedNormal : DINT; // [rpm]
@@ -309,13 +309,13 @@ STRUCT
 	HolderRotateAcc : LREAL; // [deg/s^2]
 	HolderRotateDec : LREAL; // [deg/s^2]
 	HolderRotateLDULDPos : LREAL; // [deg] 進出料位置。
-	HolderRotateTimeoutOPR : DINT; // [ms]
-	HolderRotateTimeoutNormal : DINT; // [ms]
-	HolderRotateStableTime : DINT; // [ms]
+	HolderRotateTimeoutOPR : UDINT; // [ms]
+	HolderRotateTimeoutNormal : UDINT; // [ms]
+	HolderRotateStableTime : UDINT; // [ms]
 	HolderRotateSpeedPositiveDevLimit : DINT; // [rpm] 容許偏差幅度（非負值）。
 	HolderRotateSpeedNegativeDevLimit : DINT; // [rpm] 容許偏差幅度（非負值）。
-	HolderVacuumTimeoutEstablish : DINT; // [ms]
-	HolderVacuumTimeoutRelease : DINT; // [ms]
+	HolderVacuumTimeoutEstablish : UDINT; // [ms]
+	HolderVacuumTimeoutRelease : UDINT; // [ms]
 	HolderVacuumSetPressure : LREAL; // [Pa]
 	HolderVacuumPositiveDevLimitAlarm : LREAL; // [Pa] 容許偏差幅度（非負值）。
 	HolderVacuumNegativeDevLimitAlarm : LREAL; // [Pa] 容許偏差幅度（非負值）。
@@ -325,57 +325,57 @@ STRUCT
 	// Fixed Nozzle1
 	FixedNozzle1ChemicalName : STRING(80);
 	FixedNozzle1FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	FixedNozzle1Timeout : DINT; // [ms]
-	FixedNozzle1StableTime : DINT; // [ms]
+	FixedNozzle1Timeout : UDINT; // [ms]
+	FixedNozzle1StableTime : UDINT; // [ms]
 	FixedNozzle1FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	FixedNozzle1FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 
 	// Fixed Nozzle2
 	FixedNozzle2ChemicalName : STRING(80);
 	FixedNozzle2FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	FixedNozzle2Timeout : DINT; // [ms]
-	FixedNozzle2StableTime : DINT; // [ms]
+	FixedNozzle2Timeout : UDINT; // [ms]
+	FixedNozzle2StableTime : UDINT; // [ms]
 	FixedNozzle2FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	FixedNozzle2FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 
 	// Fixed Nozzle3
 	FixedNozzle3ChemicalName : STRING(80);
 	FixedNozzle3FlowOffset : LREAL; // [%] 供上位端使用，範圍 0～100。
-	FixedNozzle3Timeout : DINT; // [ms]
-	FixedNozzle3StableTime : DINT; // [ms]
+	FixedNozzle3Timeout : UDINT; // [ms]
+	FixedNozzle3StableTime : UDINT; // [ms]
 	FixedNozzle3FlowPositiveDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 	FixedNozzle3FlowNegativeDevLimit : LREAL; // [L/min] 容許偏差幅度（非負值）。
 
 	// Outside Ring
-	OutsideRingLiftTimeout : DINT; // [ms]
+	OutsideRingLiftTimeout : UDINT; // [ms]
 
 	// Exhaust
 	ExhaustFan1PressureIdle : LREAL; // [Pa]
 	ExhaustFan1PressureProcess : LREAL; // [Pa]
 	ExhaustFan1PressureSpinDry : LREAL; // [Pa]
-	ExhaustFan1Timeout : DINT; // [ms]
+	ExhaustFan1Timeout : UDINT; // [ms]
 	ExhaustFan2PressureIdle : LREAL; // [Pa]
 	ExhaustFan2PressureProcess : LREAL; // [Pa]
 	ExhaustFan2PressureSpinDry : LREAL; // [Pa]
-	ExhaustFan2Timeout : DINT; // [ms]
+	ExhaustFan2Timeout : UDINT; // [ms]
 	ExhaustFan3PressureIdle : LREAL; // [Pa]
 	ExhaustFan3PressureProcess : LREAL; // [Pa]
 	ExhaustFan3PressureSpinDry : LREAL; // [Pa]
-	ExhaustFan3Timeout : DINT; // [ms]
+	ExhaustFan3Timeout : UDINT; // [ms]
 	ExhaustFan4PressureIdle : LREAL; // [Pa]
 	ExhaustFan4PressureProcess : LREAL; // [Pa]
 	ExhaustFan4PressureSpinDry : LREAL; // [Pa]
-	ExhaustFan4Timeout : DINT; // [ms]
-	ExhaustFanCleanNozzleTimeout : DINT; // [ms]
-	ExhaustDamperTimeout : DINT; // [ms]
+	ExhaustFan4Timeout : UDINT; // [ms]
+	ExhaustFanCleanNozzleTimeout : UDINT; // [ms]
+	ExhaustDamperTimeout : UDINT; // [ms]
 
 	// Side Vent
-	SideVentTimeout : DINT; // [ms]
+	SideVentTimeout : UDINT; // [ms]
 
 	// FFU
 	FFUEnable : BOOL;
 	FFUSpeed : DINT; // [rpm]
-	FFUStableTime : DINT; // [ms]
+	FFUStableTime : UDINT; // [ms]
 	FFUSpeedPositiveDevLimit : DINT; // [rpm] 容許偏差幅度（非負值）。
 	FFUSpeedNegativeDevLimit : DINT; // [rpm] 容許偏差幅度（非負值）。
 

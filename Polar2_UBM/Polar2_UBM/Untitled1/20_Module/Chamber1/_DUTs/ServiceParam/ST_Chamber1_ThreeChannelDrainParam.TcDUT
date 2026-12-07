@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_ThreeChannelDrainParam" Id="{f02fd5ff-16eb-4d05-936f-e1f1a52c52d3}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ThreeChannelDrainParam :
+STRUCT
+	Channel : E_ValveE_Chl;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -13,10 +13,8 @@ STRUCT
 	ModuleArmAlignTest : ST_ServiceCtrl;
 	ModuleArmTest : ST_ServiceCtrl;
 	ModuleFlowCalibration : ST_ServiceCtrl;
-	ModuleCupChamberClean : ST_ServiceCtrl;
-	ModuleCupTopPos : ST_ServiceCtrl;
-	ModuleCupMiddlePos : ST_ServiceCtrl;
-	ModuleCupDownPos : ST_ServiceCtrl;
+	ModuleCupClean : ST_ServiceCtrl;
+	ModuleMultiCupMove : ST_ServiceCtrl;
 
 	// Arm1
 	Arm1LiftTopPos : ST_ServiceCtrl;
@@ -120,15 +118,26 @@ STRUCT
 	OutsideRingLiftDownPos : ST_ServiceCtrl;
 
 	// Exhaust
-	ExhaustFanSetPressure : ST_ServiceCtrl;
-	ExhaustFanSetSpeed : ST_ServiceCtrl;
+	ExhaustFanAllSetPressure : ST_ServiceCtrl;
+	ExhaustFan1SetPressure : ST_ServiceCtrl;
+	ExhaustFan2SetPressure : ST_ServiceCtrl;
+	ExhaustFan3SetPressure : ST_ServiceCtrl;
+	ExhaustFan4SetPressure : ST_ServiceCtrl;
 	ExhaustFanClean : ST_ServiceCtrl;
 	ExhaustDamperAEX : ST_ServiceCtrl;
 	ExhaustDamperSEX : ST_ServiceCtrl;
 
 	// Side Vent
-	SideVentOpen : ST_ServiceCtrl;
-	SideVentClose : ST_ServiceCtrl;
+	SideVentAllOpen : ST_ServiceCtrl;
+	SideVentAllClose : ST_ServiceCtrl;
+	SideVent1Open : ST_ServiceCtrl;
+	SideVent1Close : ST_ServiceCtrl;
+	SideVent2Open : ST_ServiceCtrl;
+	SideVent2Close : ST_ServiceCtrl;
+	SideVent3Open : ST_ServiceCtrl;
+	SideVent3Close : ST_ServiceCtrl;
+	SideVent4Open : ST_ServiceCtrl;
+	SideVent4Close : ST_ServiceCtrl;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

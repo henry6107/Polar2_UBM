@@ -3,22 +3,18 @@
   <DUT Name="ST_Chamber1_ServiceParam" Id="{26000000-0000-0000-0000-000000000076}">
     <Declaration><![CDATA[TYPE ST_Chamber1_ServiceParam :
 STRUCT
-	// ST_EmptyServiceParam is a placeholder pending confirmation of call parameters.
-
 	// Module
 	ModuleSetMode : ST_Chamber1_SetModeParam;
-	ModuleForceOutput : ST_EmptyServiceParam;
+	ModuleForceOutput : ST_Chamber1_ForceOutputParam;
 	ModuleInitial : ST_EmptyServiceParam;
 	ModuleSingleProcess : ST_Chamber1_SingleProcessParam;
 	ModuleEMGS : ST_EmptyServiceParam;
 	ModuleSetConfig : T_SetConfigParamList;
-	ModuleArmAlignTest : ST_EmptyServiceParam;
-	ModuleArmTest : ST_EmptyServiceParam;
-	ModuleFlowCalibration : ST_EmptyServiceParam;
-	ModuleCupChamberClean : ST_EmptyServiceParam;
-	ModuleCupTopPos : ST_EmptyServiceParam;
-	ModuleCupMiddlePos : ST_EmptyServiceParam;
-	ModuleCupDownPos : ST_EmptyServiceParam;
+	ModuleArmAlignTest : ST_Chamber1_ArmAlignTestParam;
+	ModuleArmTest : ST_Chamber1_ArmTestParam;
+	ModuleFlowCalibration : ST_Chamber1_FlowCalibrationParam;
+	ModuleCupClean : ST_Chamber1_CupCleanParam;
+	ModuleMultiCupMove : ST_Chamber1_MultiCupMoveParam;
 
 	// Arm1
 	Arm1LiftTopPos : ST_EmptyServiceParam;
@@ -33,14 +29,14 @@ STRUCT
 	Arm1RotateNozzle1CenterPos : ST_EmptyServiceParam;
 	Arm1RotateNozzle2CenterPos : ST_EmptyServiceParam;
 	Arm1RotateNozzle3CenterPos : ST_EmptyServiceParam;
-	Arm1Nozzle1Supply : ST_EmptyServiceParam;
-	Arm1Nozzle2Supply : ST_EmptyServiceParam;
-	Arm1Nozzle3Supply : ST_EmptyServiceParam;
+	Arm1Nozzle1Supply : ST_Chamber1_FlowParam;
+	Arm1Nozzle2Supply : ST_Chamber1_FlowParam;
+	Arm1Nozzle3Supply : ST_Chamber1_FlowParam;
 	Arm1Nozzle1PumpSetSpeed : ST_EmptyServiceParam;
 	Arm1Nozzle3PumpSetSpeed : ST_EmptyServiceParam;
 	Arm1NozzlePortNozzle1Supply : ST_EmptyServiceParam;
 	Arm1NozzlePortNozzle2Supply : ST_EmptyServiceParam;
-	Arm1NozzlePortDrainSelect : ST_EmptyServiceParam;
+	Arm1NozzlePortDrainSelect : ST_Chamber1_TwoChannelDrainParam; // Chemical #1 / Chemical #2
 	Arm1DoNozzleClean : ST_EmptyServiceParam;
 	Arm1DoNozzlePreflush : ST_EmptyServiceParam;
 
@@ -57,14 +53,14 @@ STRUCT
 	Arm2RotateNozzle1CenterPos : ST_EmptyServiceParam;
 	Arm2RotateNozzle2CenterPos : ST_EmptyServiceParam;
 	Arm2RotateNozzle3CenterPos : ST_EmptyServiceParam;
-	Arm2Nozzle1Supply : ST_EmptyServiceParam;
-	Arm2Nozzle2Supply : ST_EmptyServiceParam;
-	Arm2Nozzle3Supply : ST_EmptyServiceParam;
+	Arm2Nozzle1Supply : ST_Chamber1_FlowParam;
+	Arm2Nozzle2Supply : ST_Chamber1_FlowParam;
+	Arm2Nozzle3Supply : ST_Chamber1_FlowParam;
 	Arm2Nozzle1PumpSetSpeed : ST_EmptyServiceParam;
 	Arm2Nozzle3PumpSetSpeed : ST_EmptyServiceParam;
 	Arm2NozzlePortNozzle1Supply : ST_EmptyServiceParam;
 	Arm2NozzlePortNozzle2Supply : ST_EmptyServiceParam;
-	Arm2NozzlePortDrainSelect : ST_EmptyServiceParam;
+	Arm2NozzlePortDrainSelect : ST_Chamber1_TwoChannelDrainParam; // Chemical #3 / Chemical #4
 	Arm2DoNozzleClean : ST_EmptyServiceParam;
 	Arm2DoNozzlePreflush : ST_EmptyServiceParam;
 
@@ -80,8 +76,8 @@ STRUCT
 	Arm3RotateNozzlePortPos : ST_EmptyServiceParam;
 	Arm3RotateNozzle1CenterPos : ST_EmptyServiceParam;
 	Arm3RotateNozzle2CenterPos : ST_EmptyServiceParam;
-	Arm3Nozzle1Supply : ST_EmptyServiceParam;
-	Arm3Nozzle2Supply : ST_EmptyServiceParam;
+	Arm3Nozzle1Supply : ST_Chamber1_FlowParam;
+	Arm3Nozzle2Supply : ST_Chamber1_SoftSprayFlowParam;
 
 	// Arm4
 	Arm4LiftTopPos : ST_EmptyServiceParam;
@@ -94,16 +90,16 @@ STRUCT
 	Arm4RotateNegativeLimitPos : ST_EmptyServiceParam;
 	Arm4RotateNozzlePortPos : ST_EmptyServiceParam;
 	Arm4RotateNozzle1CenterPos : ST_EmptyServiceParam;
-	Arm4Nozzle1Supply : ST_EmptyServiceParam;
+	Arm4Nozzle1Supply : ST_Chamber1_FlowParam;
 
 	// Cup1
-	Cup1DrainSelect : ST_EmptyServiceParam;
+	Cup1DrainSelect : ST_Chamber1_TwoChannelDrainParam; // Chemical #1 Drain / Return Buffer
 
 	// Cup2
-	Cup2DrainSelect : ST_EmptyServiceParam;
+	Cup2DrainSelect : ST_Chamber1_ThreeChannelDrainParam; // Return Buffer / Chemical #3 Drain / Chemical #4 Drain
 
 	// Cup3
-	Cup3DrainSelect : ST_EmptyServiceParam;
+	Cup3DrainSelect : ST_Chamber1_TwoChannelDrainParam; // Chemical #2 Drain / Return Buffer
 
 	// Holder
 	HolderVacuumOn : ST_EmptyServiceParam;
@@ -113,24 +109,35 @@ STRUCT
 	HolderMoveModulo : ST_EmptyServiceParam;
 
 	// Fixed Nozzle
-	FixedNozzleTopside1 : ST_EmptyServiceParam;
-	FixedNozzleBackside1 : ST_EmptyServiceParam;
-	FixedNozzleBackside2 : ST_EmptyServiceParam;
+	FixedNozzleTopside1 : ST_Chamber1_FlowParam;
+	FixedNozzleBackside1 : ST_Chamber1_FlowParam;
+	FixedNozzleBackside2 : ST_Chamber1_FlowParam;
 
 	// Outside Ring
 	OutsideRingLiftTopPos : ST_EmptyServiceParam;
 	OutsideRingLiftDownPos : ST_EmptyServiceParam;
 
 	// Exhaust
-	ExhaustFanSetPressure : ST_EmptyServiceParam;
-	ExhaustFanSetSpeed : ST_EmptyServiceParam;
+	ExhaustFanAllSetPressure : ST_Chamber1_ExhaustSetPressureParam;
+	ExhaustFan1SetPressure : ST_Chamber1_ExhaustSetPressureParam;
+	ExhaustFan2SetPressure : ST_Chamber1_ExhaustSetPressureParam;
+	ExhaustFan3SetPressure : ST_Chamber1_ExhaustSetPressureParam;
+	ExhaustFan4SetPressure : ST_Chamber1_ExhaustSetPressureParam;
 	ExhaustFanClean : ST_EmptyServiceParam;
 	ExhaustDamperAEX : ST_EmptyServiceParam;
 	ExhaustDamperSEX : ST_EmptyServiceParam;
 
 	// Side Vent
-	SideVentOpen : ST_EmptyServiceParam;
-	SideVentClose : ST_EmptyServiceParam;
+	SideVentAllOpen : ST_EmptyServiceParam;
+	SideVentAllClose : ST_EmptyServiceParam;
+	SideVent1Open : ST_EmptyServiceParam;
+	SideVent1Close : ST_EmptyServiceParam;
+	SideVent2Open : ST_EmptyServiceParam;
+	SideVent2Close : ST_EmptyServiceParam;
+	SideVent3Open : ST_EmptyServiceParam;
+	SideVent3Close : ST_EmptyServiceParam;
+	SideVent4Open : ST_EmptyServiceParam;
+	SideVent4Close : ST_EmptyServiceParam;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

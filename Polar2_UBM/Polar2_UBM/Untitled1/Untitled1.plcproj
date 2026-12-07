@@ -498,6 +498,30 @@
     <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_FlowCalibrationParam.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\E_Chamber1_TargetOutput.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\E_Chamber1_ExhaustPressureMode.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_ForceOutputParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_FlowParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_SoftSprayFlowParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_TwoChannelDrainParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_ThreeChannelDrainParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_ExhaustSetPressureParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_SetModeParam.TcDUT">
       <SubType>Code</SubType>
     </Compile>

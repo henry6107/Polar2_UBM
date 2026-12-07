@@ -20,10 +20,8 @@ TYPE E_Chamber1_ServiceId :
 	ModuleArmAlignTest := 106,
 	ModuleArmTest := 107,
 	ModuleFlowCalibration := 108,
-	ModuleCupChamberClean := 109,
-	ModuleCupTopPos := 110,
-	ModuleCupMiddlePos := 111,
-	ModuleCupDownPos := 112,
+	ModuleCupClean := 109,
+	ModuleMultiCupMove := 110,
 
 	// Arm1
 	Arm1LiftTopPos := 200,
@@ -127,17 +125,31 @@ TYPE E_Chamber1_ServiceId :
 	OutsideRingLiftDownPos := 1201,
 
 	// Exhaust
-	ExhaustFanSetPressure := 1300,
-	ExhaustFanSetSpeed := 1301,
-	ExhaustFanClean := 1302,
-	ExhaustDamperAEX := 1303,
-	ExhaustDamperSEX := 1304,
+	ExhaustFanAllSetPressure := 1300,
+	ExhaustFan1SetPressure := 1301,
+	ExhaustFan2SetPressure := 1302,
+	ExhaustFan3SetPressure := 1303,
+	ExhaustFan4SetPressure := 1304,
+	ExhaustFanClean := 1305,
+	ExhaustDamperAEX := 1306,
+	ExhaustDamperSEX := 1307,
 
 	// Side Vent
-	SideVentOpen := 1400,
-	SideVentClose := 1401,
+	SideVentAllOpen := 1400,
+	SideVentAllClose := 1401,
+	SideVent1Open := 1402,
+	SideVent1Close := 1403,
+	SideVent2Open := 1404,
+	SideVent2Close := 1405,
+	SideVent3Open := 1406,
+	SideVent3Close := 1407,
+	SideVent4Open := 1408,
+	SideVent4Close := 1409,
 
 	// Background services
+
+	// Module
+	ModuleErrorHandler := 10100,
 
 	// Arm1
 	Arm1Nozzle1TempControl := 10200,
@@ -157,10 +169,13 @@ TYPE E_Chamber1_ServiceId :
 	// Internal services
 
 	// Arm1
-	Arm1RotateMoveRecipe := 20200,
+	Arm1LiftCycleUpDown := 20200,
+	Arm1RotateMoveAbsolute := 20201,
+	Arm1RotateMoveRecipe := 20202,
 
 	// Arm2
-	Arm2RotateMoveRecipe := 20300,
+	Arm2LiftCycleUpDown := 20300,
+	Arm2RotateMoveRecipe := 20301,
 
 	// Arm3
 	Arm3RotateMoveRecipe := 20400,

@@ -3,7 +3,7 @@
   <DUT Name="ST_Chamber1_ArmAlignTestParam" Id="{7229c013-cda7-4762-badd-c7a7103d7459}">
     <Declaration><![CDATA[TYPE ST_Chamber1_ArmAlignTestParam EXTENDS ST_Chamber1_ArmTestParam :
 STRUCT
-	TestTime : TIME;
+	TestTime : UDINT; // [ms] Must be > 0.
 END_STRUCT
 END_TYPE
 ]]></Declaration>

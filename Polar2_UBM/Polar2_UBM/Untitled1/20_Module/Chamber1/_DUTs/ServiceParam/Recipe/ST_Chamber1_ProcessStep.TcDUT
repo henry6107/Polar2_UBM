@@ -8,7 +8,7 @@ STRUCT
 	ArmNozzleIndex : UINT; // 1-based；有效上限為 Param_Chamber.MaxArmNozzleCount。
 	// 單位：LPM。ArmNozzleFlow[1] 為液體／LFC，ArmNozzleFlow[2] 為氣體／MFC；單流 Nozzle 使用 index 1。
 	ArmNozzleFlow : ARRAY[1..GVL_Constant.FlowParamPerNozzleCount] OF LREAL;
-	ProcessTime : TIME;
+	ProcessTime : UDINT; // [ms] Must be > 0 for an active step.
 	RotateDirection : E_HolderRotateDirection;
 	RotateSpeed : LREAL; // 單位：RPM。
 	FixedNozzleSetpoint : ARRAY[1..GVL_Constant.MaxFixedNozzleCount] OF LREAL; // 單位：由 nozzle configuration 定義；液體為 ml/sec，氣體為 Pa。
