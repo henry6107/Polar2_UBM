@@ -13,9 +13,179 @@ VAR
 	_ActiveTimeout : TIME;
 	_ExecutionTimer : TON;
 	_StopTimer : TON;
-END_VAR]]></Declaration>
+END_VAR
+
+VAR CONSTANT
+	cMissingInterface : UDINT := 521;
+	cInvalidParameters : UDINT := 522;
+	cAcquireFailed : UDINT := 523;
+	cCommandError : UDINT := 526;
+	cCommandTimeout : UDINT := 528;
+	cCleanupTimeout : UDINT := 532;
+END_VAR
+]]></Declaration>
     <Implementation>
       <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
     </Implementation>
+    <Folder Name="Hook" Id="{6904577e-8efe-4c8c-8df0-cdc784bdbbce}" />
+    <Folder Name="Private" Id="{b114be03-e828-4a58-b25b-6f4a4eca5d80}" />
+    <Method Name="H_OnAborting" Id="{2b8b392c-5a95-4616-af90-6ba2ddcd2e14}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAborting := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{4de288bf-44f9-42b7-bc6e-4fb655e410a7}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompleting" Id="{13112b98-e35b-4e42-8809-6a02005530b2}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompleting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetSpeedRpm);
+Motor.M_ReleaseResource(OwnerId := ServiceId);
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{4e965b79-ebb3-4c5d-adac-15086dc06005}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
+Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := TRUE, Setpoint := _ActiveTargetSpeedRpm,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+
+IF bError THEN
+	M_AddError(cCommandError, nErrorId, 'Motor speed command failed.');
+	RequestSafetyAbort();
+ELSIF bDone THEN
+	H_OnExecute := E_PackMLHookResult.Done;
+ELSIF _ExecutionTimer.Q THEN
+	M_AddError(cCommandTimeout, 0, 'Motor speed command timed out.');
+	RequestSafetyAbort();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{9742f77a-edce-431e-ac9e-a2ac1110eb61}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecutionTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_ActiveTimeout := T#0s;
+_ActiveTargetSpeedRpm := 0.0;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{94d3b85b-dba1-41f5-84f0-5590ee5a1b32}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF Motor = 0 THEN
+		M_AddError(cMissingInterface, 0, 'Motor speed interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveTimeout := Timeout;
+	_ActiveTargetSpeedRpm := TargetSpeedRpm;
+	IF (_ActiveTimeout <= T#0s) OR NOT RobustSolution_BATW.F_IsFiniteLReal(Value := _ActiveTargetSpeedRpm) THEN
+		M_AddError(cInvalidParameters, 0, 'Motor speed requires a finite target and a positive timeout.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	IF NOT Motor.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cAcquireFailed, 0, 'Motor speed resource acquisition failed.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{9d14cafc-1f2a-48cd-aaab-fe3c67c45084}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAborting := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{df34bf6b-fa9b-442a-9deb-02ba73d740aa}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAborting : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+
+IF (Motor = 0) OR_ELSE NOT Motor.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF bFirstScan THEN
+	_StopTimer(IN := FALSE);
+	Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetSpeedRpm);
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+IF NOT Motor.M_Stop(OwnerId := ServiceId) THEN
+	IF NOT _StopTimer.Q THEN
+		RETURN;
+	END_IF
+
+	IF bAborting THEN
+		M_AddError(cCleanupTimeout, 0, 'Motor speed M_Stop timed out during Aborting.');
+	ELSE
+		M_AddError(cCleanupTimeout, 0, 'Motor speed M_Stop timed out during Stopping.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+END_IF
+
+_StopTimer(IN := FALSE);
+Motor.M_ReleaseResource(OwnerId := ServiceId);
+M_StopAndRelease := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>

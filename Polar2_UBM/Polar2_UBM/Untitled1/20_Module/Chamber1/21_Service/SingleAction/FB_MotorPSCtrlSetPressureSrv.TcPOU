@@ -21,9 +21,7 @@ VAR CONSTANT
 	cAcquireFailed : UDINT := 503;
 	cCommandError : UDINT := 506;
 	cCommandTimeout : UDINT := 508;
-	cCleanupError : UDINT := 510;
 	cCleanupTimeout : UDINT := 512;
-	cReleaseFailed : UDINT := 513;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -38,7 +36,7 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAborting := TRUE);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnClearing" Id="{9aac9ae5-0159-444b-86d7-dbc044f938de}" FolderPath="Hook\">
@@ -59,15 +57,9 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnCompleting := E_PackMLHookResult.Busy;
-
-// Releasing after Done retains the last PID speed. Withdrawing the setpoint would stop the fan.
-IF Pump.M_ReleaseResource(OwnerId := ServiceId) THEN
-	H_OnCompleting := E_PackMLHookResult.Done;
-ELSE
-	M_AddError(cReleaseFailed, 0, 'Fan pressure resource release failed.');
-	RequestSafetyAbort();
-END_IF]]></ST>
+        <ST><![CDATA[Pump.M_SetPressure(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetPressure);
+Pump.M_ReleaseResource(OwnerId := ServiceId);
+H_OnCompleting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnExecute" Id="{e4489df3-3fce-4e4b-8d77-e0959b8cf29c}" FolderPath="Hook\">
@@ -152,19 +144,14 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAborting := FALSE);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_StopAndRelease" Id="{25a5204f-55da-4492-8cc7-75921ef32b00}" FolderPath="Private\">
       <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
-	bAbortOnFailure : BOOL;
-END_VAR
-VAR
-	bFinished : BOOL;
-	bError : BOOL;
-	nErrorId : UDINT;
+	bAborting : BOOL;
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -177,30 +164,27 @@ END_IF
 
 IF bFirstScan THEN
 	_StopTimer(IN := FALSE);
+	Pump.M_SetPressure(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetPressure);
 END_IF
 
 _StopTimer(IN := TRUE, PT := _ActiveTimeout);
-bFinished := Pump.M_SetPressure(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetPressure,
-	Error => bError, ErrorId => nErrorId);
+IF NOT Pump.M_Stop(OwnerId := ServiceId) THEN
+	IF NOT _StopTimer.Q THEN
+		RETURN;
+	END_IF
 
-IF bError THEN
-	bFinished := FALSE;
-	M_AddError(cCleanupError, nErrorId, 'Fan pressure command withdrawal failed.');
-ELSIF _StopTimer.Q AND NOT bFinished THEN
-	M_AddError(cCleanupTimeout, 0, 'Fan pressure command withdrawal timed out.');
-END_IF
-
-IF NOT bFinished AND NOT bError AND NOT _StopTimer.Q THEN
-	RETURN;
+	IF bAborting THEN
+		M_AddError(cCleanupTimeout, 0, 'Fan pressure M_Stop timed out during Aborting.');
+	ELSE
+		M_AddError(cCleanupTimeout, 0, 'Fan pressure M_Stop timed out during Stopping.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
 END_IF
 
 _StopTimer(IN := FALSE);
 Pump.M_ReleaseResource(OwnerId := ServiceId);
-IF NOT bFinished AND bAbortOnFailure THEN
-	RequestSafetyAbort();
-ELSE
-	M_StopAndRelease := E_PackMLHookResult.Done;
-END_IF]]></ST>
+M_StopAndRelease := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
   </POU>
