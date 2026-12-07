@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_ChemicalSystem1" Id="{2d2dc5b1-e4b0-45c8-8cd6-adf648d94869}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ChemicalSystem1 EXTENDS FB_ModuleBase
+VAR_INPUT
+	ServiceCtrl : REFERENCE TO ST_ChemicalSystem1_ServiceCtrl;
+	ServiceParam : REFERENCE TO ST_ChemicalSystem1_ServiceParam;
+END_VAR
+
+VAR_OUTPUT
+	ServiceStatus : ST_ChemicalSystem1_ServiceStatus;
+END_VAR
+
+VAR
+	_EffectiveServiceCtrl : ST_ChemicalSystem1_ServiceCtrl;
+	_EffectiveServiceParam : ST_ChemicalSystem1_ServiceParam;
+
+	_SetConfigParamSrv : FB_SetConfigParamService;
+	_CirculateSrv : FB_ChemicalSystem1CirculateSrv;
+END_VAR
+
+VAR PERSISTENT
+	_ECID : ST_ChemicalSystem1_ECID;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateModule();]]></ST>
+    </Implementation>
+    <Method Name="H_RegisterConfigParams" Id="{615c1afb-6870-4509-a759-f42f9762ccd6}">
+      <Declaration><![CDATA[METHOD PROTECTED H_RegisterConfigParams
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterConfigParam(Id := E_ChemicalSystem1_ECID.CheckFlowDelay,
+	Name := 'Check Flow Delay', Unit := 'ms', Variable := _ECID.CheckFlowDelay,
+	HasLimits := FALSE);
+
+M_RegisterConfigParam(Id := E_ChemicalSystem1_ECID.CirculatePumpSpeed,
+	Name := 'Circulate Pump Speed', Unit := 'rpm', Variable := _ECID.CirculatePumpSpeed,
+	HasLimits := FALSE);
+
+M_RegisterConfigParam(Id := E_ChemicalSystem1_ECID.DrainTimeout,
+	Name := 'Drain Timeout', Unit := 'ms', Variable := _ECID.DrainTimeout,
+	HasLimits := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_RegisterServices" Id="{02db6e49-55d3-43d4-869f-6821fd57172b}">
+      <Declaration><![CDATA[METHOD PROTECTED H_RegisterServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Drain 待三閥排液流程完成後再註冊。
+M_RegisterService(
+	ServiceId := E_ChemicalSystem1_ServiceId.ModuleSetConfig,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleSetConfig,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleSetConfig,
+	UpperParam := ServiceParam.ModuleSetConfig,
+	EffectiveParam := _EffectiveServiceParam.ModuleSetConfig,
+	Status := ServiceStatus.ModuleSetConfig);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_UpdateService" Id="{5996c83c-5539-402a-af86-39c80b67b798}">
+      <Declaration><![CDATA[METHOD PROTECTED H_UpdateService
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_SetConfigParamSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleSetConfig,
+	Context := _ServiceContext,
+	ServiceId := E_ChemicalSystem1_ServiceId.ModuleSetConfig,
+	Status => ServiceStatus.ModuleSetConfig,
+	Param := _EffectiveServiceParam.ModuleSetConfig,
+	ConfigParamAccess := THIS^,
+	PersistentWriteCoordinator := PersistentWriteCoordinator);
+
+_CirculateSrv(
+	CheckFlowDelay := UDINT_TO_TIME(_ECID.CheckFlowDelay),
+	CirculatePumpSpeed := _ECID.CirculatePumpSpeed);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

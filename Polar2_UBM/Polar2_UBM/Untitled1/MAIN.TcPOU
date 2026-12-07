@@ -4,6 +4,7 @@
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
 	_Chamber1 : FB_Chamber1;
+	_ChemicalSystem1 : ARRAY[1..4] OF FB_ChemicalSystem1;
 	
 	_UtcClock : FB_UtcClock;
 	_PersistentWriteCoordinator : FB_PersistentWriteCoordinator;
@@ -35,6 +36,70 @@ _Chamber1(
 	ServiceCtrl:= GVL_Module.Chamber1[1].ServiceCtrl, 
 	ServiceParam:= GVL_Module.Chamber1[1].ServiceParam, 
 	ServiceStatus=> GVL_Module.Chamber1[1].ServiceStatus);
+
+_ChemicalSystem1[1](
+	ModuleCtrl:= GVL_Module.ChemicalSystem1[1].ModuleCtrl,
+	SystemContext:= _SystemContext,
+	HeartbeatIndex:= GVL_Module.ChemicalSystem1[1].HeartbeatIndex,
+	ModuleId:= E_ModuleId.ChemicalSystem1,
+	ModuleType:= GVL_Constant.ChemicalSystem1Type,
+	PersistentWriteCoordinator:= _PersistentWriteCoordinator,
+	ModuleStatus=> GVL_Module.ChemicalSystem1[1].ModuleStatus,
+	ModuleVariableList=> GVL_Module.ChemicalSystem1[1].ModuleVariableList,
+	ModuleAlarmList=> GVL_Module.ChemicalSystem1[1].ModuleAlarmList,
+	ModuleDataList=> GVL_Module.ChemicalSystem1[1].ModuleDataList,
+	ModuleConfigParamList=> GVL_Module.ChemicalSystem1[1].ModuleConfigParamList,
+	ServiceCtrl:= GVL_Module.ChemicalSystem1[1].ServiceCtrl,
+	ServiceParam:= GVL_Module.ChemicalSystem1[1].ServiceParam,
+	ServiceStatus=> GVL_Module.ChemicalSystem1[1].ServiceStatus);
+
+_ChemicalSystem1[2](
+	ModuleCtrl:= GVL_Module.ChemicalSystem1[2].ModuleCtrl,
+	SystemContext:= _SystemContext,
+	HeartbeatIndex:= GVL_Module.ChemicalSystem1[2].HeartbeatIndex,
+	ModuleId:= E_ModuleId.ChemicalSystem2,
+	ModuleType:= GVL_Constant.ChemicalSystem1Type,
+	PersistentWriteCoordinator:= _PersistentWriteCoordinator,
+	ModuleStatus=> GVL_Module.ChemicalSystem1[2].ModuleStatus,
+	ModuleVariableList=> GVL_Module.ChemicalSystem1[2].ModuleVariableList,
+	ModuleAlarmList=> GVL_Module.ChemicalSystem1[2].ModuleAlarmList,
+	ModuleDataList=> GVL_Module.ChemicalSystem1[2].ModuleDataList,
+	ModuleConfigParamList=> GVL_Module.ChemicalSystem1[2].ModuleConfigParamList,
+	ServiceCtrl:= GVL_Module.ChemicalSystem1[2].ServiceCtrl,
+	ServiceParam:= GVL_Module.ChemicalSystem1[2].ServiceParam,
+	ServiceStatus=> GVL_Module.ChemicalSystem1[2].ServiceStatus);
+
+_ChemicalSystem1[3](
+	ModuleCtrl:= GVL_Module.ChemicalSystem1[3].ModuleCtrl,
+	SystemContext:= _SystemContext,
+	HeartbeatIndex:= GVL_Module.ChemicalSystem1[3].HeartbeatIndex,
+	ModuleId:= E_ModuleId.ChemicalSystem3,
+	ModuleType:= GVL_Constant.ChemicalSystem1Type,
+	PersistentWriteCoordinator:= _PersistentWriteCoordinator,
+	ModuleStatus=> GVL_Module.ChemicalSystem1[3].ModuleStatus,
+	ModuleVariableList=> GVL_Module.ChemicalSystem1[3].ModuleVariableList,
+	ModuleAlarmList=> GVL_Module.ChemicalSystem1[3].ModuleAlarmList,
+	ModuleDataList=> GVL_Module.ChemicalSystem1[3].ModuleDataList,
+	ModuleConfigParamList=> GVL_Module.ChemicalSystem1[3].ModuleConfigParamList,
+	ServiceCtrl:= GVL_Module.ChemicalSystem1[3].ServiceCtrl,
+	ServiceParam:= GVL_Module.ChemicalSystem1[3].ServiceParam,
+	ServiceStatus=> GVL_Module.ChemicalSystem1[3].ServiceStatus);
+
+_ChemicalSystem1[4](
+	ModuleCtrl:= GVL_Module.ChemicalSystem1[4].ModuleCtrl,
+	SystemContext:= _SystemContext,
+	HeartbeatIndex:= GVL_Module.ChemicalSystem1[4].HeartbeatIndex,
+	ModuleId:= E_ModuleId.ChemicalSystem4,
+	ModuleType:= GVL_Constant.ChemicalSystem1Type,
+	PersistentWriteCoordinator:= _PersistentWriteCoordinator,
+	ModuleStatus=> GVL_Module.ChemicalSystem1[4].ModuleStatus,
+	ModuleVariableList=> GVL_Module.ChemicalSystem1[4].ModuleVariableList,
+	ModuleAlarmList=> GVL_Module.ChemicalSystem1[4].ModuleAlarmList,
+	ModuleDataList=> GVL_Module.ChemicalSystem1[4].ModuleDataList,
+	ModuleConfigParamList=> GVL_Module.ChemicalSystem1[4].ModuleConfigParamList,
+	ServiceCtrl:= GVL_Module.ChemicalSystem1[4].ServiceCtrl,
+	ServiceParam:= GVL_Module.ChemicalSystem1[4].ServiceParam,
+	ServiceStatus=> GVL_Module.ChemicalSystem1[4].ServiceStatus);
 
 // 3. 更新實體 Output]]></ST>
     </Implementation>

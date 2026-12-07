@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_ChemicalSystem1DrainSrv" Id="{bd6e370b-ced4-4d2b-af6e-62bc940a8d0c}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ChemicalSystem1DrainSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	CheckFlowDelay : TIME;
+	DrainTimeout : TIME;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 三只排液閥開啟、確認液體流完並關閥後才可回報完成。
+M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

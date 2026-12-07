@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_ChemicalSystem1CirculateSrv" Id="{e912c5cc-6488-403e-814f-fff7f046076c}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ChemicalSystem1CirculateSrv
+VAR_INPUT
+	CheckFlowDelay : TIME;
+	CirculatePumpSpeed : DINT; // [rpm]
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// LS11-11 有液時開閥並啟泵，無液時停泵並關閥。設備接線後實作。]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

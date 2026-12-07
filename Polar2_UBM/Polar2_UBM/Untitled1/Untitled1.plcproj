@@ -558,6 +558,36 @@
     <Compile Include="20_Module\Chamber1\_DUTs\ST_Chamber1_ECID.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\FB_ChemicalSystem1.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\_DUTs\E_ChemicalSystem1_ECID.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\_DUTs\E_ChemicalSystem1_ServiceId.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\_DUTs\ExternalInterface\ST_ChemicalSystem1_CtrlStatus.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\_DUTs\ExternalInterface\ST_ChemicalSystem1_ServiceCtrl.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\_DUTs\ExternalInterface\ST_ChemicalSystem1_ServiceParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\_DUTs\ExternalInterface\ST_ChemicalSystem1_ServiceStatus.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\_DUTs\ST_ChemicalSystem1_ECID.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\Services\FB_ChemicalSystem1CirculateSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\ChemicalSystem1\Services\FB_ChemicalSystem1DrainSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="_DUTs\E_ModuleId.TcDUT">
       <SubType>Code</SubType>
     </Compile>
@@ -610,6 +640,10 @@
     <Folder Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable" />
     <Folder Include="20_Module\Chamber1\_DUTs\ServiceParam" />
     <Folder Include="20_Module\Chamber1\_DUTs\ServiceParam\Recipe" />
+    <Folder Include="20_Module\ChemicalSystem1" />
+    <Folder Include="20_Module\ChemicalSystem1\_DUTs" />
+    <Folder Include="20_Module\ChemicalSystem1\Services" />
+    <Folder Include="20_Module\ChemicalSystem1\_DUTs\ExternalInterface" />
     <Folder Include="30_Machine" />
     <Folder Include="_DUTs" />
     <Folder Include="_GVLs" />

@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_ChemicalSystem1_ServiceStatus" Id="{34125060-e0ff-45b4-80e9-1325eedb5336}">
+    <Declaration><![CDATA[TYPE ST_ChemicalSystem1_ServiceStatus :
+STRUCT
+	Drain : ST_ServiceStatus;
+	ModuleSetConfig : ST_ServiceStatus;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

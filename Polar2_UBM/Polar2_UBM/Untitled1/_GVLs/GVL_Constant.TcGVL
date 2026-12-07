@@ -4,6 +4,7 @@
     <Declaration><![CDATA[{attribute 'qualified_only'}
 VAR_GLOBAL CONSTANT
 	Chamber1Type : STRING := 'Chamber1';
+	ChemicalSystem1Type : STRING := 'ChemicalSystem1';
 	
 	MaxArmCount : UINT := 4;
 	MaxArmNozzleCount : UINT := 3;

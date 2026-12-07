@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_ChemicalSystem1_ECID" Id="{49046529-5c66-4c67-a401-3a3b78656e43}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_ChemicalSystem1_ECID :
+(
+	None := 0,
+	CheckFlowDelay := 100,
+	CirculatePumpSpeed := 101,
+	DrainTimeout := 102
+) UDINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
