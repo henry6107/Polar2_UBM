@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
   <Itf Name="I_VariableSpeedDevice_Temp" Id="{2b7391a2-f05a-432c-8747-92b647ae73a0}">
-    <Declaration><![CDATA[INTERFACE I_VariableSpeedDevice_Temp EXTENDS I_ResourceLock
+    <Declaration><![CDATA[INTERFACE I_VariableSpeedDevice_Temp EXTENDS I_MotorControl
 ]]></Declaration>
     <Property Name="ActualSpeed" Id="{f1470dfd-df18-4743-aa48-eab843b87f13}">
       <Declaration><![CDATA[PROPERTY ActualSpeed : LREAL
