@@ -56,14 +56,7 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF (ValveE = 0) OR_ELSE NOT ValveE.M_IsResourceOwner(OwnerId := ServiceId) THEN
-	M_AddError(cOwnershipLost, 0, 'E valve ownership lost before completion.');
-	RequestSafetyAbort();
-	H_OnCompleting := E_PackMLHookResult.Busy;
-	RETURN;
-END_IF
-
-H_OnCompleting := M_FinishAndRelease();]]></ST>
+        <ST><![CDATA[H_OnCompleting := M_FinishAndRelease();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnExecute" Id="{d4f72757-5307-4c18-9cf2-7fa45dc68ad9}" FolderPath="Hook\">
