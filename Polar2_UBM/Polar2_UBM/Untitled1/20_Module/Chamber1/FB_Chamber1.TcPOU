@@ -79,6 +79,9 @@ END_VAR
 M_RegisterConfigParam(Id := E_Chamber1_ECID.DoorInterlockEnable,
 	Name := 'Door Interlock Enable', Unit := '', Variable := _ECID.DoorInterlockEnable,
 	HasLimits := FALSE);
+// M_RegisterConfigParam(Id := E_Chamber1_ECID.FlowTestTime,
+// 	Name := 'Flow Test Time', Unit := 'ms', Variable := _ECID.FlowTestTime,
+// 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 2147483647);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.InitialTimeout,
 	Name := 'Initial Timeout', Unit := 'ms', Variable := _ECID.InitialTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 3600000);
@@ -103,10 +106,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftDec,
 	Name := 'Arm1 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Arm1LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftPositiveLimitPos,
-	Name := 'Arm1 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Arm1LiftPositiveLimitPos,
+	Name := 'Arm1 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Arm1LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftNegativeLimitPos,
-	Name := 'Arm1 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Arm1LiftNegativeLimitPos,
+	Name := 'Arm1 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Arm1LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftTopPos,
 	Name := 'Arm1 Lift Top Pos', Unit := 'mm', Variable := _ECID.Arm1LiftTopPos,
@@ -118,13 +121,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftTimeout,
 	Name := 'Arm1 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm1LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateSpeedNormal,
-	Name := 'Arm1 Rotate Speed Normal', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedNormal,
+	Name := 'Arm1 Rotate Speed (Normal)', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateSpeedJog,
-	Name := 'Arm1 Rotate Speed Jog', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedJog,
+	Name := 'Arm1 Rotate Speed (Jog)', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedJog,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateSpeedOPR,
-	Name := 'Arm1 Rotate Speed OPR', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedOPR,
+	Name := 'Arm1 Rotate Speed (OPR)', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateOPROffset,
 	Name := 'Arm1 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm1RotateOPROffset,
@@ -139,10 +142,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateDec,
 	Name := 'Arm1 Rotate Dec', Unit := 'deg/s^2', Variable := _ECID.Arm1RotateDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 3600);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotatePositiveLimitPos,
-	Name := 'Arm1 Rotate Positive Limit Pos', Unit := 'deg', Variable := _ECID.Arm1RotatePositiveLimitPos,
+	Name := 'Arm1 Rotate Pos Limit Pos', Unit := 'deg', Variable := _ECID.Arm1RotatePositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateNegativeLimitPos,
-	Name := 'Arm1 Rotate Negative Limit Pos', Unit := 'deg', Variable := _ECID.Arm1RotateNegativeLimitPos,
+	Name := 'Arm1 Rotate Neg Limit Pos', Unit := 'deg', Variable := _ECID.Arm1RotateNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateNozzlePortPos,
 	Name := 'Arm1 Rotate Nozzle Port Pos', Unit := 'deg', Variable := _ECID.Arm1RotateNozzlePortPos,
@@ -157,10 +160,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateNozzle3CenterPos,
 	Name := 'Arm1 Rotate Nozzle3 Center Pos', Unit := 'deg', Variable := _ECID.Arm1RotateNozzle3CenterPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateTimeoutNormal,
-	Name := 'Arm1 Rotate Timeout Normal', Unit := 'ms', Variable := _ECID.Arm1RotateTimeoutNormal,
+	Name := 'Arm1 Rotate Timeout (Normal)', Unit := 'ms', Variable := _ECID.Arm1RotateTimeoutNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateTimeoutOPR,
-	Name := 'Arm1 Rotate Timeout OPR', Unit := 'ms', Variable := _ECID.Arm1RotateTimeoutOPR,
+	Name := 'Arm1 Rotate Timeout (OPR)', Unit := 'ms', Variable := _ECID.Arm1RotateTimeoutOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1ChemicalIndex,
 	Name := 'Arm1 Nozzle1 Chemical Index', Unit := '', Variable := _ECID.Arm1Nozzle1ChemicalIndex,
@@ -169,10 +172,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1FlowOffset,
 	Name := 'Arm1 Nozzle1 Flow Offset', Unit := '%', Variable := _ECID.Arm1Nozzle1FlowOffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 100);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CutDownSuckBackGapTime,
-	Name := 'Arm1 Nozzle1 CutDown SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1CutDownSuckBackGapTime,
+	Name := 'Arm1 Nozzle1 CutDown_SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1CutDownSuckBackGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1SuckbackPipeheadGapTime,
-	Name := 'Arm1 Nozzle1 Suckback Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1SuckbackPipeheadGapTime,
+	Name := 'Arm1 Nozzle1 Suckback_Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1SuckbackPipeheadGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1SuckbackPowerRate,
 	Name := 'Arm1 Nozzle1 Suckback Power Rate', Unit := '%', Variable := _ECID.Arm1Nozzle1SuckbackPowerRate,
@@ -184,20 +187,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1StableTime,
 	Name := 'Arm1 Nozzle1 Stable Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1FlowPositiveDevLimit,
-	Name := 'Arm1 Nozzle1 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle1FlowPositiveDevLimit,
+	Name := 'Arm1 Nozzle1 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle1FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1FlowNegativeDevLimit,
-	Name := 'Arm1 Nozzle1 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle1FlowNegativeDevLimit,
+	Name := 'Arm1 Nozzle1 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle1FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CirculatePumpSpeed,
 	Name := 'Arm1 Nozzle1 Circulate Pump Speed', Unit := 'rpm', Variable := _ECID.Arm1Nozzle1CirculatePumpSpeed,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CirculatePumpTimeout,
-	Name := 'Arm1 Nozzle1 Circulate Pump Timeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle1CirculatePumpTimeout,
+	Name := 'Arm1 Nozzle1 Circulate PumpTimeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle1CirculatePumpTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1PumpMaxSpeed,
-	Name := 'Arm1 Nozzle1 Pump Max Speed', Unit := 'rpm', Variable := _ECID.Arm1Nozzle1PumpMaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1HeaterEnable,
 	Name := 'Arm1 Nozzle1 Heater Enable', Unit := '', Variable := _ECID.Arm1Nozzle1HeaterEnable,
 	HasLimits := FALSE);
@@ -208,44 +208,11 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1TemperatureStableTime,
 	Name := 'Arm1 Nozzle1 Temperature Stable Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1TemperatureStableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1TemperaturePositiveDevLimit,
-	Name := 'Arm1 Nozzle1 Temperature Positive Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle1TemperaturePositiveDevLimit,
+	Name := 'Arm1 Nozzle1 Temperature +Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle1TemperaturePositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1TemperatureNegativeDevLimit,
-	Name := 'Arm1 Nozzle1 Temperature Negative Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle1TemperatureNegativeDevLimit,
+	Name := 'Arm1 Nozzle1 Temperature -Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle1TemperatureNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1PreflushEnable,
-	Name := 'Arm1 Nozzle1 Preflush Enable', Unit := '', Variable := _ECID.Arm1Nozzle1PreflushEnable,
-	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1PreflushIdleTime,
-	Name := 'Arm1 Nozzle1 Preflush Idle Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1PreflushIdleTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1PreflushFlushTime,
-	Name := 'Arm1 Nozzle1 Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1PreflushFlushTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1PreflushTimeout,
-	Name := 'Arm1 Nozzle1 Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle1PreflushTimeout,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CleanIdleEnable,
-	Name := 'Arm1 Nozzle1 Clean Idle Enable', Unit := '', Variable := _ECID.Arm1Nozzle1CleanIdleEnable,
-	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CleanIdleTime,
-	Name := 'Arm1 Nozzle1 Clean Idle Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1CleanIdleTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CleanWaferCountEnable,
-	Name := 'Arm1 Nozzle1 Clean Wafer Count Enable', Unit := '', Variable := _ECID.Arm1Nozzle1CleanWaferCountEnable,
-	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CleanWaferCount,
-	Name := 'Arm1 Nozzle1 Clean Wafer Count', Unit := 'wafer', Variable := _ECID.Arm1Nozzle1CleanWaferCount,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CleanSupplyTime,
-	Name := 'Arm1 Nozzle1 Clean Supply Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle1CleanSupplyTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CleanUpDownCycle,
-	Name := 'Arm1 Nozzle1 Clean Up Down Cycle', Unit := 'cycle', Variable := _ECID.Arm1Nozzle1CleanUpDownCycle,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1CleanTimeout,
-	Name := 'Arm1 Nozzle1 Clean Timeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle1CleanTimeout,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2ChemicalIndex,
 	Name := 'Arm1 Nozzle2 Chemical Index', Unit := '', Variable := _ECID.Arm1Nozzle2ChemicalIndex,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 10);
@@ -253,7 +220,7 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2FlowOffset,
 	Name := 'Arm1 Nozzle2 Flow Offset', Unit := '%', Variable := _ECID.Arm1Nozzle2FlowOffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 100);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2CutDownSuckBackGapTime,
-	Name := 'Arm1 Nozzle2 CutDown SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle2CutDownSuckBackGapTime,
+	Name := 'Arm1 Nozzle2 CutDown_SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle2CutDownSuckBackGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2SuckbackPowerRate,
 	Name := 'Arm1 Nozzle2 Suckback Power Rate', Unit := '%', Variable := _ECID.Arm1Nozzle2SuckbackPowerRate,
@@ -265,10 +232,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2StableTime,
 	Name := 'Arm1 Nozzle2 Stable Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle2StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2FlowPositiveDevLimit,
-	Name := 'Arm1 Nozzle2 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle2FlowPositiveDevLimit,
+	Name := 'Arm1 Nozzle2 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle2FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2FlowNegativeDevLimit,
-	Name := 'Arm1 Nozzle2 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle2FlowNegativeDevLimit,
+	Name := 'Arm1 Nozzle2 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle2FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3ChemicalIndex,
 	Name := 'Arm1 Nozzle3 Chemical Index', Unit := '', Variable := _ECID.Arm1Nozzle3ChemicalIndex,
@@ -277,10 +244,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3FlowOffset,
 	Name := 'Arm1 Nozzle3 Flow Offset', Unit := '%', Variable := _ECID.Arm1Nozzle3FlowOffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 100);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CutDownSuckBackGapTime,
-	Name := 'Arm1 Nozzle3 CutDown SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3CutDownSuckBackGapTime,
+	Name := 'Arm1 Nozzle3 CutDown_SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3CutDownSuckBackGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3SuckbackPipeheadGapTime,
-	Name := 'Arm1 Nozzle3 Suckback Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3SuckbackPipeheadGapTime,
+	Name := 'Arm1 Nozzle3 Suckback_Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3SuckbackPipeheadGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3SuckbackPowerRate,
 	Name := 'Arm1 Nozzle3 Suckback Power Rate', Unit := '%', Variable := _ECID.Arm1Nozzle3SuckbackPowerRate,
@@ -292,20 +259,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3StableTime,
 	Name := 'Arm1 Nozzle3 Stable Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3FlowPositiveDevLimit,
-	Name := 'Arm1 Nozzle3 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle3FlowPositiveDevLimit,
+	Name := 'Arm1 Nozzle3 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle3FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3FlowNegativeDevLimit,
-	Name := 'Arm1 Nozzle3 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle3FlowNegativeDevLimit,
+	Name := 'Arm1 Nozzle3 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm1Nozzle3FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CirculatePumpSpeed,
 	Name := 'Arm1 Nozzle3 Circulate Pump Speed', Unit := 'rpm', Variable := _ECID.Arm1Nozzle3CirculatePumpSpeed,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CirculatePumpTimeout,
-	Name := 'Arm1 Nozzle3 Circulate Pump Timeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle3CirculatePumpTimeout,
+	Name := 'Arm1 Nozzle3 Circulate PumpTimeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle3CirculatePumpTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3PumpMaxSpeed,
-	Name := 'Arm1 Nozzle3 Pump Max Speed', Unit := 'rpm', Variable := _ECID.Arm1Nozzle3PumpMaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3HeaterEnable,
 	Name := 'Arm1 Nozzle3 Heater Enable', Unit := '', Variable := _ECID.Arm1Nozzle3HeaterEnable,
 	HasLimits := FALSE);
@@ -316,49 +280,61 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3TemperatureStableTime,
 	Name := 'Arm1 Nozzle3 Temperature Stable Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3TemperatureStableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3TemperaturePositiveDevLimit,
-	Name := 'Arm1 Nozzle3 Temperature Positive Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle3TemperaturePositiveDevLimit,
+	Name := 'Arm1 Nozzle3 Temperature +Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle3TemperaturePositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3TemperatureNegativeDevLimit,
-	Name := 'Arm1 Nozzle3 Temperature Negative Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle3TemperatureNegativeDevLimit,
+	Name := 'Arm1 Nozzle3 Temperature -Dev Limit', Unit := 'degC', Variable := _ECID.Arm1Nozzle3TemperatureNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3PreflushEnable,
-	Name := 'Arm1 Nozzle3 Preflush Enable', Unit := '', Variable := _ECID.Arm1Nozzle3PreflushEnable,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushEnable,
+	Name := 'Arm1 Nozzle Preflush Enable', Unit := '', Variable := _ECID.Arm1NozzlePreflushEnable,
 	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3PreflushIdleTime,
-	Name := 'Arm1 Nozzle3 Preflush Idle Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3PreflushIdleTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushIdleTime,
+	Name := 'Arm1 Nozzle Preflush Idle Time', Unit := 'ms', Variable := _ECID.Arm1NozzlePreflushIdleTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3PreflushFlushTime,
-	Name := 'Arm1 Nozzle3 Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3PreflushFlushTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushFlushTime,
+	Name := 'Arm1 Nozzle Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm1NozzlePreflushFlushTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3PreflushTimeout,
-	Name := 'Arm1 Nozzle3 Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle3PreflushTimeout,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushTimeout,
+	Name := 'Arm1 Nozzle Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm1NozzlePreflushTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CleanIdleEnable,
-	Name := 'Arm1 Nozzle3 Clean Idle Enable', Unit := '', Variable := _ECID.Arm1Nozzle3CleanIdleEnable,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanIdleEnable,
+	Name := 'Arm1 Nozzle Clean Idle Enable', Unit := '', Variable := _ECID.Arm1NozzleCleanIdleEnable,
 	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CleanIdleTime,
-	Name := 'Arm1 Nozzle3 Clean Idle Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3CleanIdleTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanIdleTime,
+	Name := 'Arm1 Nozzle Clean Idle Time', Unit := 'ms', Variable := _ECID.Arm1NozzleCleanIdleTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CleanWaferCountEnable,
-	Name := 'Arm1 Nozzle3 Clean Wafer Count Enable', Unit := '', Variable := _ECID.Arm1Nozzle3CleanWaferCountEnable,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanWaferCountEnable,
+	Name := 'Arm1 Nozzle Clean Wafer Count Enable', Unit := '', Variable := _ECID.Arm1NozzleCleanWaferCountEnable,
 	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CleanWaferCount,
-	Name := 'Arm1 Nozzle3 Clean Wafer Count', Unit := 'wafer', Variable := _ECID.Arm1Nozzle3CleanWaferCount,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanWaferCount,
+	Name := 'Arm1 Nozzle Clean Wafer Count', Unit := '', Variable := _ECID.Arm1NozzleCleanWaferCount,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CleanSupplyTime,
-	Name := 'Arm1 Nozzle3 Clean Supply Time', Unit := 'ms', Variable := _ECID.Arm1Nozzle3CleanSupplyTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanUpPos,
+	Name := 'Arm1 Nozzle Clean Up Pos', Unit := 'mm', Variable := _ECID.Arm1NozzleCleanUpPos,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanN2SupplyTime,
+	Name := 'Arm1 Nozzle Clean N2 Supply Time', Unit := 'ms', Variable := _ECID.Arm1NozzleCleanN2SupplyTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CleanUpDownCycle,
-	Name := 'Arm1 Nozzle3 Clean Up Down Cycle', Unit := 'cycle', Variable := _ECID.Arm1Nozzle3CleanUpDownCycle,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanDICO2SupplyTime,
+	Name := 'Arm1 Nozzle Clean DICO2 Supply Time', Unit := 'ms', Variable := _ECID.Arm1NozzleCleanDICO2SupplyTime,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanUpDownCycle,
+	Name := 'Arm1 Nozzle Clean Up Down Cycle', Unit := '', Variable := _ECID.Arm1NozzleCleanUpDownCycle,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3CleanTimeout,
-	Name := 'Arm1 Nozzle3 Clean Timeout', Unit := 'ms', Variable := _ECID.Arm1Nozzle3CleanTimeout,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzleCleanTimeout,
+	Name := 'Arm1 Nozzle Clean Timeout', Unit := 'ms', Variable := _ECID.Arm1NozzleCleanTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePortNozzle1ChemicalName,
 	Name := 'Arm1 NozzlePort Nozzle1 Chemical Name', Unit := '', Variable := _ECID.Arm1NozzlePortNozzle1ChemicalName,
 	HasLimits := FALSE);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePortNozzle2ChemicalName,
 	Name := 'Arm1 NozzlePort Nozzle2 Chemical Name', Unit := '', Variable := _ECID.Arm1NozzlePortNozzle2ChemicalName,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePortDrain1Name,
+	Name := 'Arm1 NozzlePort Drain1 Name', Unit := '', Variable := _ECID.Arm1NozzlePortDrain1Name,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePortDrain2Name,
+	Name := 'Arm1 NozzlePort Drain2 Name', Unit := '', Variable := _ECID.Arm1NozzlePortDrain2Name,
 	HasLimits := FALSE);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePortNozzleTimeout,
 	Name := 'Arm1 NozzlePort Nozzle Timeout', Unit := 'ms', Variable := _ECID.Arm1NozzlePortNozzleTimeout,
@@ -378,10 +354,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftDec,
 	Name := 'Arm2 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Arm2LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftPositiveLimitPos,
-	Name := 'Arm2 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Arm2LiftPositiveLimitPos,
+	Name := 'Arm2 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Arm2LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftNegativeLimitPos,
-	Name := 'Arm2 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Arm2LiftNegativeLimitPos,
+	Name := 'Arm2 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Arm2LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftTopPos,
 	Name := 'Arm2 Lift Top Pos', Unit := 'mm', Variable := _ECID.Arm2LiftTopPos,
@@ -393,13 +369,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftTimeout,
 	Name := 'Arm2 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm2LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateSpeedNormal,
-	Name := 'Arm2 Rotate Speed Normal', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedNormal,
+	Name := 'Arm2 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateSpeedJog,
-	Name := 'Arm2 Rotate Speed Jog', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedJog,
+	Name := 'Arm2 Rotate Speed_Jog', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedJog,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateSpeedOPR,
-	Name := 'Arm2 Rotate Speed OPR', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedOPR,
+	Name := 'Arm2 Rotate Speed_OPR', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateOPROffset,
 	Name := 'Arm2 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm2RotateOPROffset,
@@ -414,10 +390,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateDec,
 	Name := 'Arm2 Rotate Dec', Unit := 'deg/s^2', Variable := _ECID.Arm2RotateDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 3600);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotatePositiveLimitPos,
-	Name := 'Arm2 Rotate Positive Limit Pos', Unit := 'deg', Variable := _ECID.Arm2RotatePositiveLimitPos,
+	Name := 'Arm2 Rotate Pos Limit Pos', Unit := 'deg', Variable := _ECID.Arm2RotatePositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateNegativeLimitPos,
-	Name := 'Arm2 Rotate Negative Limit Pos', Unit := 'deg', Variable := _ECID.Arm2RotateNegativeLimitPos,
+	Name := 'Arm2 Rotate Neg Limit Pos', Unit := 'deg', Variable := _ECID.Arm2RotateNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateNozzlePortPos,
 	Name := 'Arm2 Rotate Nozzle Port Pos', Unit := 'deg', Variable := _ECID.Arm2RotateNozzlePortPos,
@@ -432,10 +408,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateNozzle3CenterPos,
 	Name := 'Arm2 Rotate Nozzle3 Center Pos', Unit := 'deg', Variable := _ECID.Arm2RotateNozzle3CenterPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateTimeoutNormal,
-	Name := 'Arm2 Rotate Timeout Normal', Unit := 'ms', Variable := _ECID.Arm2RotateTimeoutNormal,
+	Name := 'Arm2 Rotate Timeout_Normal', Unit := 'ms', Variable := _ECID.Arm2RotateTimeoutNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateTimeoutOPR,
-	Name := 'Arm2 Rotate Timeout OPR', Unit := 'ms', Variable := _ECID.Arm2RotateTimeoutOPR,
+	Name := 'Arm2 Rotate Timeout_OPR', Unit := 'ms', Variable := _ECID.Arm2RotateTimeoutOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1ChemicalIndex,
 	Name := 'Arm2 Nozzle1 Chemical Index', Unit := '', Variable := _ECID.Arm2Nozzle1ChemicalIndex,
@@ -444,10 +420,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1FlowOffset,
 	Name := 'Arm2 Nozzle1 Flow Offset', Unit := '%', Variable := _ECID.Arm2Nozzle1FlowOffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 100);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CutDownSuckBackGapTime,
-	Name := 'Arm2 Nozzle1 CutDown SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1CutDownSuckBackGapTime,
+	Name := 'Arm2 Nozzle1 CutDown_SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1CutDownSuckBackGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1SuckbackPipeheadGapTime,
-	Name := 'Arm2 Nozzle1 Suckback Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1SuckbackPipeheadGapTime,
+	Name := 'Arm2 Nozzle1 Suckback_Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1SuckbackPipeheadGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1SuckbackPowerRate,
 	Name := 'Arm2 Nozzle1 Suckback Power Rate', Unit := '%', Variable := _ECID.Arm2Nozzle1SuckbackPowerRate,
@@ -459,20 +435,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1StableTime,
 	Name := 'Arm2 Nozzle1 Stable Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1FlowPositiveDevLimit,
-	Name := 'Arm2 Nozzle1 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle1FlowPositiveDevLimit,
+	Name := 'Arm2 Nozzle1 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle1FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1FlowNegativeDevLimit,
-	Name := 'Arm2 Nozzle1 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle1FlowNegativeDevLimit,
+	Name := 'Arm2 Nozzle1 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle1FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CirculatePumpSpeed,
 	Name := 'Arm2 Nozzle1 Circulate Pump Speed', Unit := 'rpm', Variable := _ECID.Arm2Nozzle1CirculatePumpSpeed,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CirculatePumpTimeout,
-	Name := 'Arm2 Nozzle1 Circulate Pump Timeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle1CirculatePumpTimeout,
+	Name := 'Arm2 Nozzle1 Circulate PumpTimeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle1CirculatePumpTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1PumpMaxSpeed,
-	Name := 'Arm2 Nozzle1 Pump Max Speed', Unit := 'rpm', Variable := _ECID.Arm2Nozzle1PumpMaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1HeaterEnable,
 	Name := 'Arm2 Nozzle1 Heater Enable', Unit := '', Variable := _ECID.Arm2Nozzle1HeaterEnable,
 	HasLimits := FALSE);
@@ -483,44 +456,11 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1TemperatureStableTime,
 	Name := 'Arm2 Nozzle1 Temperature Stable Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1TemperatureStableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1TemperaturePositiveDevLimit,
-	Name := 'Arm2 Nozzle1 Temperature Positive Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle1TemperaturePositiveDevLimit,
+	Name := 'Arm2 Nozzle1 Temperature +Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle1TemperaturePositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1TemperatureNegativeDevLimit,
-	Name := 'Arm2 Nozzle1 Temperature Negative Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle1TemperatureNegativeDevLimit,
+	Name := 'Arm2 Nozzle1 Temperature -Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle1TemperatureNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1PreflushEnable,
-	Name := 'Arm2 Nozzle1 Preflush Enable', Unit := '', Variable := _ECID.Arm2Nozzle1PreflushEnable,
-	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1PreflushIdleTime,
-	Name := 'Arm2 Nozzle1 Preflush Idle Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1PreflushIdleTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1PreflushFlushTime,
-	Name := 'Arm2 Nozzle1 Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1PreflushFlushTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1PreflushTimeout,
-	Name := 'Arm2 Nozzle1 Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle1PreflushTimeout,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CleanIdleEnable,
-	Name := 'Arm2 Nozzle1 Clean Idle Enable', Unit := '', Variable := _ECID.Arm2Nozzle1CleanIdleEnable,
-	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CleanIdleTime,
-	Name := 'Arm2 Nozzle1 Clean Idle Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1CleanIdleTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CleanWaferCountEnable,
-	Name := 'Arm2 Nozzle1 Clean Wafer Count Enable', Unit := '', Variable := _ECID.Arm2Nozzle1CleanWaferCountEnable,
-	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CleanWaferCount,
-	Name := 'Arm2 Nozzle1 Clean Wafer Count', Unit := 'wafer', Variable := _ECID.Arm2Nozzle1CleanWaferCount,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CleanSupplyTime,
-	Name := 'Arm2 Nozzle1 Clean Supply Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle1CleanSupplyTime,
-	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CleanUpDownCycle,
-	Name := 'Arm2 Nozzle1 Clean Up Down Cycle', Unit := 'cycle', Variable := _ECID.Arm2Nozzle1CleanUpDownCycle,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1CleanTimeout,
-	Name := 'Arm2 Nozzle1 Clean Timeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle1CleanTimeout,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2ChemicalIndex,
 	Name := 'Arm2 Nozzle2 Chemical Index', Unit := '', Variable := _ECID.Arm2Nozzle2ChemicalIndex,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 10);
@@ -528,7 +468,7 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2FlowOffset,
 	Name := 'Arm2 Nozzle2 Flow Offset', Unit := '%', Variable := _ECID.Arm2Nozzle2FlowOffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 100);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2CutDownSuckBackGapTime,
-	Name := 'Arm2 Nozzle2 CutDown SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle2CutDownSuckBackGapTime,
+	Name := 'Arm2 Nozzle2 CutDown_SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle2CutDownSuckBackGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2SuckbackPowerRate,
 	Name := 'Arm2 Nozzle2 Suckback Power Rate', Unit := '%', Variable := _ECID.Arm2Nozzle2SuckbackPowerRate,
@@ -540,10 +480,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2StableTime,
 	Name := 'Arm2 Nozzle2 Stable Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle2StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2FlowPositiveDevLimit,
-	Name := 'Arm2 Nozzle2 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle2FlowPositiveDevLimit,
+	Name := 'Arm2 Nozzle2 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle2FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2FlowNegativeDevLimit,
-	Name := 'Arm2 Nozzle2 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle2FlowNegativeDevLimit,
+	Name := 'Arm2 Nozzle2 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle2FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3ChemicalIndex,
 	Name := 'Arm2 Nozzle3 Chemical Index', Unit := '', Variable := _ECID.Arm2Nozzle3ChemicalIndex,
@@ -552,10 +492,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3FlowOffset,
 	Name := 'Arm2 Nozzle3 Flow Offset', Unit := '%', Variable := _ECID.Arm2Nozzle3FlowOffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 100);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CutDownSuckBackGapTime,
-	Name := 'Arm2 Nozzle3 CutDown SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3CutDownSuckBackGapTime,
+	Name := 'Arm2 Nozzle3 CutDown_SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3CutDownSuckBackGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3SuckbackPipeheadGapTime,
-	Name := 'Arm2 Nozzle3 Suckback Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3SuckbackPipeheadGapTime,
+	Name := 'Arm2 Nozzle3 Suckback_Pipehead Gap Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3SuckbackPipeheadGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3SuckbackPowerRate,
 	Name := 'Arm2 Nozzle3 Suckback Power Rate', Unit := '%', Variable := _ECID.Arm2Nozzle3SuckbackPowerRate,
@@ -567,20 +507,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3StableTime,
 	Name := 'Arm2 Nozzle3 Stable Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3FlowPositiveDevLimit,
-	Name := 'Arm2 Nozzle3 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle3FlowPositiveDevLimit,
+	Name := 'Arm2 Nozzle3 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle3FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3FlowNegativeDevLimit,
-	Name := 'Arm2 Nozzle3 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle3FlowNegativeDevLimit,
+	Name := 'Arm2 Nozzle3 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm2Nozzle3FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CirculatePumpSpeed,
 	Name := 'Arm2 Nozzle3 Circulate Pump Speed', Unit := 'rpm', Variable := _ECID.Arm2Nozzle3CirculatePumpSpeed,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CirculatePumpTimeout,
-	Name := 'Arm2 Nozzle3 Circulate Pump Timeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle3CirculatePumpTimeout,
+	Name := 'Arm2 Nozzle3 Circulate PumpTimeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle3CirculatePumpTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3PumpMaxSpeed,
-	Name := 'Arm2 Nozzle3 Pump Max Speed', Unit := 'rpm', Variable := _ECID.Arm2Nozzle3PumpMaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 15000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3HeaterEnable,
 	Name := 'Arm2 Nozzle3 Heater Enable', Unit := '', Variable := _ECID.Arm2Nozzle3HeaterEnable,
 	HasLimits := FALSE);
@@ -591,49 +528,61 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3TemperatureStableTime,
 	Name := 'Arm2 Nozzle3 Temperature Stable Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3TemperatureStableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3TemperaturePositiveDevLimit,
-	Name := 'Arm2 Nozzle3 Temperature Positive Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle3TemperaturePositiveDevLimit,
+	Name := 'Arm2 Nozzle3 Temperature +Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle3TemperaturePositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3TemperatureNegativeDevLimit,
-	Name := 'Arm2 Nozzle3 Temperature Negative Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle3TemperatureNegativeDevLimit,
+	Name := 'Arm2 Nozzle3 Temperature -Dev Limit', Unit := 'degC', Variable := _ECID.Arm2Nozzle3TemperatureNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 20);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3PreflushEnable,
-	Name := 'Arm2 Nozzle3 Preflush Enable', Unit := '', Variable := _ECID.Arm2Nozzle3PreflushEnable,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushEnable,
+	Name := 'Arm2 Nozzle Preflush Enable', Unit := '', Variable := _ECID.Arm2NozzlePreflushEnable,
 	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3PreflushIdleTime,
-	Name := 'Arm2 Nozzle3 Preflush Idle Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3PreflushIdleTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushIdleTime,
+	Name := 'Arm2 Nozzle Preflush Idle Time', Unit := 'ms', Variable := _ECID.Arm2NozzlePreflushIdleTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3PreflushFlushTime,
-	Name := 'Arm2 Nozzle3 Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3PreflushFlushTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushFlushTime,
+	Name := 'Arm2 Nozzle Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm2NozzlePreflushFlushTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3PreflushTimeout,
-	Name := 'Arm2 Nozzle3 Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle3PreflushTimeout,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushTimeout,
+	Name := 'Arm2 Nozzle Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm2NozzlePreflushTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CleanIdleEnable,
-	Name := 'Arm2 Nozzle3 Clean Idle Enable', Unit := '', Variable := _ECID.Arm2Nozzle3CleanIdleEnable,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanIdleEnable,
+	Name := 'Arm2 Nozzle Clean Idle Enable', Unit := '', Variable := _ECID.Arm2NozzleCleanIdleEnable,
 	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CleanIdleTime,
-	Name := 'Arm2 Nozzle3 Clean Idle Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3CleanIdleTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanIdleTime,
+	Name := 'Arm2 Nozzle Clean Idle Time', Unit := 'ms', Variable := _ECID.Arm2NozzleCleanIdleTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CleanWaferCountEnable,
-	Name := 'Arm2 Nozzle3 Clean Wafer Count Enable', Unit := '', Variable := _ECID.Arm2Nozzle3CleanWaferCountEnable,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanWaferCountEnable,
+	Name := 'Arm2 Nozzle Clean Wafer Count Enable', Unit := '', Variable := _ECID.Arm2NozzleCleanWaferCountEnable,
 	HasLimits := FALSE);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CleanWaferCount,
-	Name := 'Arm2 Nozzle3 Clean Wafer Count', Unit := 'wafer', Variable := _ECID.Arm2Nozzle3CleanWaferCount,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanWaferCount,
+	Name := 'Arm2 Nozzle Clean Wafer Count', Unit := '', Variable := _ECID.Arm2NozzleCleanWaferCount,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CleanSupplyTime,
-	Name := 'Arm2 Nozzle3 Clean Supply Time', Unit := 'ms', Variable := _ECID.Arm2Nozzle3CleanSupplyTime,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanUpPos,
+	Name := 'Arm2 Nozzle Clean Up Pos', Unit := 'mm', Variable := _ECID.Arm2NozzleCleanUpPos,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanN2SupplyTime,
+	Name := 'Arm2 Nozzle Clean N2 Supply Time', Unit := 'ms', Variable := _ECID.Arm2NozzleCleanN2SupplyTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CleanUpDownCycle,
-	Name := 'Arm2 Nozzle3 Clean Up Down Cycle', Unit := 'cycle', Variable := _ECID.Arm2Nozzle3CleanUpDownCycle,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanDICO2SupplyTime,
+	Name := 'Arm2 Nozzle Clean DICO2 Supply Time', Unit := 'ms', Variable := _ECID.Arm2NozzleCleanDICO2SupplyTime,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanUpDownCycle,
+	Name := 'Arm2 Nozzle Clean Up Down Cycle', Unit := '', Variable := _ECID.Arm2NozzleCleanUpDownCycle,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 100);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3CleanTimeout,
-	Name := 'Arm2 Nozzle3 Clean Timeout', Unit := 'ms', Variable := _ECID.Arm2Nozzle3CleanTimeout,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzleCleanTimeout,
+	Name := 'Arm2 Nozzle Clean Timeout', Unit := 'ms', Variable := _ECID.Arm2NozzleCleanTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePortNozzle1ChemicalName,
 	Name := 'Arm2 NozzlePort Nozzle1 Chemical Name', Unit := '', Variable := _ECID.Arm2NozzlePortNozzle1ChemicalName,
 	HasLimits := FALSE);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePortNozzle2ChemicalName,
 	Name := 'Arm2 NozzlePort Nozzle2 Chemical Name', Unit := '', Variable := _ECID.Arm2NozzlePortNozzle2ChemicalName,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePortDrain1Name,
+	Name := 'Arm2 NozzlePort Drain1 Name', Unit := '', Variable := _ECID.Arm2NozzlePortDrain1Name,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePortDrain2Name,
+	Name := 'Arm2 NozzlePort Drain2 Name', Unit := '', Variable := _ECID.Arm2NozzlePortDrain2Name,
 	HasLimits := FALSE);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePortNozzleTimeout,
 	Name := 'Arm2 NozzlePort Nozzle Timeout', Unit := 'ms', Variable := _ECID.Arm2NozzlePortNozzleTimeout,
@@ -653,10 +602,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftDec,
 	Name := 'Arm3 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Arm3LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftPositiveLimitPos,
-	Name := 'Arm3 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Arm3LiftPositiveLimitPos,
+	Name := 'Arm3 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Arm3LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftNegativeLimitPos,
-	Name := 'Arm3 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Arm3LiftNegativeLimitPos,
+	Name := 'Arm3 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Arm3LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftTopPos,
 	Name := 'Arm3 Lift Top Pos', Unit := 'mm', Variable := _ECID.Arm3LiftTopPos,
@@ -668,13 +617,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftTimeout,
 	Name := 'Arm3 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm3LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateSpeedNormal,
-	Name := 'Arm3 Rotate Speed Normal', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedNormal,
+	Name := 'Arm3 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateSpeedJog,
-	Name := 'Arm3 Rotate Speed Jog', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedJog,
+	Name := 'Arm3 Rotate Speed_Jog', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedJog,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateSpeedOPR,
-	Name := 'Arm3 Rotate Speed OPR', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedOPR,
+	Name := 'Arm3 Rotate Speed_OPR', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateOPROffset,
 	Name := 'Arm3 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm3RotateOPROffset,
@@ -689,10 +638,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateDec,
 	Name := 'Arm3 Rotate Dec', Unit := 'deg/s^2', Variable := _ECID.Arm3RotateDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 3600);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotatePositiveLimitPos,
-	Name := 'Arm3 Rotate Positive Limit Pos', Unit := 'deg', Variable := _ECID.Arm3RotatePositiveLimitPos,
+	Name := 'Arm3 Rotate Pos Limit Pos', Unit := 'deg', Variable := _ECID.Arm3RotatePositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateNegativeLimitPos,
-	Name := 'Arm3 Rotate Negative Limit Pos', Unit := 'deg', Variable := _ECID.Arm3RotateNegativeLimitPos,
+	Name := 'Arm3 Rotate Neg Limit Pos', Unit := 'deg', Variable := _ECID.Arm3RotateNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateNozzlePortPos,
 	Name := 'Arm3 Rotate Nozzle Port Pos', Unit := 'deg', Variable := _ECID.Arm3RotateNozzlePortPos,
@@ -704,10 +653,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateNozzle2CenterPos,
 	Name := 'Arm3 Rotate Nozzle2 Center Pos', Unit := 'deg', Variable := _ECID.Arm3RotateNozzle2CenterPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateTimeoutNormal,
-	Name := 'Arm3 Rotate Timeout Normal', Unit := 'ms', Variable := _ECID.Arm3RotateTimeoutNormal,
+	Name := 'Arm3 Rotate Timeout_Normal', Unit := 'ms', Variable := _ECID.Arm3RotateTimeoutNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateTimeoutOPR,
-	Name := 'Arm3 Rotate Timeout OPR', Unit := 'ms', Variable := _ECID.Arm3RotateTimeoutOPR,
+	Name := 'Arm3 Rotate Timeout_OPR', Unit := 'ms', Variable := _ECID.Arm3RotateTimeoutOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle1ChemicalIndex,
 	Name := 'Arm3 Nozzle1 Chemical Index', Unit := '', Variable := _ECID.Arm3Nozzle1ChemicalIndex,
@@ -716,7 +665,7 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle1FlowOffset,
 	Name := 'Arm3 Nozzle1 Flow Offset', Unit := '%', Variable := _ECID.Arm3Nozzle1FlowOffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 100);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle1CutDownSuckBackGapTime,
-	Name := 'Arm3 Nozzle1 CutDown SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm3Nozzle1CutDownSuckBackGapTime,
+	Name := 'Arm3 Nozzle1 CutDown_SuckBack Gap Time', Unit := 'ms', Variable := _ECID.Arm3Nozzle1CutDownSuckBackGapTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 60000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle1SuckbackPowerRate,
 	Name := 'Arm3 Nozzle1 Suckback Power Rate', Unit := '%', Variable := _ECID.Arm3Nozzle1SuckbackPowerRate,
@@ -728,10 +677,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle1StableTime,
 	Name := 'Arm3 Nozzle1 Stable Time', Unit := 'ms', Variable := _ECID.Arm3Nozzle1StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle1FlowPositiveDevLimit,
-	Name := 'Arm3 Nozzle1 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle1FlowPositiveDevLimit,
+	Name := 'Arm3 Nozzle1 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle1FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle1FlowNegativeDevLimit,
-	Name := 'Arm3 Nozzle1 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle1FlowNegativeDevLimit,
+	Name := 'Arm3 Nozzle1 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle1FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle2ChemicalIndex,
 	Name := 'Arm3 Nozzle2 Chemical Index', Unit := '', Variable := _ECID.Arm3Nozzle2ChemicalIndex,
@@ -746,10 +695,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle2StableTime,
 	Name := 'Arm3 Nozzle2 Stable Time', Unit := 'ms', Variable := _ECID.Arm3Nozzle2StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle2FlowPositiveDevLimit,
-	Name := 'Arm3 Nozzle2 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle2FlowPositiveDevLimit,
+	Name := 'Arm3 Nozzle2 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle2FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle2FlowNegativeDevLimit,
-	Name := 'Arm3 Nozzle2 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle2FlowNegativeDevLimit,
+	Name := 'Arm3 Nozzle2 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle2FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 
 // Arm4
@@ -763,10 +712,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftDec,
 	Name := 'Arm4 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Arm4LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftPositiveLimitPos,
-	Name := 'Arm4 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Arm4LiftPositiveLimitPos,
+	Name := 'Arm4 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Arm4LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftNegativeLimitPos,
-	Name := 'Arm4 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Arm4LiftNegativeLimitPos,
+	Name := 'Arm4 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Arm4LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftTopPos,
 	Name := 'Arm4 Lift Top Pos', Unit := 'mm', Variable := _ECID.Arm4LiftTopPos,
@@ -778,13 +727,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftTimeout,
 	Name := 'Arm4 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm4LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateSpeedNormal,
-	Name := 'Arm4 Rotate Speed Normal', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedNormal,
+	Name := 'Arm4 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateSpeedJog,
-	Name := 'Arm4 Rotate Speed Jog', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedJog,
+	Name := 'Arm4 Rotate Speed_Jog', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedJog,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateSpeedOPR,
-	Name := 'Arm4 Rotate Speed OPR', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedOPR,
+	Name := 'Arm4 Rotate Speed_OPR', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateOPROffset,
 	Name := 'Arm4 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm4RotateOPROffset,
@@ -799,10 +748,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateDec,
 	Name := 'Arm4 Rotate Dec', Unit := 'deg/s^2', Variable := _ECID.Arm4RotateDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 3600);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotatePositiveLimitPos,
-	Name := 'Arm4 Rotate Positive Limit Pos', Unit := 'deg', Variable := _ECID.Arm4RotatePositiveLimitPos,
+	Name := 'Arm4 Rotate Pos Limit Pos', Unit := 'deg', Variable := _ECID.Arm4RotatePositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateNegativeLimitPos,
-	Name := 'Arm4 Rotate Negative Limit Pos', Unit := 'deg', Variable := _ECID.Arm4RotateNegativeLimitPos,
+	Name := 'Arm4 Rotate Neg Limit Pos', Unit := 'deg', Variable := _ECID.Arm4RotateNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateNozzlePortPos,
 	Name := 'Arm4 Rotate Nozzle Port Pos', Unit := 'deg', Variable := _ECID.Arm4RotateNozzlePortPos,
@@ -811,10 +760,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateNozzle1CenterPos,
 	Name := 'Arm4 Rotate Nozzle1 Center Pos', Unit := 'deg', Variable := _ECID.Arm4RotateNozzle1CenterPos,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateTimeoutNormal,
-	Name := 'Arm4 Rotate Timeout Normal', Unit := 'ms', Variable := _ECID.Arm4RotateTimeoutNormal,
+	Name := 'Arm4 Rotate Timeout_Normal', Unit := 'ms', Variable := _ECID.Arm4RotateTimeoutNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateTimeoutOPR,
-	Name := 'Arm4 Rotate Timeout OPR', Unit := 'ms', Variable := _ECID.Arm4RotateTimeoutOPR,
+	Name := 'Arm4 Rotate Timeout_OPR', Unit := 'ms', Variable := _ECID.Arm4RotateTimeoutOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4Nozzle1ChemicalIndex,
 	Name := 'Arm4 Nozzle1 Chemical Index', Unit := '', Variable := _ECID.Arm4Nozzle1ChemicalIndex,
@@ -829,18 +778,18 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4Nozzle1StableTime,
 	Name := 'Arm4 Nozzle1 Stable Time', Unit := 'ms', Variable := _ECID.Arm4Nozzle1StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4Nozzle1FlowPositiveDevLimit,
-	Name := 'Arm4 Nozzle1 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.Arm4Nozzle1FlowPositiveDevLimit,
+	Name := 'Arm4 Nozzle1 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.Arm4Nozzle1FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4Nozzle1FlowNegativeDevLimit,
-	Name := 'Arm4 Nozzle1 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.Arm4Nozzle1FlowNegativeDevLimit,
+	Name := 'Arm4 Nozzle1 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm4Nozzle1FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 
 // Cup1
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1LiftSpeedJog,
-	Name := 'Cup1 Lift Speed Jog', Unit := 'mm/s', Variable := _ECID.Cup1LiftSpeedJog,
+	Name := 'Cup1 Lift Speed (Jog)', Unit := 'mm/s', Variable := _ECID.Cup1LiftSpeedJog,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1LiftSpeedNormal,
-	Name := 'Cup1 Lift Speed Normal', Unit := 'mm/s', Variable := _ECID.Cup1LiftSpeedNormal,
+	Name := 'Cup1 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Cup1LiftSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1LiftAcc,
 	Name := 'Cup1 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Cup1LiftAcc,
@@ -849,10 +798,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1LiftDec,
 	Name := 'Cup1 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Cup1LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1LiftPositiveLimitPos,
-	Name := 'Cup1 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Cup1LiftPositiveLimitPos,
+	Name := 'Cup1 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Cup1LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1LiftNegativeLimitPos,
-	Name := 'Cup1 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Cup1LiftNegativeLimitPos,
+	Name := 'Cup1 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Cup1LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1LiftTopPos,
 	Name := 'Cup1 Lift Top Pos', Unit := 'mm', Variable := _ECID.Cup1LiftTopPos,
@@ -875,10 +824,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup1Drain2Name,
 
 // Cup2
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2LiftSpeedJog,
-	Name := 'Cup2 Lift Speed Jog', Unit := 'mm/s', Variable := _ECID.Cup2LiftSpeedJog,
+	Name := 'Cup2 Lift Speed (Jog)', Unit := 'mm/s', Variable := _ECID.Cup2LiftSpeedJog,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2LiftSpeedNormal,
-	Name := 'Cup2 Lift Speed Normal', Unit := 'mm/s', Variable := _ECID.Cup2LiftSpeedNormal,
+	Name := 'Cup2 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Cup2LiftSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2LiftAcc,
 	Name := 'Cup2 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Cup2LiftAcc,
@@ -887,10 +836,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2LiftDec,
 	Name := 'Cup2 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Cup2LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2LiftPositiveLimitPos,
-	Name := 'Cup2 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Cup2LiftPositiveLimitPos,
+	Name := 'Cup2 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Cup2LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2LiftNegativeLimitPos,
-	Name := 'Cup2 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Cup2LiftNegativeLimitPos,
+	Name := 'Cup2 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Cup2LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2LiftTopPos,
 	Name := 'Cup2 Lift Top Pos', Unit := 'mm', Variable := _ECID.Cup2LiftTopPos,
@@ -916,10 +865,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup2Drain3Name,
 
 // Cup3
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3LiftSpeedJog,
-	Name := 'Cup3 Lift Speed Jog', Unit := 'mm/s', Variable := _ECID.Cup3LiftSpeedJog,
+	Name := 'Cup3 Lift Speed (Jog)', Unit := 'mm/s', Variable := _ECID.Cup3LiftSpeedJog,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3LiftSpeedNormal,
-	Name := 'Cup3 Lift Speed Normal', Unit := 'mm/s', Variable := _ECID.Cup3LiftSpeedNormal,
+	Name := 'Cup3 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Cup3LiftSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3LiftAcc,
 	Name := 'Cup3 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Cup3LiftAcc,
@@ -928,10 +877,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3LiftDec,
 	Name := 'Cup3 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Cup3LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3LiftPositiveLimitPos,
-	Name := 'Cup3 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Cup3LiftPositiveLimitPos,
+	Name := 'Cup3 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Cup3LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3LiftNegativeLimitPos,
-	Name := 'Cup3 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Cup3LiftNegativeLimitPos,
+	Name := 'Cup3 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Cup3LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3LiftTopPos,
 	Name := 'Cup3 Lift Top Pos', Unit := 'mm', Variable := _ECID.Cup3LiftTopPos,
@@ -954,10 +903,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup3Drain2Name,
 
 // Cup4
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftSpeedJog,
-	Name := 'Cup4 Lift Speed Jog', Unit := 'mm/s', Variable := _ECID.Cup4LiftSpeedJog,
+	Name := 'Cup4 Lift Speed (Jog)', Unit := 'mm/s', Variable := _ECID.Cup4LiftSpeedJog,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftSpeedNormal,
-	Name := 'Cup4 Lift Speed Normal', Unit := 'mm/s', Variable := _ECID.Cup4LiftSpeedNormal,
+	Name := 'Cup4 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Cup4LiftSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftAcc,
 	Name := 'Cup4 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Cup4LiftAcc,
@@ -966,10 +915,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftDec,
 	Name := 'Cup4 Lift Dec', Unit := 'mm/s^2', Variable := _ECID.Cup4LiftDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftPositiveLimitPos,
-	Name := 'Cup4 Lift Positive Limit Pos', Unit := 'mm', Variable := _ECID.Cup4LiftPositiveLimitPos,
+	Name := 'Cup4 Lift Pos. Limit Pos', Unit := 'mm', Variable := _ECID.Cup4LiftPositiveLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftNegativeLimitPos,
-	Name := 'Cup4 Lift Negative Limit Pos', Unit := 'mm', Variable := _ECID.Cup4LiftNegativeLimitPos,
+	Name := 'Cup4 Lift Neg. Limit Pos', Unit := 'mm', Variable := _ECID.Cup4LiftNegativeLimitPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftTopPos,
 	Name := 'Cup4 Lift Top Pos', Unit := 'mm', Variable := _ECID.Cup4LiftTopPos,
@@ -986,10 +935,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftTimeout,
 
 // Holder
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateSpeedNormal,
-	Name := 'Holder Rotate Speed Normal', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedNormal,
+	Name := 'Holder Rotate Speed (Normal)', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateSpeedOPR,
-	Name := 'Holder Rotate Speed OPR', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedOPR,
+	Name := 'Holder Rotate Speed (OPR)', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateOPROffset,
 	Name := 'Holder Rotate OPR Offset', Unit := 'deg', Variable := _ECID.HolderRotateOPROffset,
@@ -1000,24 +949,45 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateAcc,
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateDec,
 	Name := 'Holder Rotate Dec', Unit := 'deg/s^2', Variable := _ECID.HolderRotateDec,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 36000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateLDULDPos,
+	Name := 'Holder Rotate LD/ULD Pos', Unit := 'deg', Variable := _ECID.HolderRotateLDULDPos,
+	HasLimits := FALSE);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateTimeoutOPR,
-	Name := 'Holder Rotate Timeout OPR', Unit := 'ms', Variable := _ECID.HolderRotateTimeoutOPR,
+	Name := 'Holder Rotate Timeout (OPR)', Unit := 'ms', Variable := _ECID.HolderRotateTimeoutOPR,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateTimeoutNormal,
-	Name := 'Holder Rotate Timeout Normal', Unit := 'ms', Variable := _ECID.HolderRotateTimeoutNormal,
+	Name := 'Holder Rotate Timeout (Normal)', Unit := 'ms', Variable := _ECID.HolderRotateTimeoutNormal,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateStableTime,
 	Name := 'Holder Rotate Stable Time', Unit := 'ms', Variable := _ECID.HolderRotateStableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateSpeedPositiveDevLimit,
-	Name := 'Holder Rotate Speed Positive Dev Limit', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedPositiveDevLimit,
+	Name := 'Holder Rotate Speed +Dev Limit', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateSpeedNegativeDevLimit,
-	Name := 'Holder Rotate Speed Negative Dev Limit', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedNegativeDevLimit,
+	Name := 'Holder Rotate Speed -Dev Limit', Unit := 'rpm', Variable := _ECID.HolderRotateSpeedNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 6000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumTimeout,
-	Name := 'Holder Vacuum Timeout', Unit := 'ms', Variable := _ECID.HolderVacuumTimeout,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumTimeoutEstablish,
+	Name := 'Holder Vacuum Timeout (Establish)', Unit := 'ms', Variable := _ECID.HolderVacuumTimeoutEstablish,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumTimeoutRelease,
+	Name := 'Holder Vacuum Timeout (Release)', Unit := 'ms', Variable := _ECID.HolderVacuumTimeoutRelease,
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumSetPressure,
+	Name := 'Holder Vacuum Set Pressure', Unit := 'Pa', Variable := _ECID.HolderVacuumSetPressure,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumPositiveDevLimitAlarm,
+	Name := 'Holder Vacuum +Dev Limit (Alarm)', Unit := 'Pa', Variable := _ECID.HolderVacuumPositiveDevLimitAlarm,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := LREAL#1.7976931348623157E+308);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumNegativeDevLimitAlarm,
+	Name := 'Holder Vacuum -Dev Limit (Alarm)', Unit := 'Pa', Variable := _ECID.HolderVacuumNegativeDevLimitAlarm,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := LREAL#1.7976931348623157E+308);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumPositiveDevLimitWarning,
+	Name := 'Holder Vacuum +Dev Limit (Warning)', Unit := 'Pa', Variable := _ECID.HolderVacuumPositiveDevLimitWarning,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := LREAL#1.7976931348623157E+308);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderVacuumNegativeDevLimitWarning,
+	Name := 'Holder Vacuum -Dev Limit (Warning)', Unit := 'Pa', Variable := _ECID.HolderVacuumNegativeDevLimitWarning,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := LREAL#1.7976931348623157E+308);
 
 // Fixed Nozzle1
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle1ChemicalName,
@@ -1033,10 +1003,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle1StableTime,
 	Name := 'Fixed Nozzle1 Stable Time', Unit := 'ms', Variable := _ECID.FixedNozzle1StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle1FlowPositiveDevLimit,
-	Name := 'Fixed Nozzle1 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle1FlowPositiveDevLimit,
+	Name := 'Fixed Nozzle1 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle1FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle1FlowNegativeDevLimit,
-	Name := 'Fixed Nozzle1 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle1FlowNegativeDevLimit,
+	Name := 'Fixed Nozzle1 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle1FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 
 // Fixed Nozzle2
@@ -1053,10 +1023,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle2StableTime,
 	Name := 'Fixed Nozzle2 Stable Time', Unit := 'ms', Variable := _ECID.FixedNozzle2StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle2FlowPositiveDevLimit,
-	Name := 'Fixed Nozzle2 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle2FlowPositiveDevLimit,
+	Name := 'Fixed Nozzle2 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle2FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle2FlowNegativeDevLimit,
-	Name := 'Fixed Nozzle2 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle2FlowNegativeDevLimit,
+	Name := 'Fixed Nozzle2 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle2FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 
 // Fixed Nozzle3
@@ -1073,10 +1043,10 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle3StableTime,
 	Name := 'Fixed Nozzle3 Stable Time', Unit := 'ms', Variable := _ECID.FixedNozzle3StableTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle3FlowPositiveDevLimit,
-	Name := 'Fixed Nozzle3 Flow Positive Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle3FlowPositiveDevLimit,
+	Name := 'Fixed Nozzle3 Flow +Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle3FlowPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FixedNozzle3FlowNegativeDevLimit,
-	Name := 'Fixed Nozzle3 Flow Negative Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle3FlowNegativeDevLimit,
+	Name := 'Fixed Nozzle3 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.FixedNozzle3FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 
 // Outside Ring
@@ -1086,76 +1056,55 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.OutsideRingLiftTimeout,
 
 // Exhaust
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan1PressureIdle,
-	Name := 'Exhaust Fan1 Pressure Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan1PressureIdle,
+	Name := 'Exhaust Fan1 Pressure_Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan1PressureIdle,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan1PressureProcess,
-	Name := 'Exhaust Fan1 Pressure Process', Unit := 'Pa', Variable := _ECID.ExhaustFan1PressureProcess,
+	Name := 'Exhaust Fan1 Pressure_Process', Unit := 'Pa', Variable := _ECID.ExhaustFan1PressureProcess,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan1PressureSpinDry,
-	Name := 'Exhaust Fan1 Pressure SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan1PressureSpinDry,
+	Name := 'Exhaust Fan1 Pressure_SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan1PressureSpinDry,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan1MaxSpeed,
-	Name := 'Exhaust Fan1 Max Speed', Unit := 'rpm', Variable := _ECID.ExhaustFan1MaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan1Timeout,
 	Name := 'Exhaust Fan1 Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan1Timeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan1CleanNozzleTimeout,
-	Name := 'Exhaust Fan1 Clean Nozzle Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan1CleanNozzleTimeout,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan2PressureIdle,
-	Name := 'Exhaust Fan2 Pressure Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan2PressureIdle,
+	Name := 'Exhaust Fan2 Pressure_Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan2PressureIdle,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan2PressureProcess,
-	Name := 'Exhaust Fan2 Pressure Process', Unit := 'Pa', Variable := _ECID.ExhaustFan2PressureProcess,
+	Name := 'Exhaust Fan2 Pressure_Process', Unit := 'Pa', Variable := _ECID.ExhaustFan2PressureProcess,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan2PressureSpinDry,
-	Name := 'Exhaust Fan2 Pressure SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan2PressureSpinDry,
+	Name := 'Exhaust Fan2 Pressure_SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan2PressureSpinDry,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan2MaxSpeed,
-	Name := 'Exhaust Fan2 Max Speed', Unit := 'rpm', Variable := _ECID.ExhaustFan2MaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan2Timeout,
 	Name := 'Exhaust Fan2 Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan2Timeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan2CleanNozzleTimeout,
-	Name := 'Exhaust Fan2 Clean Nozzle Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan2CleanNozzleTimeout,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan3PressureIdle,
-	Name := 'Exhaust Fan3 Pressure Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan3PressureIdle,
+	Name := 'Exhaust Fan3 Pressure_Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan3PressureIdle,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan3PressureProcess,
-	Name := 'Exhaust Fan3 Pressure Process', Unit := 'Pa', Variable := _ECID.ExhaustFan3PressureProcess,
+	Name := 'Exhaust Fan3 Pressure_Process', Unit := 'Pa', Variable := _ECID.ExhaustFan3PressureProcess,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan3PressureSpinDry,
-	Name := 'Exhaust Fan3 Pressure SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan3PressureSpinDry,
+	Name := 'Exhaust Fan3 Pressure_SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan3PressureSpinDry,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan3MaxSpeed,
-	Name := 'Exhaust Fan3 Max Speed', Unit := 'rpm', Variable := _ECID.ExhaustFan3MaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan3Timeout,
 	Name := 'Exhaust Fan3 Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan3Timeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan3CleanNozzleTimeout,
-	Name := 'Exhaust Fan3 Clean Nozzle Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan3CleanNozzleTimeout,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan4PressureIdle,
-	Name := 'Exhaust Fan4 Pressure Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan4PressureIdle,
+	Name := 'Exhaust Fan4 Pressure_Idle', Unit := 'Pa', Variable := _ECID.ExhaustFan4PressureIdle,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan4PressureProcess,
-	Name := 'Exhaust Fan4 Pressure Process', Unit := 'Pa', Variable := _ECID.ExhaustFan4PressureProcess,
+	Name := 'Exhaust Fan4 Pressure_Process', Unit := 'Pa', Variable := _ECID.ExhaustFan4PressureProcess,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan4PressureSpinDry,
-	Name := 'Exhaust Fan4 Pressure SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan4PressureSpinDry,
+	Name := 'Exhaust Fan4 Pressure_SpinDry', Unit := 'Pa', Variable := _ECID.ExhaustFan4PressureSpinDry,
 	HasLimits := TRUE, LowerLimit := -5000, UpperLimit := 5000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan4MaxSpeed,
-	Name := 'Exhaust Fan4 Max Speed', Unit := 'rpm', Variable := _ECID.ExhaustFan4MaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan4Timeout,
 	Name := 'Exhaust Fan4 Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan4Timeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFan4CleanNozzleTimeout,
-	Name := 'Exhaust Fan4 Clean Nozzle Timeout', Unit := 'ms', Variable := _ECID.ExhaustFan4CleanNozzleTimeout,
+M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustFanCleanNozzleTimeout,
+	Name := 'Exhaust Fan Clean Nozzle Timeout', Unit := 'ms', Variable := _ECID.ExhaustFanCleanNozzleTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.ExhaustDamperTimeout,
 	Name := 'Exhaust Damper Timeout', Unit := 'ms', Variable := _ECID.ExhaustDamperTimeout,
@@ -1173,17 +1122,14 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.FFUEnable,
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FFUSpeed,
 	Name := 'FFU Speed', Unit := 'rpm', Variable := _ECID.FFUSpeed,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 6000);
-M_RegisterConfigParam(Id := E_Chamber1_ECID.FFUMaxSpeed,
-	Name := 'FFU Max Speed', Unit := 'rpm', Variable := _ECID.FFUMaxSpeed,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FFUStableTime,
 	Name := 'FFU Stable Time', Unit := 'ms', Variable := _ECID.FFUStableTime,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FFUSpeedPositiveDevLimit,
-	Name := 'FFU Speed Positive Dev Limit', Unit := 'rpm', Variable := _ECID.FFUSpeedPositiveDevLimit,
+	Name := 'FFU Speed +Dev Limit', Unit := 'rpm', Variable := _ECID.FFUSpeedPositiveDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 6000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.FFUSpeedNegativeDevLimit,
-	Name := 'FFU Speed Negative Dev Limit', Unit := 'rpm', Variable := _ECID.FFUSpeedNegativeDevLimit,
+	Name := 'FFU Speed -Dev Limit', Unit := 'rpm', Variable := _ECID.FFUSpeedNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 6000);
 
 // Chemical1

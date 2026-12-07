@@ -6,7 +6,7 @@ STRUCT
 	AcidDropOffset : LREAL; // 單位：deg。
 	StrokePositiveLimit : LREAL; // 單位：deg。
 	StrokeNegativeLimit : LREAL; // 單位：deg。
-	SpeedAtPosition : ARRAY[1..Param_Chamber.MaxRecipeSpeedPointCount] OF LREAL; // 單位：RPM；由負行程極限依序排列至正行程極限。
+	SpeedAtPosition : ARRAY[1..GVL_Constant.MaxRecipeSpeedPointCount] OF LREAL; // 單位：RPM；由負行程極限依序排列至正行程極限。
 END_STRUCT
 END_TYPE
 ]]></Declaration>
