@@ -6,8 +6,101 @@
 {attribute 'to_string'}
 TYPE E_Chamber1_SVID :
 (
-	enum_member := 0
-);
+	None := 0,
+
+	// Temp
+	Temp_Arm1_Nozzle1_Chemical := 1,
+	Temp_Arm1_Nozzle3_Chemical := 2,
+	Temp_Arm2_Nozzle1_Chemical := 3,
+	Temp_Arm2_Nozzle3_Chemical := 4,
+
+	// Flow
+	Flow_Arm1_Nozzle1_Chemical := 5,
+	Flow_Arm1_Nozzle2_DICO2 := 6,
+	Flow_Arm1_Nozzle3_Chemical := 7,
+	Flow_Arm2_Nozzle1_Chemical := 8,
+	Flow_Arm2_Nozzle2_DICO2 := 9,
+	Flow_Arm2_Nozzle3_Chemical := 10,
+	Flow_Arm3_Nozzle1_DICO2 := 11,
+	Flow_Arm3_SoftSpray_DICO2 := 12,
+	Flow_Arm3_SoftSpray_N2 := 13,
+	Flow_Arm4_N2 := 14,
+	Flow_TopSide_Rinse := 15,
+	Flow_BackSide_Rinse := 16,
+	Flow_BackSide_N2 := 17,
+
+	// Pressure
+	Pressure_Arm3_SoftSpray_N2 := 18,
+	Pressure_Arm4_N2 := 19,
+	Pressure_Holder_Vacuum1 := 20,
+	Pressure_Holder_Vacuum2 := 21,
+	Pressure_Facility_Exhaust1 := 22,
+	Pressure_Facility_Exhaust2 := 23,
+	Pressure_Facility_Exhaust3 := 24,
+	Pressure_Facility_Exhaust4 := 25,
+
+	// Time
+	Time_Arm1_Lift_Up := 26,
+	Time_Arm1_Lift_Dn := 27,
+	Time_Arm2_Lift_Up := 28,
+	Time_Arm2_Lift_Dn := 29,
+	Time_Arm3_Lift_Up := 30,
+	Time_Arm3_Lift_Dn := 31,
+	Time_Arm4_Lift_Up := 32,
+	Time_Arm4_Lift_Dn := 33,
+	Time_Cup1_Lift_Up := 34,
+	Time_Cup1_Lift_Dn := 35,
+	Time_Cup2_Lift_Up := 36,
+	Time_Cup2_Lift_Dn := 37,
+	Time_Cup3_Lift_Up := 38,
+	Time_Cup3_Lift_Dn := 39,
+	Time_Cup4_Lift_Up := 40,
+	Time_Cup4_Lift_Dn := 41,
+
+	// Speed
+	Speed_Arm1_RAxis := 42,
+	Speed_Arm1_LiftAxis := 43,
+	Speed_Arm2_Raxis := 44,
+	Speed_Arm2_LiftAxis := 45,
+	Speed_Arm3_RAxis := 46,
+	Speed_Arm3_LiftAxis := 47,
+	Speed_Arm4_RAxis := 48,
+	Speed_Arm4_LiftAxis := 49,
+	Speed_Holder_SV := 50,
+	Speed_Holder_PV := 51,
+
+	// Encoder
+	Encoder_Arm1_Raxis := 52,
+	Encoder_Arm1_LiftAxis := 53,
+	Encoder_Arm2_Raxis := 54,
+	Encoder_Arm2_LiftAxis := 55,
+	Encoder_Arm3_Raxis := 56,
+	Encoder_Arm3_LiftAxis := 57,
+	Encoder_Arm4_Raxis := 58,
+	Encoder_Arm4_LiftAxis := 59,
+	Encoder_Cup1_Master_LiftAxis := 60,
+	Encoder_Cup1_Slave_LiftAxis := 61,
+	Encoder_Cup2_Master_LiftAxis := 62,
+	Encoder_Cup2_Slave_LiftAxis := 63,
+	Encoder_Cup3_Master_LiftAxis := 64,
+	Encoder_Cup3_Slave_LiftAxis := 65,
+	Encoder_Cup4_Master_LiftAxis := 66,
+	Encoder_Cup4_Slave_LiftAxis := 67,
+
+	// ArmAlignTest
+	ArmAlignTest_Arm1_End_Encoder := 68,
+	ArmAlignTest_Arm1_End_Center_Encoder := 69,
+	ArmAlignTest_Arm1_Swing_Time := 70,
+	ArmAlignTest_Arm2_End_Encoder := 71,
+	ArmAlignTest_Arm2_End_Center_Encoder := 72,
+	ArmAlignTest_Arm2_Swing_Time := 73,
+	ArmAlignTest_Arm3_End_Encoder := 74,
+	ArmAlignTest_Arm3_End_Center_Encoder := 75,
+	ArmAlignTest_Arm3_Swing_Time := 76,
+	ArmAlignTest_Arm4_End_Encoder := 77,
+	ArmAlignTest_Arm4_End_Center_Encoder := 78,
+	ArmAlignTest_Arm4_Swing_Time := 79
+)UDINT;
 END_TYPE
 ]]></Declaration>
   </DUT>

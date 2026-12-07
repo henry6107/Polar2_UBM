@@ -1242,5 +1242,184 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Chemical10RelatedCupIndex,
 	PersistentWriteCoordinator:= PersistentWriteCoordinator);]]></ST>
       </Implementation>
     </Method>
+    <Method Name="H_UpdateVariable" Id="{020c35f5-5e20-4895-992f-e31e4ed4b7a4}">
+      <Declaration><![CDATA[METHOD PROTECTED H_UpdateVariable
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Placeholder values until the Chamber1 signals are available.
+
+// Temp
+M_AddVariable(Id := E_Chamber1_SVID.Temp_Arm1_Nozzle1_Chemical,
+	Name := 'Temp_Arm1_Nozzle1_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'degC', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Temp_Arm1_Nozzle3_Chemical,
+	Name := 'Temp_Arm1_Nozzle3_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'degC', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Temp_Arm2_Nozzle1_Chemical,
+	Name := 'Temp_Arm2_Nozzle1_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'degC', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Temp_Arm2_Nozzle3_Chemical,
+	Name := 'Temp_Arm2_Nozzle3_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'degC', Value := '0.0');
+
+// Flow
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm1_Nozzle1_Chemical,
+	Name := 'Flow_Arm1_Nozzle1_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm1_Nozzle2_DICO2,
+	Name := 'Flow_Arm1_Nozzle2_DICO2', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm1_Nozzle3_Chemical,
+	Name := 'Flow_Arm1_Nozzle3_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm2_Nozzle1_Chemical,
+	Name := 'Flow_Arm2_Nozzle1_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm2_Nozzle2_DICO2,
+	Name := 'Flow_Arm2_Nozzle2_DICO2', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm2_Nozzle3_Chemical,
+	Name := 'Flow_Arm2_Nozzle3_Chemical', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm3_Nozzle1_DICO2,
+	Name := 'Flow_Arm3_Nozzle1_DICO2', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm3_SoftSpray_DICO2,
+	Name := 'Flow_Arm3_SoftSpray_DICO2', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm3_SoftSpray_N2,
+	Name := 'Flow_Arm3_SoftSpray_N2', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_Arm4_N2,
+	Name := 'Flow_Arm4_N2', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_TopSide_Rinse,
+	Name := 'Flow_TopSide_Rinse', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_BackSide_Rinse,
+	Name := 'Flow_BackSide_Rinse', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Flow_BackSide_N2,
+	Name := 'Flow_BackSide_N2', DataType := E_DescriptorType.Float_32bit, Unit := 'LPM', Value := '0.0');
+
+// Pressure
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Arm3_SoftSpray_N2,
+	Name := 'Pressure_Arm3_SoftSpray_N2', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Arm4_N2,
+	Name := 'Pressure_Arm4_N2', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Holder_Vacuum1,
+	Name := 'Pressure_Holder_Vacuum1', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Holder_Vacuum2,
+	Name := 'Pressure_Holder_Vacuum2', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Facility_Exhaust1,
+	Name := 'Pressure_Facility_Exhaust1', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Facility_Exhaust2,
+	Name := 'Pressure_Facility_Exhaust2', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Facility_Exhaust3,
+	Name := 'Pressure_Facility_Exhaust3', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Pressure_Facility_Exhaust4,
+	Name := 'Pressure_Facility_Exhaust4', DataType := E_DescriptorType.Float_32bit, Unit := 'Pa', Value := '0.0');
+
+// Time
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm1_Lift_Up,
+	Name := 'Time_Arm1_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm1_Lift_Dn,
+	Name := 'Time_Arm1_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm2_Lift_Up,
+	Name := 'Time_Arm2_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm2_Lift_Dn,
+	Name := 'Time_Arm2_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm3_Lift_Up,
+	Name := 'Time_Arm3_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm3_Lift_Dn,
+	Name := 'Time_Arm3_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm4_Lift_Up,
+	Name := 'Time_Arm4_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Arm4_Lift_Dn,
+	Name := 'Time_Arm4_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup1_Lift_Up,
+	Name := 'Time_Cup1_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup1_Lift_Dn,
+	Name := 'Time_Cup1_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup2_Lift_Up,
+	Name := 'Time_Cup2_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup2_Lift_Dn,
+	Name := 'Time_Cup2_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup3_Lift_Up,
+	Name := 'Time_Cup3_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup3_Lift_Dn,
+	Name := 'Time_Cup3_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup4_Lift_Up,
+	Name := 'Time_Cup4_Lift_Up', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Time_Cup4_Lift_Dn,
+	Name := 'Time_Cup4_Lift_Dn', DataType := E_DescriptorType.Integer_32bit, Unit := 'ms', Value := '0');
+
+// Speed
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm1_RAxis,
+	Name := 'Speed_Arm1_RAxis', DataType := E_DescriptorType.Integer_32bit, Unit := 'rpm', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm1_LiftAxis,
+	Name := 'Speed_Arm1_LiftAxis', DataType := E_DescriptorType.Float_32bit, Unit := 'mm/s', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm2_Raxis,
+	Name := 'Speed_Arm2_Raxis', DataType := E_DescriptorType.Integer_32bit, Unit := 'rpm', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm2_LiftAxis,
+	Name := 'Speed_Arm2_LiftAxis', DataType := E_DescriptorType.Float_32bit, Unit := 'mm/s', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm3_RAxis,
+	Name := 'Speed_Arm3_RAxis', DataType := E_DescriptorType.Integer_32bit, Unit := 'rpm', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm3_LiftAxis,
+	Name := 'Speed_Arm3_LiftAxis', DataType := E_DescriptorType.Float_32bit, Unit := 'mm/s', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm4_RAxis,
+	Name := 'Speed_Arm4_RAxis', DataType := E_DescriptorType.Integer_32bit, Unit := 'rpm', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Arm4_LiftAxis,
+	Name := 'Speed_Arm4_LiftAxis', DataType := E_DescriptorType.Float_32bit, Unit := 'mm/s', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Holder_SV,
+	Name := 'Speed_Holder_SV', DataType := E_DescriptorType.Integer_32bit, Unit := 'rpm', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.Speed_Holder_PV,
+	Name := 'Speed_Holder_PV', DataType := E_DescriptorType.Integer_32bit, Unit := 'rpm', Value := '0');
+
+// Encoder
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm1_Raxis,
+	Name := 'Encoder_Arm1_Raxis', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm1_LiftAxis,
+	Name := 'Encoder_Arm1_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm2_Raxis,
+	Name := 'Encoder_Arm2_Raxis', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm2_LiftAxis,
+	Name := 'Encoder_Arm2_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm3_Raxis,
+	Name := 'Encoder_Arm3_Raxis', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm3_LiftAxis,
+	Name := 'Encoder_Arm3_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm4_Raxis,
+	Name := 'Encoder_Arm4_Raxis', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Arm4_LiftAxis,
+	Name := 'Encoder_Arm4_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup1_Master_LiftAxis,
+	Name := 'Encoder_Cup1_Master_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup1_Slave_LiftAxis,
+	Name := 'Encoder_Cup1_Slave_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup2_Master_LiftAxis,
+	Name := 'Encoder_Cup2_Master_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup2_Slave_LiftAxis,
+	Name := 'Encoder_Cup2_Slave_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup3_Master_LiftAxis,
+	Name := 'Encoder_Cup3_Master_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup3_Slave_LiftAxis,
+	Name := 'Encoder_Cup3_Slave_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup4_Master_LiftAxis,
+	Name := 'Encoder_Cup4_Master_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup4_Slave_LiftAxis,
+	Name := 'Encoder_Cup4_Slave_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
+
+// ArmAlignTest
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm1_End_Encoder,
+	Name := 'ArmAlignTest_Arm1_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm1_End_Center_Encoder,
+	Name := 'Align_Arm1_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm1_Swing_Time,
+	Name := 'ArmAlignTest_Arm1_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm2_End_Encoder,
+	Name := 'ArmAlignTest_Arm2_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm2_End_Center_Encoder,
+	Name := 'Align_Arm2_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm2_Swing_Time,
+	Name := 'ArmAlignTest_Arm2_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm3_End_Encoder,
+	Name := 'ArmAlignTest_Arm3_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm3_End_Center_Encoder,
+	Name := 'Align_Arm3_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm3_Swing_Time,
+	Name := 'ArmAlignTest_Arm3_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_End_Encoder,
+	Name := 'ArmAlignTest_Arm4_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_End_Center_Encoder,
+	Name := 'Align_Arm4_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_Swing_Time,
+	Name := 'ArmAlignTest_Arm4_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>
