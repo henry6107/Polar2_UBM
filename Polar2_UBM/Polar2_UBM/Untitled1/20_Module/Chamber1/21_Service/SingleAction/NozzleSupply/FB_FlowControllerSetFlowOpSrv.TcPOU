@@ -17,320 +17,245 @@ VAR
 	_ActiveFlowStableTime : TIME;
 	_ActiveFlowPositiveDeviation : LREAL;
 	_ActiveFlowNegativeDeviation : LREAL;
-	
-	_CommandCompleted : BOOL;
+	_ActiveMinFlow : LREAL;
+	_ActiveMaxFlow : LREAL;
+
+	_SetFlowDone : BOOL;
 	_ExecutionTimer : TON;
 	_FlowStableTimer : TON;
-	_CleanupFailureReported : BOOL;
-	
+END_VAR
+
+VAR CONSTANT
+	cMaxLReal : LREAL := 1.7976931348623157E308;
+	cMissingInterface : UDINT := 391;
+	cInvalidParameters : UDINT := 392;
+	cFlowUnavailable : UDINT := 393;
+	cSetFlowError : UDINT := 394;
+	cSetFlowTimeout : UDINT := 395;
+	cFlowOutOfRange : UDINT := 396;
+	cStopFlowError : UDINT := 397;
+	cStopFlowTimeout : UDINT := 398;
 END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
     </Implementation>
-    <Folder Name="Private" Id="{bf2f6752-5e27-44a7-94a1-1551a38856e1}" />
-    <Method Name="H_OnAborting" Id="{b8503600-cfc5-4d38-81e2-b61da1302484}">
+    <Folder Name="Hook" Id="{bdfbf2ee-e188-4c46-936d-7bbad995cb88}" />
+    <Folder Name="Private" Id="{bf2f6752-5e27-44a7-94a7-94a1155056e1}" />
+    <Method Name="H_OnAborting" Id="{b8503600-cfc5-4d38-81e2-b61da1302484}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnAborting :=  M_StopAndReleaseFlowController(bFirstScan);]]></ST>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnClearing" Id="{98692ceb-6f30-4194-af4e-8907007f1bf9}">
+    <Method Name="H_OnClearing" Id="{98692ceb-6f30-4194-af4e-8907007f1bf9}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnClearing :=  M_StopAndReleaseFlowController(bFirstScan);
-
-IF H_OnClearing = E_PackMLHookResult.Done THEN
-	M_ClearAllError();
-END_IF]]></ST>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnExecute" Id="{25147b78-6aa4-4712-b250-ea0e03decd08}">
+    <Method Name="H_OnExecute" Id="{25147b78-6aa4-4712-b250-ea0e03decd08}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
 VAR
-	bAccepted : BOOL;
-	bBusy : BOOL;
 	bDone : BOOL;
 	bError : BOOL;
-	udiErrorId : UDINT;
-	stErrorInfo : ST_OperationErrorInfo;
+	nErrorId : UDINT;
 END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
 
-IF NOT _CommandCompleted THEN
-	_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
-END_IF
-
-IF NOT M_CheckFlowInRange() THEN
-	RETURN;
-END_IF
-
-bAccepted := M_SubmitActiveOperation(
-	Execute := TRUE,
-	Busy => bBusy,
-	Done => bDone,
-	Error => bError,
-	ErrorId => udiErrorId);
-	
-
-IF NOT bAccepted THEN
-	M_AddError(
-		MainErrorId := TO_UDINT(E_ChamberErrorId.FlowControllerCommandRejected),
-		SourceErrorId := udiErrorId,
-		Message := 'FlowController command was rejected.');
-	RequestCommand(E_PackMLCommand.Abort);
-	RETURN;
-END_IF
-
-IF bError THEN
-	M_AddError(
-		MainErrorId := TO_UDINT(E_ChamberErrorId.FlowControllerCommandFailed),
-		SourceErrorId := udiErrorId,
-		Message := 'FlowController command failed.');
-	RequestCommand(E_PackMLCommand.Abort);
-	RETURN;
-END_IF
-
-// Command Done 結果優先於同 scan timeout。
-IF bDone THEN
+IF bFirstScan THEN
+	_SetFlowDone := FALSE;
 	_ExecutionTimer(IN := FALSE);
-	_CommandCompleted := TRUE;
+	_FlowStableTimer(IN := FALSE);
 END_IF
 
-IF NOT _CommandCompleted AND _ExecutionTimer.Q THEN
-	M_SubmitActiveOperation(
-		Execute := FALSE,
-		Busy => bBusy,
-		Done => bDone,
-		Error => bError,
-		ErrorId => udiErrorId);
-	M_AddError(
-		MainErrorId := TO_UDINT(E_ChamberErrorId.FlowControllerTimeout),
-		SourceErrorId := TO_UDINT(_ActiveTimeout),
-		Message := 'FlowController command timed out.');
-	RequestCommand(E_PackMLCommand.Abort);
+_FlowStableTimer(IN := TRUE, PT := _ActiveFlowStableTime);
+
+IF (_ActiveFlowStableTime = T#0S) OR _FlowStableTimer.Q THEN
+	
+	IF NOT M_FlowInRange(ActualFlow := FlowController.ActualFlow) THEN
+		M_AddError(cFlowOutOfRange, 0, 'Actual flow is invalid or outside the allowed range.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+	
+END_IF
+
+IF _SetFlowDone THEN
+	RETURN;
+END_IF
+
+_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
+FlowController.M_SetFlow(OwnerId := ServiceId, Execute := TRUE, Setpoint := _ActiveTargetFlow,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+IF bError THEN
+	M_AddError(cSetFlowError, nErrorId, 'Flow controller setpoint command failed.');
+	RequestSafetyAbort();
+ELSIF bDone THEN
+	_ExecutionTimer(IN := FALSE);
+	_SetFlowDone := TRUE;
+ELSIF _ExecutionTimer.Q THEN
+	M_AddError(cSetFlowTimeout, 0, 'Flow controller setpoint command timed out.');
+	RequestSafetyAbort();
 END_IF]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnResetting" Id="{9d765a47-a8ab-4bf3-9676-0c4330adfc34}">
+    <Method Name="H_OnResetting" Id="{9d765a47-a8ab-4bf3-9676-0c4330adfc34}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF bFirstScan THEN
-	_CommandCompleted := FALSE;
-	_FlowStableTimer(IN := FALSE);
-	_ExecutionTimer(IN := FALSE);
-END_IF
+        <ST><![CDATA[_ExecutionTimer(IN := FALSE);
+_FlowStableTimer(IN := FALSE);
+_SetFlowDone := FALSE;
 H_OnResetting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnStarting" Id="{5cc74175-d86a-4678-b211-ceaeac479176}">
+    <Method Name="H_OnStarting" Id="{5cc74175-d86a-4678-b211-ceaeac479176}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
-VAR
-	stErrorInfo : ST_OperationErrorInfo;
-END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	IF FlowController = 0 THEN
+		M_AddError(cMissingInterface, 0, 'Flow controller interface is missing.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
 
-IF FlowController = 0 THEN
-	M_AddError(
-		MainErrorId := TO_UDINT(E_ChamberErrorId.FlowControllerUnavailable),
-		SourceErrorId := 0,
-		Message := 'FlowController dependency is unavailable.');
-	RequestCommand(E_PackMLCommand.Abort);
-	RETURN;
+	_ActiveTimeout := Timeout;
+	_ActiveTargetFlow := RequestedFlowLpm;
+	_ActiveFlowStableTime := FlowStableTime;
+	_ActiveFlowPositiveDeviation := FlowPositiveDeviationLimitLpm;
+	_ActiveFlowNegativeDeviation := FlowNegativeDeviationLimitLpm;
+	IF NOT M_ParametersValid() THEN
+		M_AddError(cInvalidParameters, 0, 'Invalid flow controller setpoint parameters.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
+
+	_ActiveMinFlow := _ActiveTargetFlow - _ActiveFlowNegativeDeviation;
+	IF NOT F_AxisFiniteSum(A := _ActiveTargetFlow, B := _ActiveFlowPositiveDeviation, Result => _ActiveMaxFlow) THEN
+
+		// An overflowing upper limit admits every finite value above the lower limit.
+		_ActiveMaxFlow := cMaxLReal;
+	END_IF
+
+	IF NOT FlowController.M_AcquireResource(OwnerId := ServiceId) THEN
+		M_AddError(cFlowUnavailable, 0, 'Flow controller resource is unavailable.');
+		RequestSafetyAbort();
+		RETURN;
+	END_IF
 END_IF
-
-IF NOT F_AxisFinite(RequestedFlowLpm) OR (RequestedFlowLpm <= 0.0) THEN
-	M_AddError(E_ChamberErrorId.FlowControllerInvalidConfig, 0, 'Requested flow must be finite and positive.');
-	RequestCommand(E_PackMLCommand.Abort);
-	RETURN;
-END_IF
-
-_ActiveTargetFlow := RequestedFlowLpm;
-_ActiveTimeout := Timeout;
-_ActiveFlowStableTime := FlowStableTime;
-_ActiveFlowPositiveDeviation := FlowPositiveDeviationLimitLpm;
-_ActiveFlowNegativeDeviation := FlowNegativeDeviationLimitLpm;
-
-IF NOT FlowController.M_AcquireResource(OwnerId := ServiceId) THEN
-	M_AddError(
-		MainErrorId := TO_UDINT(E_ChamberErrorId.FlowControllerResourceUnavailable),
-		SourceErrorId := 0,
-		Message := 'FlowController resource is unavailable.');
-	RequestCommand(E_PackMLCommand.Abort);
-	RETURN;
-END_IF
-
 H_OnStarting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
     </Method>
-    <Method Name="H_OnStopping" Id="{304f7773-ff5a-4114-af7e-5a7cb96b6221}">
+    <Method Name="H_OnStopping" Id="{304f7773-ff5a-4114-af7e-5a7cb96b6221}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnStopping := M_StopAndReleaseFlowController(bFirstScan);]]></ST>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
       </Implementation>
     </Method>
-    <Method Name="M_CheckFlowInRange" Id="{e9000847-6227-4883-bd7d-2c77d997fe23}" FolderPath="Private\">
-      <Declaration><![CDATA[METHOD PRIVATE M_CheckFlowInRange : BOOL
-VAR
-	rActualFlow : LREAL;
-	rLowerFlowLimit : LREAL;
-	rUpperFlowLimit : LREAL;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[M_CheckFlowInRange := FALSE;
-
-_FlowStableTimer(IN := TRUE, PT := _ActiveFlowStableTime);
-
-IF NOT _FlowStableTimer.Q THEN
-	M_CheckFlowInRange := TRUE;
-	RETURN;
-END_IF
-
-rActualFlow := FlowController.ActualFlow;
-rLowerFlowLimit := _ActiveTargetFlow - _ActiveFlowNegativeDeviation;
-rUpperFlowLimit := _ActiveTargetFlow + _ActiveFlowPositiveDeviation;
-
-IF NOT F_AxisFinite(rActualFlow)
-	OR (rActualFlow < rLowerFlowLimit)
-	OR (rActualFlow > rUpperFlowLimit) THEN
-	M_AddError(
-			MainErrorId := E_ChamberErrorId.NozzleFlowOutOfTolerance,
-			SourceErrorId := 0,
-			Message := 'Fixed Nozzle actual flow is outside the allowed range.');
-	RequestCommand(E_PackMLCommand.Abort);
-	RETURN;
-END_IF
-
-M_CheckFlowInRange := TRUE;]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="M_ReportCleanupFailure" Id="{9ffc7e24-133d-4427-8a08-9923837fa296}" FolderPath="Private\">
-      <Declaration><![CDATA[METHOD PRIVATE M_ReportCleanupFailure
+    <Method Name="M_FlowInRange" Id="{e9000847-6227-4883-bd7d-2c77d997fe23}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_FlowInRange : BOOL
 VAR_INPUT
-	ErrorCode : E_ChamberErrorId;
-	SourceErrorId : UDINT;
-	Message : STRING;
+	ActualFlow : LREAL;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF NOT _CleanupFailureReported THEN
-	_CleanupFailureReported := TRUE;
-	M_AddError(
-		MainErrorId := TO_UDINT(ErrorCode),
-		SourceErrorId := SourceErrorId,
-		Message := Message);
-END_IF]]></ST>
+        <ST><![CDATA[M_FlowInRange := F_AxisFinite(ActualFlow)
+	AND_THEN ((ActualFlow >= _ActiveMinFlow) AND (ActualFlow <= _ActiveMaxFlow));]]></ST>
       </Implementation>
     </Method>
-    <Method Name="M_StopAndReleaseFlowController" Id="{6b1de4d1-e50b-490b-b6da-2be5250950c5}" FolderPath="Private\">
-      <Declaration><![CDATA[METHOD PRIVATE M_StopAndReleaseFlowController : E_PackMLHookResult
+    <Method Name="M_ParametersValid" Id="{6a25a813-4107-4311-b59a-580f5e4dc13b}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ParametersValid : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ParametersValid := FALSE;
+IF NOT F_AxisFinite(_ActiveTargetFlow) OR NOT F_AxisFinite(_ActiveFlowPositiveDeviation)
+	OR NOT F_AxisFinite(_ActiveFlowNegativeDeviation) THEN
+	RETURN;
+END_IF
+
+M_ParametersValid := (_ActiveTimeout > T#0s) AND (_ActiveTargetFlow > 0.0)
+	AND (_ActiveFlowPositiveDeviation >= 0.0) AND (_ActiveFlowNegativeDeviation >= 0.0);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{6b1de4d1-e50b-490b-b6da-2be5250950c5}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
 VAR_INPUT
 	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
 END_VAR
-
 VAR
-	bAccepted : BOOL;
 	bDone : BOOL;
 	bError : BOOL;
-	udiErrorId : UDINT;
+	nErrorId : UDINT;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[M_StopAndReleaseFlowController := E_PackMLHookResult.Busy;
-
-IF FlowController = 0 OR_ELSE NOT FlowController.M_IsResourceOwner(OwnerId := ServiceId) THEN
-	M_StopAndReleaseFlowController := E_PackMLHookResult.Done;
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+IF (FlowController = 0) OR_ELSE NOT FlowController.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
 	RETURN;
 END_IF
 
 IF bFirstScan THEN
-	M_SubmitActiveOperation(Execute := FALSE);
+
+	// Abort can interrupt Stopping. Give each stop attempt a fresh edge and timeout.
+	_ExecutionTimer(IN := FALSE);
+	_FlowStableTimer(IN := FALSE);
+	FlowController.M_SetFlow(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetFlow);
+	FlowController.M_Stop(OwnerId := ServiceId, Execute := FALSE);
 	RETURN;
 END_IF
 
-bAccepted := FlowController.M_Stop(
-	OwnerId := ServiceId,
-	Execute := TRUE,
-	Done => bDone,
-	Error => bError,
-	ErrorId => udiErrorId);
-
-IF bError OR NOT bAccepted THEN
-	M_ReportCleanupFailure(
-		ErrorCode := E_ChamberErrorId.FlowControllerCleanupFailed,
-		SourceErrorId := udiErrorId,
-		Message := 'FlowController safe-stop command failed.');
+_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
+FlowController.M_Stop(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
 	
-ELSIF bDone OR NOT FlowController.IsRunning THEN
-	FlowController.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+IF bError THEN
+	M_AddError(cStopFlowError, nErrorId, 'Flow controller stop failed.');
 	
-	IF FlowController.M_ReleaseResource(OwnerId := ServiceId) THEN
-		M_StopAndReleaseFlowController := E_PackMLHookResult.Done;
+ELSIF NOT bDone THEN
+	IF NOT _ExecutionTimer.Q THEN
 		RETURN;
 	END_IF
-	
-END_IF
-]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="M_SubmitActiveOperation" Id="{c0d53882-06b7-4e7f-9f1b-3a3be56623d2}" FolderPath="Private\">
-      <Declaration><![CDATA[METHOD PRIVATE M_SubmitActiveOperation : BOOL
-VAR_INPUT
-	Execute : BOOL;
-END_VAR
-VAR_OUTPUT
-	Busy : BOOL;
-	Done : BOOL;
-	Error : BOOL;
-	ErrorId : UDINT;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[M_SubmitActiveOperation := FALSE;
-Busy := FALSE;
-Done := FALSE;
-Error := FALSE;
-ErrorId := 0;
-
-IF FlowController = 0 THEN
-	RETURN;
+	M_AddError(cStopFlowTimeout, 0, 'Flow controller stop timed out.');
 END_IF
 
-M_SubmitActiveOperation := FlowController.M_SetFlow(
-	OwnerId := ServiceId,
-	Execute := Execute,
-	Setpoint := _ActiveTargetFlow,
-	Busy => Busy,
-	Done => Done,
-	Error => Error,
-	ErrorId => ErrorId);]]></ST>
+FlowController.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+_ExecutionTimer(IN := FALSE);
+FlowController.M_ReleaseResource(OwnerId := ServiceId);
+
+IF bAbortOnFailure AND (bError OR NOT bDone) THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
       </Implementation>
     </Method>
   </POU>
