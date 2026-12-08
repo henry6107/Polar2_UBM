@@ -4,7 +4,7 @@
     <Declaration><![CDATA[TYPE ST_Chamber1_RotateMoveRecipeParam :
 STRUCT
 	StartIndex : USINT := 1; // 1..100
-	Recipe : T_AxisRecipe;
+	Recipe : ARRAY[1..100] OF ST_AxisRecipeStep;	//應該使用 T_AxisRecipe，但SDK無法解析，故先改用標準型別
 END_STRUCT
 END_TYPE
 ]]></Declaration>
