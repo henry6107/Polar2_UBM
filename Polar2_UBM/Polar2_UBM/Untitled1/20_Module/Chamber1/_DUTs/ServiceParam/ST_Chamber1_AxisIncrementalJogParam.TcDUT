@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
-  <DUT Name="ST_Chamber1_RotateIncrementalJogParam" Id="{1d9aab7d-afcf-4549-8d2f-65dbc4b49fa8}">
-    <Declaration><![CDATA[TYPE ST_Chamber1_RotateIncrementalJogParam :
+  <DUT Name="ST_Chamber1_AxisIncrementalJogParam" Id="{1d9aab7d-afcf-4549-8d2f-65dbc4b49fa8}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_AxisIncrementalJogParam :
 STRUCT
 	Distance : LREAL; // [deg], signed
 END_STRUCT

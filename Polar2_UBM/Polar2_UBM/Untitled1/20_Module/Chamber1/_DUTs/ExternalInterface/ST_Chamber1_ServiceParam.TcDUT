@@ -22,7 +22,7 @@ STRUCT
 	Arm1RotateOPR : ST_EmptyServiceParam;
 	Arm1RotateJogPositive : ST_EmptyServiceParam;
 	Arm1RotateJogNegative : ST_EmptyServiceParam;
-	Arm1RotateIncrementalJog : ST_Chamber1_RotateIncrementalJogParam;
+	Arm1RotateIncrementalJog : ST_Chamber1_AxisIncrementalJogParam;
 	Arm1RotatePositiveLimitPos : ST_EmptyServiceParam;
 	Arm1RotateNegativeLimitPos : ST_EmptyServiceParam;
 	Arm1RotateNozzlePortPos : ST_EmptyServiceParam;
@@ -46,7 +46,7 @@ STRUCT
 	Arm2RotateOPR : ST_EmptyServiceParam;
 	Arm2RotateJogPositive : ST_EmptyServiceParam;
 	Arm2RotateJogNegative : ST_EmptyServiceParam;
-	Arm2RotateIncrementalJog : ST_Chamber1_RotateIncrementalJogParam;
+	Arm2RotateIncrementalJog : ST_Chamber1_AxisIncrementalJogParam;
 	Arm2RotatePositiveLimitPos : ST_EmptyServiceParam;
 	Arm2RotateNegativeLimitPos : ST_EmptyServiceParam;
 	Arm2RotateNozzlePortPos : ST_EmptyServiceParam;
@@ -70,7 +70,7 @@ STRUCT
 	Arm3RotateOPR : ST_EmptyServiceParam;
 	Arm3RotateJogPositive : ST_EmptyServiceParam;
 	Arm3RotateJogNegative : ST_EmptyServiceParam;
-	Arm3RotateIncrementalJog : ST_Chamber1_RotateIncrementalJogParam;
+	Arm3RotateIncrementalJog : ST_Chamber1_AxisIncrementalJogParam;
 	Arm3RotatePositiveLimitPos : ST_EmptyServiceParam;
 	Arm3RotateNegativeLimitPos : ST_EmptyServiceParam;
 	Arm3RotateNozzlePortPos : ST_EmptyServiceParam;
@@ -85,7 +85,7 @@ STRUCT
 	Arm4RotateOPR : ST_EmptyServiceParam;
 	Arm4RotateJogPositive : ST_EmptyServiceParam;
 	Arm4RotateJogNegative : ST_EmptyServiceParam;
-	Arm4RotateIncrementalJog : ST_Chamber1_RotateIncrementalJogParam;
+	Arm4RotateIncrementalJog : ST_Chamber1_AxisIncrementalJogParam;
 	Arm4RotatePositiveLimitPos : ST_EmptyServiceParam;
 	Arm4RotateNegativeLimitPos : ST_EmptyServiceParam;
 	Arm4RotateNozzlePortPos : ST_EmptyServiceParam;
@@ -106,7 +106,7 @@ STRUCT
 	HolderVacuumOff : ST_EmptyServiceParam;
 	HolderRotateMoveVelCW : ST_EmptyServiceParam;
 	HolderRotateMoveVelCCW : ST_EmptyServiceParam;
-	HolderMoveModulo : ST_Chamber1_RotateMoveAbsoluteParam;
+	HolderMoveModulo : ST_Chamber1_AxisMoveAbsoluteParam;
 
 	// Fixed Nozzle
 	FixedNozzleTopside1 : ST_Chamber1_FlowParam;
@@ -150,14 +150,14 @@ STRUCT
 	Arm2LiftCycleUpDown : ST_Chamber1_LiftCycleUpDownParam;
 
 	// Arm Rotate
-	Arm1RotateMoveAbsolute : ST_Chamber1_RotateMoveAbsoluteParam;
-	Arm1RotateMoveRecipe : ST_Chamber1_RotateMoveRecipeParam;
-	Arm2RotateMoveAbsolute : ST_Chamber1_RotateMoveAbsoluteParam;
-	Arm2RotateMoveRecipe : ST_Chamber1_RotateMoveRecipeParam;
-	Arm3RotateMoveAbsolute : ST_Chamber1_RotateMoveAbsoluteParam;
-	Arm3RotateMoveRecipe : ST_Chamber1_RotateMoveRecipeParam;
-	Arm4RotateMoveAbsolute : ST_Chamber1_RotateMoveAbsoluteParam;
-	Arm4RotateMoveRecipe : ST_Chamber1_RotateMoveRecipeParam;
+	Arm1RotateMoveAbsolute : ST_Chamber1_AxisMoveAbsoluteParam;
+	Arm1RotateMoveRecipe : ST_Chamber1_AxisMoveRecipeParam;
+	Arm2RotateMoveAbsolute : ST_Chamber1_AxisMoveAbsoluteParam;
+	Arm2RotateMoveRecipe : ST_Chamber1_AxisMoveRecipeParam;
+	Arm3RotateMoveAbsolute : ST_Chamber1_AxisMoveAbsoluteParam;
+	Arm3RotateMoveRecipe : ST_Chamber1_AxisMoveRecipeParam;
+	Arm4RotateMoveAbsolute : ST_Chamber1_AxisMoveAbsoluteParam;
+	Arm4RotateMoveRecipe : ST_Chamber1_AxisMoveRecipeParam;
 
 	// Cup1 Lift
 	Cup1LiftOPR : ST_EmptyServiceParam;

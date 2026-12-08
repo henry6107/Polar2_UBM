@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
-  <DUT Name="ST_Chamber1_RotateMoveRecipeParam" Id="{dbaa5f55-cfc2-4d37-81d7-472bc39707f9}">
-    <Declaration><![CDATA[TYPE ST_Chamber1_RotateMoveRecipeParam :
+  <DUT Name="ST_Chamber1_AxisMoveRecipeParam" Id="{dbaa5f55-cfc2-4d37-81d7-472bc39707f9}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_AxisMoveRecipeParam :
 STRUCT
 	StartIndex : USINT := 1; // 1..100
 	Recipe : ARRAY[1..100] OF ST_AxisRecipeStep;	//應該使用 T_AxisRecipe，但SDK無法解析，故先改用標準型別
