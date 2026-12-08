@@ -48,6 +48,8 @@ TYPE E_Chamber1_ServiceId :
 	Arm1DoNozzlePreflush := 221,
 	Arm1LiftOPR := 222,
 	Arm1LiftCycleUpDown := 223,
+	Arm1RotateMoveAbsolute := 224,
+	Arm1RotateMoveRecipe := 225,
 
 	// Arm2
 	Arm2LiftTopPos := 300,
@@ -74,6 +76,8 @@ TYPE E_Chamber1_ServiceId :
 	Arm2DoNozzlePreflush := 321,
 	Arm2LiftOPR := 322,
 	Arm2LiftCycleUpDown := 323,
+	Arm2RotateMoveAbsolute := 324,
+	Arm2RotateMoveRecipe := 325,
 
 	// Arm3
 	Arm3LiftTopPos := 400,
@@ -90,6 +94,8 @@ TYPE E_Chamber1_ServiceId :
 	Arm3Nozzle1Supply := 411,
 	Arm3Nozzle2Supply := 412,
 	Arm3LiftOPR := 413,
+	Arm3RotateMoveAbsolute := 414,
+	Arm3RotateMoveRecipe := 415,
 
 	// Arm4
 	Arm4LiftTopPos := 500,
@@ -104,6 +110,8 @@ TYPE E_Chamber1_ServiceId :
 	Arm4RotateNozzle1CenterPos := 509,
 	Arm4Nozzle1Supply := 510,
 	Arm4LiftOPR := 511,
+	Arm4RotateMoveAbsolute := 512,
+	Arm4RotateMoveRecipe := 513,
 
 	// Cup1
 	Cup1DrainSelect := 600,
@@ -173,19 +181,6 @@ TYPE E_Chamber1_ServiceId :
 	FFUConfigSpeedControl := 11500,
 
 	// Internal services
-
-	// Arm1
-	Arm1RotateMoveAbsolute := 20201,
-	Arm1RotateMoveRecipe := 20202,
-
-	// Arm2
-	Arm2RotateMoveRecipe := 20301,
-
-	// Arm3
-	Arm3RotateMoveRecipe := 20400,
-
-	// Arm4
-	Arm4RotateMoveRecipe := 20500,
 
 	// Cup1
 	Cup1TopPos := 20600,

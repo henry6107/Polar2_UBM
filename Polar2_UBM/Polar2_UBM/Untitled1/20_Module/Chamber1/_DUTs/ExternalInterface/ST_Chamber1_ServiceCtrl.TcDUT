@@ -148,6 +148,16 @@ STRUCT
 	// Arm Lift Cycle Up Down
 	Arm1LiftCycleUpDown : ST_ServiceCtrl;
 	Arm2LiftCycleUpDown : ST_ServiceCtrl;
+
+	// Arm Rotate
+	Arm1RotateMoveAbsolute : ST_ServiceCtrl;
+	Arm1RotateMoveRecipe : ST_ServiceCtrl;
+	Arm2RotateMoveAbsolute : ST_ServiceCtrl;
+	Arm2RotateMoveRecipe : ST_ServiceCtrl;
+	Arm3RotateMoveAbsolute : ST_ServiceCtrl;
+	Arm3RotateMoveRecipe : ST_ServiceCtrl;
+	Arm4RotateMoveAbsolute : ST_ServiceCtrl;
+	Arm4RotateMoveRecipe : ST_ServiceCtrl;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

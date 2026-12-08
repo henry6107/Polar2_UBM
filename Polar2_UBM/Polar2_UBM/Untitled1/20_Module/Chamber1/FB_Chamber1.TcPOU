@@ -163,8 +163,8 @@ VAR
 	_ArmRotateNozzle1CenterPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
 	_ArmRotateNozzle2CenterPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount-1] OF FB_AxisMoveAbsSrv;	// Arm4 沒有 Nozzle2
 	_ArmRotateNozzle3CenterPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount-2] OF FB_AxisMoveAbsSrv;	// Arm3, Arm4 沒有 Nozzle3
-	_ArmRotateMoveAbsSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;	// Internally used (移動至Offset的下酸點)
-	_ArmRotateMoveRecipeSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveRecipeSrv; // Internally used (ArmTest, SingleProcess, ...)
+	_ArmRotateMoveAbsSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
+	_ArmRotateMoveRecipeSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveRecipeSrv;
 	
 	// Arm1 Nozzle Supply, TempControl, PumpSetSpeed
 	// TBC...
@@ -201,7 +201,9 @@ END_VAR
 
 M_RefreshRelationTableFromECID();]]></ST>
     </Implementation>
-    <Folder Name="Private" Id="{cc8b9dda-3bd9-4665-82f5-4dbf027e7ddf}" />
+    <Folder Name="Private" Id="{cc8b9dda-3bd9-4665-82f5-4dbf027e7ddf}">
+      <Folder Name="ServiceRegisterAndUpdate" Id="{130909d0-683b-42ed-8fc0-0383b3fc5603}" />
+    </Folder>
     <Method Name="H_RegisterConfigParams" Id="{78900b87-ecf0-45f6-b252-dfcffa3071d2}">
       <Declaration><![CDATA[METHOD PROTECTED H_RegisterConfigParams
 ]]></Declaration>
@@ -1527,7 +1529,9 @@ M_RegisterService(
 	EffectiveCtrl := _EffectiveServiceCtrl.Arm4LiftDownPos,
 	UpperParam := ServiceParam.Arm4LiftDownPos,
 	EffectiveParam := _EffectiveServiceParam.Arm4LiftDownPos,
-	Status := ServiceStatus.Arm4LiftDownPos);]]></ST>
+	Status := ServiceStatus.Arm4LiftDownPos);
+
+M_RegisterArmRotateServices();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateAlarm" Id="{9099ea77-54e6-4990-a1a9-476421031110}">
@@ -1543,7 +1547,7 @@ M_RegisterService(
       <Declaration><![CDATA[METHOD PROTECTED H_UpdateBaseUnit
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[M_UpdateAxis();]]></ST>
+        <ST><![CDATA[M_UpdateAxisBaseUnits();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateService" Id="{ca31fc3b-53d7-482d-bee2-7408845527fa}">
@@ -1731,7 +1735,9 @@ _ArmLiftDownPositionSrv[4](
 	Acc := _ECID.Arm4LiftAcc,
 	Dec := _ECID.Arm4LiftDec,
 	Timeout := UDINT_TO_TIME(_ECID.Arm4LiftTimeout),
-	Status => ServiceStatus.Arm4LiftDownPos);]]></ST>
+	Status => ServiceStatus.Arm4LiftDownPos);
+
+M_UpdateArmRotateServices();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateVariable" Id="{020c35f5-5e20-4895-992f-e31e4ed4b7a4}">
@@ -1963,11 +1969,960 @@ _ArmNozCupDrainTable.FixedNozzles[2].Name := _ECID.FixedNozzle2ChemicalName;
 _ArmNozCupDrainTable.FixedNozzles[3].Name := _ECID.FixedNozzle3ChemicalName;]]></ST>
       </Implementation>
     </Method>
-    <Method Name="M_UpdateAxis" Id="{ba26aaa9-979a-47ec-93a8-139b111c868d}" FolderPath="Private\">
-      <Declaration><![CDATA[METHOD M_UpdateAxis
+    <Method Name="M_RegisterArmRotateServices" Id="{5e39ab96-063c-4d51-8eea-18b5f0a61546}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterArmRotateServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Arm1 Rotate
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateOPR,
+	UpperParam := ServiceParam.Arm1RotateOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateOPR,
+	Status := ServiceStatus.Arm1RotateOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateJogPositive,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateJogPositive,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateJogPositive,
+	UpperParam := ServiceParam.Arm1RotateJogPositive,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateJogPositive,
+	Status := ServiceStatus.Arm1RotateJogPositive);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateJogNegative,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateJogNegative,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateJogNegative,
+	UpperParam := ServiceParam.Arm1RotateJogNegative,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateJogNegative,
+	Status := ServiceStatus.Arm1RotateJogNegative);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateIncrementalJog,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateIncrementalJog,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateIncrementalJog,
+	UpperParam := ServiceParam.Arm1RotateIncrementalJog,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateIncrementalJog,
+	Status := ServiceStatus.Arm1RotateIncrementalJog);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotatePositiveLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotatePositiveLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotatePositiveLimitPos,
+	UpperParam := ServiceParam.Arm1RotatePositiveLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotatePositiveLimitPos,
+	Status := ServiceStatus.Arm1RotatePositiveLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNegativeLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateNegativeLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateNegativeLimitPos,
+	UpperParam := ServiceParam.Arm1RotateNegativeLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateNegativeLimitPos,
+	Status := ServiceStatus.Arm1RotateNegativeLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzlePortPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateNozzlePortPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateNozzlePortPos,
+	UpperParam := ServiceParam.Arm1RotateNozzlePortPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateNozzlePortPos,
+	Status := ServiceStatus.Arm1RotateNozzlePortPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle1CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateNozzle1CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateNozzle1CenterPos,
+	UpperParam := ServiceParam.Arm1RotateNozzle1CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateNozzle1CenterPos,
+	Status := ServiceStatus.Arm1RotateNozzle1CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle2CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateNozzle2CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateNozzle2CenterPos,
+	UpperParam := ServiceParam.Arm1RotateNozzle2CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateNozzle2CenterPos,
+	Status := ServiceStatus.Arm1RotateNozzle2CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle3CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateNozzle3CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateNozzle3CenterPos,
+	UpperParam := ServiceParam.Arm1RotateNozzle3CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateNozzle3CenterPos,
+	Status := ServiceStatus.Arm1RotateNozzle3CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateMoveAbsolute,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateMoveAbsolute,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateMoveAbsolute,
+	UpperParam := ServiceParam.Arm1RotateMoveAbsolute,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateMoveAbsolute,
+	Status := ServiceStatus.Arm1RotateMoveAbsolute);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateMoveRecipe,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1RotateMoveRecipe,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1RotateMoveRecipe,
+	UpperParam := ServiceParam.Arm1RotateMoveRecipe,
+	EffectiveParam := _EffectiveServiceParam.Arm1RotateMoveRecipe,
+	Status := ServiceStatus.Arm1RotateMoveRecipe);
+
+// Arm2 Rotate
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateOPR,
+	UpperParam := ServiceParam.Arm2RotateOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateOPR,
+	Status := ServiceStatus.Arm2RotateOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateJogPositive,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateJogPositive,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateJogPositive,
+	UpperParam := ServiceParam.Arm2RotateJogPositive,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateJogPositive,
+	Status := ServiceStatus.Arm2RotateJogPositive);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateJogNegative,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateJogNegative,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateJogNegative,
+	UpperParam := ServiceParam.Arm2RotateJogNegative,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateJogNegative,
+	Status := ServiceStatus.Arm2RotateJogNegative);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateIncrementalJog,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateIncrementalJog,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateIncrementalJog,
+	UpperParam := ServiceParam.Arm2RotateIncrementalJog,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateIncrementalJog,
+	Status := ServiceStatus.Arm2RotateIncrementalJog);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotatePositiveLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotatePositiveLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotatePositiveLimitPos,
+	UpperParam := ServiceParam.Arm2RotatePositiveLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotatePositiveLimitPos,
+	Status := ServiceStatus.Arm2RotatePositiveLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNegativeLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateNegativeLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateNegativeLimitPos,
+	UpperParam := ServiceParam.Arm2RotateNegativeLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateNegativeLimitPos,
+	Status := ServiceStatus.Arm2RotateNegativeLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzlePortPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateNozzlePortPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateNozzlePortPos,
+	UpperParam := ServiceParam.Arm2RotateNozzlePortPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateNozzlePortPos,
+	Status := ServiceStatus.Arm2RotateNozzlePortPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle1CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateNozzle1CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateNozzle1CenterPos,
+	UpperParam := ServiceParam.Arm2RotateNozzle1CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateNozzle1CenterPos,
+	Status := ServiceStatus.Arm2RotateNozzle1CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle2CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateNozzle2CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateNozzle2CenterPos,
+	UpperParam := ServiceParam.Arm2RotateNozzle2CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateNozzle2CenterPos,
+	Status := ServiceStatus.Arm2RotateNozzle2CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle3CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateNozzle3CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateNozzle3CenterPos,
+	UpperParam := ServiceParam.Arm2RotateNozzle3CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateNozzle3CenterPos,
+	Status := ServiceStatus.Arm2RotateNozzle3CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateMoveAbsolute,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateMoveAbsolute,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateMoveAbsolute,
+	UpperParam := ServiceParam.Arm2RotateMoveAbsolute,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateMoveAbsolute,
+	Status := ServiceStatus.Arm2RotateMoveAbsolute);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateMoveRecipe,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2RotateMoveRecipe,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2RotateMoveRecipe,
+	UpperParam := ServiceParam.Arm2RotateMoveRecipe,
+	EffectiveParam := _EffectiveServiceParam.Arm2RotateMoveRecipe,
+	Status := ServiceStatus.Arm2RotateMoveRecipe);
+
+// Arm3 Rotate
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateOPR,
+	UpperParam := ServiceParam.Arm3RotateOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateOPR,
+	Status := ServiceStatus.Arm3RotateOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateJogPositive,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateJogPositive,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateJogPositive,
+	UpperParam := ServiceParam.Arm3RotateJogPositive,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateJogPositive,
+	Status := ServiceStatus.Arm3RotateJogPositive);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateJogNegative,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateJogNegative,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateJogNegative,
+	UpperParam := ServiceParam.Arm3RotateJogNegative,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateJogNegative,
+	Status := ServiceStatus.Arm3RotateJogNegative);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateIncrementalJog,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateIncrementalJog,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateIncrementalJog,
+	UpperParam := ServiceParam.Arm3RotateIncrementalJog,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateIncrementalJog,
+	Status := ServiceStatus.Arm3RotateIncrementalJog);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotatePositiveLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotatePositiveLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotatePositiveLimitPos,
+	UpperParam := ServiceParam.Arm3RotatePositiveLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotatePositiveLimitPos,
+	Status := ServiceStatus.Arm3RotatePositiveLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNegativeLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateNegativeLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateNegativeLimitPos,
+	UpperParam := ServiceParam.Arm3RotateNegativeLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateNegativeLimitPos,
+	Status := ServiceStatus.Arm3RotateNegativeLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNozzlePortPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateNozzlePortPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateNozzlePortPos,
+	UpperParam := ServiceParam.Arm3RotateNozzlePortPos,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateNozzlePortPos,
+	Status := ServiceStatus.Arm3RotateNozzlePortPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNozzle1CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateNozzle1CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateNozzle1CenterPos,
+	UpperParam := ServiceParam.Arm3RotateNozzle1CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateNozzle1CenterPos,
+	Status := ServiceStatus.Arm3RotateNozzle1CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNozzle2CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateNozzle2CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateNozzle2CenterPos,
+	UpperParam := ServiceParam.Arm3RotateNozzle2CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateNozzle2CenterPos,
+	Status := ServiceStatus.Arm3RotateNozzle2CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateMoveAbsolute,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateMoveAbsolute,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateMoveAbsolute,
+	UpperParam := ServiceParam.Arm3RotateMoveAbsolute,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateMoveAbsolute,
+	Status := ServiceStatus.Arm3RotateMoveAbsolute);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateMoveRecipe,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3RotateMoveRecipe,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3RotateMoveRecipe,
+	UpperParam := ServiceParam.Arm3RotateMoveRecipe,
+	EffectiveParam := _EffectiveServiceParam.Arm3RotateMoveRecipe,
+	Status := ServiceStatus.Arm3RotateMoveRecipe);
+
+// Arm4 Rotate
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateOPR,
+	UpperParam := ServiceParam.Arm4RotateOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateOPR,
+	Status := ServiceStatus.Arm4RotateOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateJogPositive,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateJogPositive,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateJogPositive,
+	UpperParam := ServiceParam.Arm4RotateJogPositive,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateJogPositive,
+	Status := ServiceStatus.Arm4RotateJogPositive);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateJogNegative,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateJogNegative,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateJogNegative,
+	UpperParam := ServiceParam.Arm4RotateJogNegative,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateJogNegative,
+	Status := ServiceStatus.Arm4RotateJogNegative);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateIncrementalJog,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateIncrementalJog,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateIncrementalJog,
+	UpperParam := ServiceParam.Arm4RotateIncrementalJog,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateIncrementalJog,
+	Status := ServiceStatus.Arm4RotateIncrementalJog);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotatePositiveLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotatePositiveLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotatePositiveLimitPos,
+	UpperParam := ServiceParam.Arm4RotatePositiveLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotatePositiveLimitPos,
+	Status := ServiceStatus.Arm4RotatePositiveLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateNegativeLimitPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateNegativeLimitPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateNegativeLimitPos,
+	UpperParam := ServiceParam.Arm4RotateNegativeLimitPos,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateNegativeLimitPos,
+	Status := ServiceStatus.Arm4RotateNegativeLimitPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateNozzlePortPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateNozzlePortPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateNozzlePortPos,
+	UpperParam := ServiceParam.Arm4RotateNozzlePortPos,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateNozzlePortPos,
+	Status := ServiceStatus.Arm4RotateNozzlePortPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateNozzle1CenterPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateNozzle1CenterPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateNozzle1CenterPos,
+	UpperParam := ServiceParam.Arm4RotateNozzle1CenterPos,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateNozzle1CenterPos,
+	Status := ServiceStatus.Arm4RotateNozzle1CenterPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateMoveAbsolute,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateMoveAbsolute,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateMoveAbsolute,
+	UpperParam := ServiceParam.Arm4RotateMoveAbsolute,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateMoveAbsolute,
+	Status := ServiceStatus.Arm4RotateMoveAbsolute);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateMoveRecipe,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4RotateMoveRecipe,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4RotateMoveRecipe,
+	UpperParam := ServiceParam.Arm4RotateMoveRecipe,
+	EffectiveParam := _EffectiveServiceParam.Arm4RotateMoveRecipe,
+	Status := ServiceStatus.Arm4RotateMoveRecipe);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateArmRotateServices" Id="{8dd40c60-1e76-4d1f-95b7-2f6ec317915c}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateArmRotateServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Arm1 Rotate
+_ArmRotateOprSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateOPR,
+	Axis := _ArmRotateAxis[1],
+	Position := _ECID.Arm1RotateOPROffset,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedOPR) * GVL_Constant.cRpmToDegPerSec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutOPR),
+	Status => ServiceStatus.Arm1RotateOPR);
+
+_ArmRotateJogPositiveSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateJogPositive,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateJogPositive,
+	Axis := _ArmRotateAxis[1],
+	Forward := TRUE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateJogPositive);
+
+_ArmRotateJogNegativeSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateJogNegative,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateJogNegative,
+	Axis := _ArmRotateAxis[1],
+	Forward := FALSE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateJogNegative);
+
+_ArmRotateIncrementalJogSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateIncrementalJog,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateIncrementalJog,
+	Axis := _ArmRotateAxis[1],
+	Distance := _EffectiveServiceParam.Arm1RotateIncrementalJog.Distance,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateIncrementalJog);
+
+_ArmRotatePositiveLimitPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotatePositiveLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotatePositiveLimitPos,
+	Axis := _ArmRotateAxis[1],
+	Position := _ECID.Arm1RotatePositiveLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotatePositiveLimitPos);
+
+_ArmRotateNegativeLimitPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateNegativeLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNegativeLimitPos,
+	Axis := _ArmRotateAxis[1],
+	Position := _ECID.Arm1RotateNegativeLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateNegativeLimitPos);
+
+_ArmRotateNozzlePortPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateNozzlePortPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzlePortPos,
+	Axis := _ArmRotateAxis[1],
+	Position := _ECID.Arm1RotateNozzlePortPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateNozzlePortPos);
+
+_ArmRotateNozzle1CenterPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateNozzle1CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle1CenterPos,
+	Axis := _ArmRotateAxis[1],
+	Position := _ECID.Arm1RotateNozzle1CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateNozzle1CenterPos);
+
+_ArmRotateNozzle2CenterPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateNozzle2CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle2CenterPos,
+	Axis := _ArmRotateAxis[1],
+	Position := _ECID.Arm1RotateNozzle2CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateNozzle2CenterPos);
+
+_ArmRotateNozzle3CenterPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateNozzle3CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle3CenterPos,
+	Axis := _ArmRotateAxis[1],
+	Position := _ECID.Arm1RotateNozzle3CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateNozzle3CenterPos);
+
+_ArmRotateMoveAbsSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateMoveAbsolute,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateMoveAbsolute,
+	Axis := _ArmRotateAxis[1],
+	Position := _EffectiveServiceParam.Arm1RotateMoveAbsolute.Position,
+	Velocity := DINT_TO_LREAL(_ECID.Arm1RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm1RotateAcc,
+	Dec := _ECID.Arm1RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateMoveAbsolute);
+
+_ArmRotateMoveRecipeSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1RotateMoveRecipe,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1RotateMoveRecipe,
+	Axis := _ArmRotateAxis[1],
+	StartIndex := _EffectiveServiceParam.Arm1RotateMoveRecipe.StartIndex,
+	Recipe := _EffectiveServiceParam.Arm1RotateMoveRecipe.Recipe,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1RotateTimeoutNormal),
+	Status => ServiceStatus.Arm1RotateMoveRecipe);
+
+// Arm2 Rotate
+_ArmRotateOprSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateOPR,
+	Axis := _ArmRotateAxis[2],
+	Position := _ECID.Arm2RotateOPROffset,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedOPR) * GVL_Constant.cRpmToDegPerSec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutOPR),
+	Status => ServiceStatus.Arm2RotateOPR);
+
+_ArmRotateJogPositiveSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateJogPositive,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateJogPositive,
+	Axis := _ArmRotateAxis[2],
+	Forward := TRUE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateJogPositive);
+
+_ArmRotateJogNegativeSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateJogNegative,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateJogNegative,
+	Axis := _ArmRotateAxis[2],
+	Forward := FALSE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateJogNegative);
+
+_ArmRotateIncrementalJogSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateIncrementalJog,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateIncrementalJog,
+	Axis := _ArmRotateAxis[2],
+	Distance := _EffectiveServiceParam.Arm2RotateIncrementalJog.Distance,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateIncrementalJog);
+
+_ArmRotatePositiveLimitPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotatePositiveLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotatePositiveLimitPos,
+	Axis := _ArmRotateAxis[2],
+	Position := _ECID.Arm2RotatePositiveLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotatePositiveLimitPos);
+
+_ArmRotateNegativeLimitPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateNegativeLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNegativeLimitPos,
+	Axis := _ArmRotateAxis[2],
+	Position := _ECID.Arm2RotateNegativeLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateNegativeLimitPos);
+
+_ArmRotateNozzlePortPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateNozzlePortPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzlePortPos,
+	Axis := _ArmRotateAxis[2],
+	Position := _ECID.Arm2RotateNozzlePortPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateNozzlePortPos);
+
+_ArmRotateNozzle1CenterPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateNozzle1CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle1CenterPos,
+	Axis := _ArmRotateAxis[2],
+	Position := _ECID.Arm2RotateNozzle1CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateNozzle1CenterPos);
+
+_ArmRotateNozzle2CenterPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateNozzle2CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle2CenterPos,
+	Axis := _ArmRotateAxis[2],
+	Position := _ECID.Arm2RotateNozzle2CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateNozzle2CenterPos);
+
+_ArmRotateNozzle3CenterPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateNozzle3CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle3CenterPos,
+	Axis := _ArmRotateAxis[2],
+	Position := _ECID.Arm2RotateNozzle3CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateNozzle3CenterPos);
+
+_ArmRotateMoveAbsSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateMoveAbsolute,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateMoveAbsolute,
+	Axis := _ArmRotateAxis[2],
+	Position := _EffectiveServiceParam.Arm2RotateMoveAbsolute.Position,
+	Velocity := DINT_TO_LREAL(_ECID.Arm2RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm2RotateAcc,
+	Dec := _ECID.Arm2RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateMoveAbsolute);
+
+_ArmRotateMoveRecipeSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2RotateMoveRecipe,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2RotateMoveRecipe,
+	Axis := _ArmRotateAxis[2],
+	StartIndex := _EffectiveServiceParam.Arm2RotateMoveRecipe.StartIndex,
+	Recipe := _EffectiveServiceParam.Arm2RotateMoveRecipe.Recipe,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2RotateTimeoutNormal),
+	Status => ServiceStatus.Arm2RotateMoveRecipe);
+
+// Arm3 Rotate
+_ArmRotateOprSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateOPR,
+	Axis := _ArmRotateAxis[3],
+	Position := _ECID.Arm3RotateOPROffset,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedOPR) * GVL_Constant.cRpmToDegPerSec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutOPR),
+	Status => ServiceStatus.Arm3RotateOPR);
+
+_ArmRotateJogPositiveSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateJogPositive,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateJogPositive,
+	Axis := _ArmRotateAxis[3],
+	Forward := TRUE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateJogPositive);
+
+_ArmRotateJogNegativeSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateJogNegative,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateJogNegative,
+	Axis := _ArmRotateAxis[3],
+	Forward := FALSE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateJogNegative);
+
+_ArmRotateIncrementalJogSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateIncrementalJog,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateIncrementalJog,
+	Axis := _ArmRotateAxis[3],
+	Distance := _EffectiveServiceParam.Arm3RotateIncrementalJog.Distance,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateIncrementalJog);
+
+_ArmRotatePositiveLimitPositionSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotatePositiveLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotatePositiveLimitPos,
+	Axis := _ArmRotateAxis[3],
+	Position := _ECID.Arm3RotatePositiveLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotatePositiveLimitPos);
+
+_ArmRotateNegativeLimitPositionSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateNegativeLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNegativeLimitPos,
+	Axis := _ArmRotateAxis[3],
+	Position := _ECID.Arm3RotateNegativeLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateNegativeLimitPos);
+
+_ArmRotateNozzlePortPositionSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateNozzlePortPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNozzlePortPos,
+	Axis := _ArmRotateAxis[3],
+	Position := _ECID.Arm3RotateNozzlePortPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateNozzlePortPos);
+
+_ArmRotateNozzle1CenterPositionSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateNozzle1CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNozzle1CenterPos,
+	Axis := _ArmRotateAxis[3],
+	Position := _ECID.Arm3RotateNozzle1CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateNozzle1CenterPos);
+
+_ArmRotateNozzle2CenterPositionSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateNozzle2CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateNozzle2CenterPos,
+	Axis := _ArmRotateAxis[3],
+	Position := _ECID.Arm3RotateNozzle2CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateNozzle2CenterPos);
+
+_ArmRotateMoveAbsSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateMoveAbsolute,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateMoveAbsolute,
+	Axis := _ArmRotateAxis[3],
+	Position := _EffectiveServiceParam.Arm3RotateMoveAbsolute.Position,
+	Velocity := DINT_TO_LREAL(_ECID.Arm3RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm3RotateAcc,
+	Dec := _ECID.Arm3RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateMoveAbsolute);
+
+_ArmRotateMoveRecipeSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3RotateMoveRecipe,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3RotateMoveRecipe,
+	Axis := _ArmRotateAxis[3],
+	StartIndex := _EffectiveServiceParam.Arm3RotateMoveRecipe.StartIndex,
+	Recipe := _EffectiveServiceParam.Arm3RotateMoveRecipe.Recipe,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3RotateTimeoutNormal),
+	Status => ServiceStatus.Arm3RotateMoveRecipe);
+
+// Arm4 Rotate
+_ArmRotateOprSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateOPR,
+	Axis := _ArmRotateAxis[4],
+	Position := _ECID.Arm4RotateOPROffset,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedOPR) * GVL_Constant.cRpmToDegPerSec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutOPR),
+	Status => ServiceStatus.Arm4RotateOPR);
+
+_ArmRotateJogPositiveSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateJogPositive,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateJogPositive,
+	Axis := _ArmRotateAxis[4],
+	Forward := TRUE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateJogPositive);
+
+_ArmRotateJogNegativeSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateJogNegative,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateJogNegative,
+	Axis := _ArmRotateAxis[4],
+	Forward := FALSE,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateJogNegative);
+
+_ArmRotateIncrementalJogSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateIncrementalJog,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateIncrementalJog,
+	Axis := _ArmRotateAxis[4],
+	Distance := _EffectiveServiceParam.Arm4RotateIncrementalJog.Distance,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedJog) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateIncrementalJog);
+
+_ArmRotatePositiveLimitPositionSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotatePositiveLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotatePositiveLimitPos,
+	Axis := _ArmRotateAxis[4],
+	Position := _ECID.Arm4RotatePositiveLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotatePositiveLimitPos);
+
+_ArmRotateNegativeLimitPositionSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateNegativeLimitPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateNegativeLimitPos,
+	Axis := _ArmRotateAxis[4],
+	Position := _ECID.Arm4RotateNegativeLimitPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateNegativeLimitPos);
+
+_ArmRotateNozzlePortPositionSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateNozzlePortPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateNozzlePortPos,
+	Axis := _ArmRotateAxis[4],
+	Position := _ECID.Arm4RotateNozzlePortPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateNozzlePortPos);
+
+_ArmRotateNozzle1CenterPositionSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateNozzle1CenterPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateNozzle1CenterPos,
+	Axis := _ArmRotateAxis[4],
+	Position := _ECID.Arm4RotateNozzle1CenterPos,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateNozzle1CenterPos);
+
+_ArmRotateMoveAbsSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateMoveAbsolute,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateMoveAbsolute,
+	Axis := _ArmRotateAxis[4],
+	Position := _EffectiveServiceParam.Arm4RotateMoveAbsolute.Position,
+	Velocity := DINT_TO_LREAL(_ECID.Arm4RotateSpeedNormal) * GVL_Constant.cRpmToDegPerSec,
+	Acc := _ECID.Arm4RotateAcc,
+	Dec := _ECID.Arm4RotateDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateMoveAbsolute);
+
+_ArmRotateMoveRecipeSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4RotateMoveRecipe,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4RotateMoveRecipe,
+	Axis := _ArmRotateAxis[4],
+	StartIndex := _EffectiveServiceParam.Arm4RotateMoveRecipe.StartIndex,
+	Recipe := _EffectiveServiceParam.Arm4RotateMoveRecipe.Recipe,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4RotateTimeoutNormal),
+	Status => ServiceStatus.Arm4RotateMoveRecipe);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateAxisBaseUnits" Id="{ba26aaa9-979a-47ec-93a8-139b111c868d}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD M_UpdateAxisBaseUnits
 VAR_INST
 	_bArmLiftConfigureAttempted : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
 	_bArmLiftConfigured : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+	_bArmRotateConfigureAttempted : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+	_bArmRotateConfigured : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
 END_VAR
 
 VAR
@@ -1975,16 +2930,27 @@ VAR
 END_VAR]]></Declaration>
       <Implementation>
         <ST><![CDATA[FOR _nIndex := 1 TO GVL_Constant.MaxArmCount DO
-	M_UpdateConfiguredLiftAxis(
-	AxisControl := _ArmLiftAxis[_nIndex],
-	AxisReference := GVL_IO.ArmLiftAxis[_nIndex],
-	ConfigureAttempted := _bArmLiftConfigureAttempted[_nIndex],
-	Configured := _bArmLiftConfigured[_nIndex]);
+	M_UpdateConfiguredArmAxis(
+		Rotary := FALSE,
+		AxisControl := _ArmLiftAxis[_nIndex],
+		AxisReference := GVL_IO.ArmLiftAxis[_nIndex],
+		ConfigureAttempted := _bArmLiftConfigureAttempted[_nIndex],
+		Configured := _bArmLiftConfigured[_nIndex]);
+
+	M_UpdateConfiguredArmAxis(
+		Rotary := TRUE,
+		AxisControl := _ArmRotateAxis[_nIndex],
+		AxisReference := GVL_IO.ArmRotateAxis[_nIndex],
+		ConfigureAttempted := _bArmRotateConfigureAttempted[_nIndex],
+		Configured := _bArmRotateConfigured[_nIndex]);
 END_FOR]]></ST>
       </Implementation>
     </Method>
-    <Method Name="M_UpdateConfiguredLiftAxis" Id="{8bfa02a9-0881-49ad-8a20-6fa8de714854}" FolderPath="Private\">
-      <Declaration><![CDATA[METHOD PRIVATE M_UpdateConfiguredLiftAxis
+    <Method Name="M_UpdateConfiguredArmAxis" Id="{8bfa02a9-0881-49ad-8a20-6fa8de714854}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateConfiguredArmAxis
+VAR_INPUT
+	Rotary : BOOL;
+END_VAR
 VAR_IN_OUT
 	AxisControl : FB_AxisControl;
 	AxisReference : AXIS_REF;
@@ -1999,7 +2965,11 @@ END_VAR
       <Implementation>
         <ST><![CDATA[IF NOT ConfigureAttempted THEN
 	AxisControl.Axis REF= AxisReference;
-	Config := F_DemoLinearAxisConfig();
+	IF Rotary THEN
+		Config := F_DemoRotateAxisConfig();
+	ELSE
+		Config := F_DemoLinearAxisConfig();
+	END_IF
 	Configured := AxisControl.M_Configure(
 		Config := Config,
 		Drive := 0,

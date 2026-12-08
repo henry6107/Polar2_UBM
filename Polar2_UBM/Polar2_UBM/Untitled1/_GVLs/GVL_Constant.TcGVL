@@ -19,6 +19,8 @@ VAR_GLOBAL CONSTANT
 	MaxRecipeCount : UINT := 50;
 	MaxRecipeSpeedPointCount : UINT := 50;
 	FlowParamPerNozzleCount : UINT := 2;
+
+	cRpmToDegPerSec : LREAL := 6.0;
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

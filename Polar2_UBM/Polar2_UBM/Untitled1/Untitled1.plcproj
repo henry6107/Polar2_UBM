@@ -519,6 +519,15 @@
     <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_LiftCycleUpDownParam.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_RotateIncrementalJogParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_RotateMoveAbsoluteParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\ST_Chamber1_RotateMoveRecipeParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\ServiceParam\E_Chamber1_TargetOutput.TcDUT">
       <SubType>Code</SubType>
     </Compile>

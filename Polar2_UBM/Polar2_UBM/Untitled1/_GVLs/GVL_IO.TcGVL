@@ -4,6 +4,7 @@
     <Declaration><![CDATA[{attribute 'qualified_only'}
 VAR_GLOBAL
 	ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF AXIS_REF;
+	ArmRotateAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF AXIS_REF;
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>
