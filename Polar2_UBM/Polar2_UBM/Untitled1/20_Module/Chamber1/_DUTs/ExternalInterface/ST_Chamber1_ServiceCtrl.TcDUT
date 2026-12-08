@@ -138,6 +138,12 @@ STRUCT
 	SideVent3Close : ST_ServiceCtrl;
 	SideVent4Open : ST_ServiceCtrl;
 	SideVent4Close : ST_ServiceCtrl;
+
+	// Arm Lift OPR
+	Arm1LiftOPR : ST_ServiceCtrl;
+	Arm2LiftOPR : ST_ServiceCtrl;
+	Arm3LiftOPR : ST_ServiceCtrl;
+	Arm4LiftOPR : ST_ServiceCtrl;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

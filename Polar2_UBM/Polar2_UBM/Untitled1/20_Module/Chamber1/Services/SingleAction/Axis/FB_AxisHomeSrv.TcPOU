@@ -5,6 +5,7 @@
 VAR_INPUT
 	Axis : I_AxisControl;
 	Position : LREAL;
+	Velocity : LREAL; // OPR speed input. I_AxisControl.M_Home uses no velocity argument.
 	Timeout : TIME;
 END_VAR
 

@@ -46,6 +46,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm1NozzlePortDrainSelect := 219,
 	Arm1DoNozzleClean := 220,
 	Arm1DoNozzlePreflush := 221,
+	Arm1LiftOPR := 222,
 
 	// Arm2
 	Arm2LiftTopPos := 300,
@@ -70,6 +71,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm2NozzlePortDrainSelect := 319,
 	Arm2DoNozzleClean := 320,
 	Arm2DoNozzlePreflush := 321,
+	Arm2LiftOPR := 322,
 
 	// Arm3
 	Arm3LiftTopPos := 400,
@@ -85,6 +87,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm3RotateNozzle2CenterPos := 410,
 	Arm3Nozzle1Supply := 411,
 	Arm3Nozzle2Supply := 412,
+	Arm3LiftOPR := 413,
 
 	// Arm4
 	Arm4LiftTopPos := 500,
@@ -98,6 +101,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm4RotateNozzlePortPos := 508,
 	Arm4RotateNozzle1CenterPos := 509,
 	Arm4Nozzle1Supply := 510,
+	Arm4LiftOPR := 511,
 
 	// Cup1
 	Cup1DrainSelect := 600,

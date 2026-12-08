@@ -138,6 +138,12 @@ STRUCT
 	SideVent3Close : ST_EmptyServiceParam;
 	SideVent4Open : ST_EmptyServiceParam;
 	SideVent4Close : ST_EmptyServiceParam;
+
+	// Arm Lift OPR
+	Arm1LiftOPR : ST_EmptyServiceParam;
+	Arm2LiftOPR : ST_EmptyServiceParam;
+	Arm3LiftOPR : ST_EmptyServiceParam;
+	Arm4LiftOPR : ST_EmptyServiceParam;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

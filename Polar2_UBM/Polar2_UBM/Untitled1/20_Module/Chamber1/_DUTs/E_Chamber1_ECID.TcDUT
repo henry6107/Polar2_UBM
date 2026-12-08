@@ -99,6 +99,9 @@ TYPE E_Chamber1_ECID :
 	Arm1NozzlePortDrain2Name := 279,
 	Arm1NozzlePortNozzleTimeout := 280,
 	Arm1NozzlePortDrainTimeout := 281,
+	Arm1LiftSpeedOPR := 282,
+	Arm1LiftOPROffset := 283,
+	Arm1LiftTimeoutOPR := 284,
 
 	// Arm2
 	Arm2LiftSpeed := 300,
@@ -183,6 +186,9 @@ TYPE E_Chamber1_ECID :
 	Arm2NozzlePortDrain2Name := 379,
 	Arm2NozzlePortNozzleTimeout := 380,
 	Arm2NozzlePortDrainTimeout := 381,
+	Arm2LiftSpeedOPR := 382,
+	Arm2LiftOPROffset := 383,
+	Arm2LiftTimeoutOPR := 384,
 
 	// Arm3
 	Arm3LiftSpeed := 400,
@@ -221,6 +227,9 @@ TYPE E_Chamber1_ECID :
 	Arm3Nozzle2StableTime := 433,
 	Arm3Nozzle2FlowPositiveDevLimit := 434,
 	Arm3Nozzle2FlowNegativeDevLimit := 435,
+	Arm3LiftSpeedOPR := 436,
+	Arm3LiftOPROffset := 437,
+	Arm3LiftTimeoutOPR := 438,
 
 	// Arm4
 	Arm4LiftSpeed := 500,
@@ -250,6 +259,9 @@ TYPE E_Chamber1_ECID :
 	Arm4Nozzle1StableTime := 524,
 	Arm4Nozzle1FlowPositiveDevLimit := 525,
 	Arm4Nozzle1FlowNegativeDevLimit := 526,
+	Arm4LiftSpeedOPR := 527,
+	Arm4LiftOPROffset := 528,
+	Arm4LiftTimeoutOPR := 529,
 
 	// Cup1
 	Cup1LiftSpeedJog := 600,

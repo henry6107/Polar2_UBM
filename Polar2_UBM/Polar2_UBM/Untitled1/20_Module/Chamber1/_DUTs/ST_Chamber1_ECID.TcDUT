@@ -418,6 +418,23 @@ STRUCT
 	// Chemical10
 	Chemical10Name : STRING(80);
 	Chemical10RelatedCupIndex : DINT; // 0 表示未配置。
+
+	// Arm Lift OPR
+	Arm1LiftSpeedOPR : LREAL; // [mm/s]
+	Arm1LiftOPROffset : LREAL; // [mm]
+	Arm1LiftTimeoutOPR : UDINT; // [ms]
+
+	Arm2LiftSpeedOPR : LREAL; // [mm/s]
+	Arm2LiftOPROffset : LREAL; // [mm]
+	Arm2LiftTimeoutOPR : UDINT; // [ms]
+
+	Arm3LiftSpeedOPR : LREAL; // [mm/s]
+	Arm3LiftOPROffset : LREAL; // [mm]
+	Arm3LiftTimeoutOPR : UDINT; // [ms]
+
+	Arm4LiftSpeedOPR : LREAL; // [mm/s]
+	Arm4LiftOPROffset : LREAL; // [mm]
+	Arm4LiftTimeoutOPR : UDINT; // [ms]
 END_STRUCT
 END_TYPE
 ]]></Declaration>

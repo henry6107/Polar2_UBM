@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_Chamber1_LiftCycleUpDownParam" Id="{ae2ef4aa-9221-40f8-a2c1-0b381d178db9}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_LiftCycleUpDownParam :
+STRUCT
+	PosUp : LREAL;
+	PosDown : LREAL;
+	CycleCount : UINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

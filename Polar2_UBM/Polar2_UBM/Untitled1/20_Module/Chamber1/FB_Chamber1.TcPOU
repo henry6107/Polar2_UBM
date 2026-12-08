@@ -16,6 +16,15 @@ VAR
 	_EffectiveServiceCtrl : ST_Chamber1_ServiceCtrl;
 	_EffectiveServiceParam : ST_Chamber1_ServiceParam;
 
+	// Dummy upper ctrl/param for internal services
+	_Upper_DummyCtrl : ST_ServiceCtrl;
+	_LiftCycleUpDn_DummyParam : ST_Chamber1_LiftCycleUpDownParam;
+
+	// Effective ctrl/param/status for internal services
+	_LiftCycleUpDn_InternalCtrl : ARRAY[1..GVL_Constant.MaxArmCount-2] OF ST_ServiceCtrl;
+	_LiftCycleUpDn_InternalParam : ARRAY[1..GVL_Constant.MaxArmCount-2] OF ST_Chamber1_LiftCycleUpDownParam;
+	_LiftCycleUpDn_InternalStatus : ARRAY[1..GVL_Constant.MaxArmCount-2] OF ST_ServiceStatus;
+
 {region "Relation Table"}
 	_ArmNozCupDrainTable : ST_Chamber1_ArmNozCupDrainTable := (
 		Arms := [
@@ -227,8 +236,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.CupChamberCleanTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 3600000);
 
 // Arm1
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftSpeedOPR,
+	Name := 'Arm1 Lift Speed (OPR)', Unit := 'mm/s', Variable := _ECID.Arm1LiftSpeedOPR,
+	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftOPROffset,
+	Name := 'Arm1 Lift OPR Offset', Unit := 'mm', Variable := _ECID.Arm1LiftOPROffset,
+	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftTimeoutOPR,
+	Name := 'Arm1 Lift Timeout (OPR)', Unit := 'ms', Variable := _ECID.Arm1LiftTimeoutOPR,
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftSpeed,
-	Name := 'Arm1 Lift Speed', Unit := 'mm/s', Variable := _ECID.Arm1LiftSpeed,
+	Name := 'Arm1 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Arm1LiftSpeed,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftAcc,
 	Name := 'Arm1 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Arm1LiftAcc,
@@ -249,7 +267,7 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftDownPos,
 	Name := 'Arm1 Lift Down Pos', Unit := 'mm', Variable := _ECID.Arm1LiftDownPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftTimeout,
-	Name := 'Arm1 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm1LiftTimeout,
+	Name := 'Arm1 Lift Timeout (Normal)', Unit := 'ms', Variable := _ECID.Arm1LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateSpeedNormal,
 	Name := 'Arm1 Rotate Speed (Normal)', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedNormal,
@@ -475,8 +493,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePortDrainTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 
 // Arm2
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftSpeedOPR,
+	Name := 'Arm2 Lift Speed (OPR)', Unit := 'mm/s', Variable := _ECID.Arm2LiftSpeedOPR,
+	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftOPROffset,
+	Name := 'Arm2 Lift OPR Offset', Unit := 'mm', Variable := _ECID.Arm2LiftOPROffset,
+	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftTimeoutOPR,
+	Name := 'Arm2 Lift Timeout (OPR)', Unit := 'ms', Variable := _ECID.Arm2LiftTimeoutOPR,
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftSpeed,
-	Name := 'Arm2 Lift Speed', Unit := 'mm/s', Variable := _ECID.Arm2LiftSpeed,
+	Name := 'Arm2 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Arm2LiftSpeed,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftAcc,
 	Name := 'Arm2 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Arm2LiftAcc,
@@ -497,7 +524,7 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftDownPos,
 	Name := 'Arm2 Lift Down Pos', Unit := 'mm', Variable := _ECID.Arm2LiftDownPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftTimeout,
-	Name := 'Arm2 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm2LiftTimeout,
+	Name := 'Arm2 Lift Timeout (Normal)', Unit := 'ms', Variable := _ECID.Arm2LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateSpeedNormal,
 	Name := 'Arm2 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedNormal,
@@ -723,8 +750,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePortDrainTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 
 // Arm3
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftSpeedOPR,
+	Name := 'Arm3 Lift Speed (OPR)', Unit := 'mm/s', Variable := _ECID.Arm3LiftSpeedOPR,
+	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftOPROffset,
+	Name := 'Arm3 Lift OPR Offset', Unit := 'mm', Variable := _ECID.Arm3LiftOPROffset,
+	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftTimeoutOPR,
+	Name := 'Arm3 Lift Timeout (OPR)', Unit := 'ms', Variable := _ECID.Arm3LiftTimeoutOPR,
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftSpeed,
-	Name := 'Arm3 Lift Speed', Unit := 'mm/s', Variable := _ECID.Arm3LiftSpeed,
+	Name := 'Arm3 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Arm3LiftSpeed,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftAcc,
 	Name := 'Arm3 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Arm3LiftAcc,
@@ -745,7 +781,7 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftDownPos,
 	Name := 'Arm3 Lift Down Pos', Unit := 'mm', Variable := _ECID.Arm3LiftDownPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftTimeout,
-	Name := 'Arm3 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm3LiftTimeout,
+	Name := 'Arm3 Lift Timeout (Normal)', Unit := 'ms', Variable := _ECID.Arm3LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateSpeedNormal,
 	Name := 'Arm3 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedNormal,
@@ -833,8 +869,17 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle2FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
 
 // Arm4
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftSpeedOPR,
+	Name := 'Arm4 Lift Speed (OPR)', Unit := 'mm/s', Variable := _ECID.Arm4LiftSpeedOPR,
+	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftOPROffset,
+	Name := 'Arm4 Lift OPR Offset', Unit := 'mm', Variable := _ECID.Arm4LiftOPROffset,
+	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftTimeoutOPR,
+	Name := 'Arm4 Lift Timeout (OPR)', Unit := 'ms', Variable := _ECID.Arm4LiftTimeoutOPR,
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftSpeed,
-	Name := 'Arm4 Lift Speed', Unit := 'mm/s', Variable := _ECID.Arm4LiftSpeed,
+	Name := 'Arm4 Lift Speed (Normal)', Unit := 'mm/s', Variable := _ECID.Arm4LiftSpeed,
 	HasLimits := TRUE, LowerLimit := 0.1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftAcc,
 	Name := 'Arm4 Lift Acc', Unit := 'mm/s^2', Variable := _ECID.Arm4LiftAcc,
@@ -855,7 +900,7 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftDownPos,
 	Name := 'Arm4 Lift Down Pos', Unit := 'mm', Variable := _ECID.Arm4LiftDownPos,
 	HasLimits := TRUE, LowerLimit := -500, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftTimeout,
-	Name := 'Arm4 Lift Timeout', Unit := 'ms', Variable := _ECID.Arm4LiftTimeout,
+	Name := 'Arm4 Lift Timeout (Normal)', Unit := 'ms', Variable := _ECID.Arm4LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateSpeedNormal,
 	Name := 'Arm4 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedNormal,
@@ -1365,7 +1410,133 @@ M_RegisterService(
 	EffectiveCtrl := _EffectiveServiceCtrl.ModuleSetMode,
 	UpperParam := ServiceParam.ModuleSetMode,
 	EffectiveParam := _EffectiveServiceParam.ModuleSetMode,
-	Status := ServiceStatus.ModuleSetMode);]]></ST>
+	Status := ServiceStatus.ModuleSetMode);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1LiftOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1LiftOPR,
+	UpperParam := ServiceParam.Arm1LiftOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm1LiftOPR,
+	Status := ServiceStatus.Arm1LiftOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftTopPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1LiftTopPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1LiftTopPos,
+	UpperParam := ServiceParam.Arm1LiftTopPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1LiftTopPos,
+	Status := ServiceStatus.Arm1LiftTopPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftDownPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1LiftDownPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1LiftDownPos,
+	UpperParam := ServiceParam.Arm1LiftDownPos,
+	EffectiveParam := _EffectiveServiceParam.Arm1LiftDownPos,
+	Status := ServiceStatus.Arm1LiftDownPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftCycleUpDown,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := _Upper_DummyCtrl,
+	EffectiveCtrl := _LiftCycleUpDn_InternalCtrl[1],
+	UpperParam := _LiftCycleUpDn_DummyParam,
+	EffectiveParam := _LiftCycleUpDn_InternalParam[1],
+	Status := _LiftCycleUpDn_InternalStatus[1]);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2LiftOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2LiftOPR,
+	UpperParam := ServiceParam.Arm2LiftOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm2LiftOPR,
+	Status := ServiceStatus.Arm2LiftOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftTopPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2LiftTopPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2LiftTopPos,
+	UpperParam := ServiceParam.Arm2LiftTopPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2LiftTopPos,
+	Status := ServiceStatus.Arm2LiftTopPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftDownPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2LiftDownPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2LiftDownPos,
+	UpperParam := ServiceParam.Arm2LiftDownPos,
+	EffectiveParam := _EffectiveServiceParam.Arm2LiftDownPos,
+	Status := ServiceStatus.Arm2LiftDownPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftCycleUpDown,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := _Upper_DummyCtrl,
+	EffectiveCtrl := _LiftCycleUpDn_InternalCtrl[2],
+	UpperParam := _LiftCycleUpDn_DummyParam,
+	EffectiveParam := _LiftCycleUpDn_InternalParam[2],
+	Status := _LiftCycleUpDn_InternalStatus[2]);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3LiftOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3LiftOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3LiftOPR,
+	UpperParam := ServiceParam.Arm3LiftOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm3LiftOPR,
+	Status := ServiceStatus.Arm3LiftOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3LiftTopPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3LiftTopPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3LiftTopPos,
+	UpperParam := ServiceParam.Arm3LiftTopPos,
+	EffectiveParam := _EffectiveServiceParam.Arm3LiftTopPos,
+	Status := ServiceStatus.Arm3LiftTopPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3LiftDownPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3LiftDownPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3LiftDownPos,
+	UpperParam := ServiceParam.Arm3LiftDownPos,
+	EffectiveParam := _EffectiveServiceParam.Arm3LiftDownPos,
+	Status := ServiceStatus.Arm3LiftDownPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4LiftOPR,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4LiftOPR,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4LiftOPR,
+	UpperParam := ServiceParam.Arm4LiftOPR,
+	EffectiveParam := _EffectiveServiceParam.Arm4LiftOPR,
+	Status := ServiceStatus.Arm4LiftOPR);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4LiftTopPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4LiftTopPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4LiftTopPos,
+	UpperParam := ServiceParam.Arm4LiftTopPos,
+	EffectiveParam := _EffectiveServiceParam.Arm4LiftTopPos,
+	Status := ServiceStatus.Arm4LiftTopPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4LiftDownPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4LiftDownPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4LiftDownPos,
+	UpperParam := ServiceParam.Arm4LiftDownPos,
+	EffectiveParam := _EffectiveServiceParam.Arm4LiftDownPos,
+	Status := ServiceStatus.Arm4LiftDownPos);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateAlarm" Id="{9099ea77-54e6-4990-a1a9-476421031110}">
@@ -1405,7 +1576,171 @@ _SetModeSrv(
 	Param:= ServiceParam.ModuleSetMode, 
 	ServiceCoordinator:= _ServiceCoordinator, 
 	CurrentMode:= _CurrentMode, 
-	IsInitialized:= _IsInitialized);]]></ST>
+	IsInitialized:= _IsInitialized);
+
+_ArmLiftOprSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1LiftOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftOPR,
+	Axis := _ArmLiftAxis[1],
+	Position := _ECID.Arm1LiftOPROffset,
+	Velocity := _ECID.Arm1LiftSpeedOPR,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1LiftTimeoutOPR),
+	Status => ServiceStatus.Arm1LiftOPR);
+
+_ArmLiftTopPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1LiftTopPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftTopPos,
+	Axis := _ArmLiftAxis[1],
+	Position := _ECID.Arm1LiftTopPos,
+	Velocity := _ECID.Arm1LiftSpeed,
+	Acc := _ECID.Arm1LiftAcc,
+	Dec := _ECID.Arm1LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1LiftTimeout),
+	Status => ServiceStatus.Arm1LiftTopPos);
+
+_ArmLiftDownPositionSrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1LiftDownPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftDownPos,
+	Axis := _ArmLiftAxis[1],
+	Position := _ECID.Arm1LiftDownPos,
+	Velocity := _ECID.Arm1LiftSpeed,
+	Acc := _ECID.Arm1LiftAcc,
+	Dec := _ECID.Arm1LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1LiftTimeout),
+	Status => ServiceStatus.Arm1LiftDownPos);
+
+_ArmLiftCycleUpDownSrv[1](
+	Ctrl := _LiftCycleUpDn_InternalCtrl[1],
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1LiftCycleUpDown,
+	Axis := _ArmLiftAxis[1],
+	PosUp := _LiftCycleUpDn_InternalParam[1].PosUp,
+	PosDown := _LiftCycleUpDn_InternalParam[1].PosDown,
+	CycleCount := _LiftCycleUpDn_InternalParam[1].CycleCount,
+	Velocity := _ECID.Arm1LiftSpeed,
+	Acc := _ECID.Arm1LiftAcc,
+	Dec := _ECID.Arm1LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1LiftTimeout),
+	Status => _LiftCycleUpDn_InternalStatus[1]);
+
+_ArmLiftOprSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2LiftOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftOPR,
+	Axis := _ArmLiftAxis[2],
+	Position := _ECID.Arm2LiftOPROffset,
+	Velocity := _ECID.Arm2LiftSpeedOPR,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2LiftTimeoutOPR),
+	Status => ServiceStatus.Arm2LiftOPR);
+
+_ArmLiftTopPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2LiftTopPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftTopPos,
+	Axis := _ArmLiftAxis[2],
+	Position := _ECID.Arm2LiftTopPos,
+	Velocity := _ECID.Arm2LiftSpeed,
+	Acc := _ECID.Arm2LiftAcc,
+	Dec := _ECID.Arm2LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2LiftTimeout),
+	Status => ServiceStatus.Arm2LiftTopPos);
+
+_ArmLiftDownPositionSrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2LiftDownPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftDownPos,
+	Axis := _ArmLiftAxis[2],
+	Position := _ECID.Arm2LiftDownPos,
+	Velocity := _ECID.Arm2LiftSpeed,
+	Acc := _ECID.Arm2LiftAcc,
+	Dec := _ECID.Arm2LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2LiftTimeout),
+	Status => ServiceStatus.Arm2LiftDownPos);
+
+_ArmLiftCycleUpDownSrv[2](
+	Ctrl := _LiftCycleUpDn_InternalCtrl[2],
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2LiftCycleUpDown,
+	Axis := _ArmLiftAxis[2],
+	PosUp := _LiftCycleUpDn_InternalParam[2].PosUp,
+	PosDown := _LiftCycleUpDn_InternalParam[2].PosDown,
+	CycleCount := _LiftCycleUpDn_InternalParam[2].CycleCount,
+	Velocity := _ECID.Arm2LiftSpeed,
+	Acc := _ECID.Arm2LiftAcc,
+	Dec := _ECID.Arm2LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2LiftTimeout),
+	Status => _LiftCycleUpDn_InternalStatus[2]);
+
+_ArmLiftOprSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3LiftOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3LiftOPR,
+	Axis := _ArmLiftAxis[3],
+	Position := _ECID.Arm3LiftOPROffset,
+	Velocity := _ECID.Arm3LiftSpeedOPR,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3LiftTimeoutOPR),
+	Status => ServiceStatus.Arm3LiftOPR);
+
+_ArmLiftTopPositionSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3LiftTopPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3LiftTopPos,
+	Axis := _ArmLiftAxis[3],
+	Position := _ECID.Arm3LiftTopPos,
+	Velocity := _ECID.Arm3LiftSpeed,
+	Acc := _ECID.Arm3LiftAcc,
+	Dec := _ECID.Arm3LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3LiftTimeout),
+	Status => ServiceStatus.Arm3LiftTopPos);
+
+_ArmLiftDownPositionSrv[3](
+	Ctrl := _EffectiveServiceCtrl.Arm3LiftDownPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3LiftDownPos,
+	Axis := _ArmLiftAxis[3],
+	Position := _ECID.Arm3LiftDownPos,
+	Velocity := _ECID.Arm3LiftSpeed,
+	Acc := _ECID.Arm3LiftAcc,
+	Dec := _ECID.Arm3LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3LiftTimeout),
+	Status => ServiceStatus.Arm3LiftDownPos);
+
+_ArmLiftOprSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4LiftOPR,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4LiftOPR,
+	Axis := _ArmLiftAxis[4],
+	Position := _ECID.Arm4LiftOPROffset,
+	Velocity := _ECID.Arm4LiftSpeedOPR,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4LiftTimeoutOPR),
+	Status => ServiceStatus.Arm4LiftOPR);
+
+_ArmLiftTopPositionSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4LiftTopPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4LiftTopPos,
+	Axis := _ArmLiftAxis[4],
+	Position := _ECID.Arm4LiftTopPos,
+	Velocity := _ECID.Arm4LiftSpeed,
+	Acc := _ECID.Arm4LiftAcc,
+	Dec := _ECID.Arm4LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4LiftTimeout),
+	Status => ServiceStatus.Arm4LiftTopPos);
+
+_ArmLiftDownPositionSrv[4](
+	Ctrl := _EffectiveServiceCtrl.Arm4LiftDownPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4LiftDownPos,
+	Axis := _ArmLiftAxis[4],
+	Position := _ECID.Arm4LiftDownPos,
+	Velocity := _ECID.Arm4LiftSpeed,
+	Acc := _ECID.Arm4LiftAcc,
+	Dec := _ECID.Arm4LiftDec,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4LiftTimeout),
+	Status => ServiceStatus.Arm4LiftDownPos);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateVariable" Id="{020c35f5-5e20-4895-992f-e31e4ed4b7a4}">
