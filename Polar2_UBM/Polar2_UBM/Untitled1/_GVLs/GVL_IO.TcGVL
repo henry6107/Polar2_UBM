@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <GVL Name="GVL_IO" Id="{c69a2fcc-838f-43e0-8f4f-f99453246b7e}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF AXIS_REF;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

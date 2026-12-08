@@ -182,6 +182,8 @@ VAR
 {endregion}	
 
 {region "Base Units"}
+	_ArmRotateAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;
+	_ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;	// Cylinder Axis
 {endregion}
 END_VAR
 
@@ -199,6 +201,7 @@ END_VAR
 
 M_RefreshRelationTableFromECID();]]></ST>
     </Implementation>
+    <Folder Name="Private" Id="{cc8b9dda-3bd9-4665-82f5-4dbf027e7ddf}" />
     <Method Name="H_RegisterConfigParams" Id="{78900b87-ecf0-45f6-b252-dfcffa3071d2}">
       <Declaration><![CDATA[METHOD PROTECTED H_RegisterConfigParams
 ]]></Declaration>
@@ -1374,6 +1377,13 @@ M_RegisterService(
 ]]></ST>
       </Implementation>
     </Method>
+    <Method Name="H_UpdateBaseUnit" Id="{0ea37531-0bd3-4752-b969-38d796a74762}">
+      <Declaration><![CDATA[METHOD PROTECTED H_UpdateBaseUnit
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_UpdateAxis();]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="H_UpdateService" Id="{ca31fc3b-53d7-482d-bee2-7408845527fa}">
       <Declaration><![CDATA[METHOD PROTECTED H_UpdateService
 ]]></Declaration>
@@ -1405,7 +1415,7 @@ _SetModeSrv(
         <ST><![CDATA[// Placeholder values until the Chamber1 signals are available.
 
 M_AddVariable(Id := E_Chamber1_SVID.Mode_Module,
-	Name := 'Mode_Module', DataType := E_DescriptorType.String_80byte, Unit := '', Value := TO_STRING(_CurrentMode));
+	Name := 'Mode_Module', DataType := E_DescriptorType.Unsigned_16bit, Unit := '', Value := TO_STRING(TO_UINT(_CurrentMode)));
 
 // Temp
 M_AddVariable(Id := E_Chamber1_SVID.Temp_Arm1_Nozzle1_Chemical,
@@ -1580,7 +1590,7 @@ M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_Swing_Time,
 	Name := 'ArmAlignTest_Arm4_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');]]></ST>
       </Implementation>
     </Method>
-    <Method Name="M_RefreshRelationTableFromECID" Id="{ce58190c-2420-4f6f-81b0-fe74a2e32552}">
+    <Method Name="M_RefreshRelationTableFromECID" Id="{ce58190c-2420-4f6f-81b0-fe74a2e32552}" FolderPath="Private\">
       <Declaration><![CDATA[METHOD PRIVATE M_RefreshRelationTableFromECID
 ]]></Declaration>
       <Implementation>
@@ -1625,6 +1635,60 @@ _ArmNozCupDrainTable.Chemicals[10].RelatedCupIndex := _ECID.Chemical10RelatedCup
 _ArmNozCupDrainTable.FixedNozzles[1].Name := _ECID.FixedNozzle1ChemicalName;
 _ArmNozCupDrainTable.FixedNozzles[2].Name := _ECID.FixedNozzle2ChemicalName;
 _ArmNozCupDrainTable.FixedNozzles[3].Name := _ECID.FixedNozzle3ChemicalName;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateAxis" Id="{ba26aaa9-979a-47ec-93a8-139b111c868d}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD M_UpdateAxis
+VAR_INST
+	_bArmLiftConfigureAttempted : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+	_bArmLiftConfigured : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+END_VAR
+
+VAR
+	_nIndex : UINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR _nIndex := 1 TO GVL_Constant.MaxArmCount DO
+	M_UpdateConfiguredLiftAxis(
+	AxisControl := _ArmLiftAxis[_nIndex],
+	AxisReference := GVL_IO.ArmLiftAxis[_nIndex],
+	ConfigureAttempted := _bArmLiftConfigureAttempted[_nIndex],
+	Configured := _bArmLiftConfigured[_nIndex]);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateConfiguredLiftAxis" Id="{8bfa02a9-0881-49ad-8a20-6fa8de714854}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateConfiguredLiftAxis
+VAR_IN_OUT
+	AxisControl : FB_AxisControl;
+	AxisReference : AXIS_REF;
+	ConfigureAttempted : BOOL;
+	Configured : BOOL;
+END_VAR
+
+VAR
+	Config : RobustSolution_BATW.ST_AxisControlConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT ConfigureAttempted THEN
+	AxisControl.Axis REF= AxisReference;
+	Config := F_DemoLinearAxisConfig();
+	Configured := AxisControl.M_Configure(
+		Config := Config,
+		Drive := 0,
+		Store := 0);
+	ConfigureAttempted := TRUE;
+END_IF
+
+AxisControl(
+	Axis := AxisReference,
+	bServoEnable := TRUE,
+	bEmergencyStop := FALSE,
+	bHomeSensor := FALSE,
+	bPositiveLimit := FALSE,
+	bNegativeLimit := FALSE,
+	bAbsoluteReferenceValid := FALSE);]]></ST>
       </Implementation>
     </Method>
   </POU>

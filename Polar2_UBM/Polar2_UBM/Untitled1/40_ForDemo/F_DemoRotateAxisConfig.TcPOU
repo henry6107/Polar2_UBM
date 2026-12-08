@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_DemoRotateAxisConfig" Id="{c69f3cbf-14cf-4e69-8738-68e26bb4d328}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_DemoRotateAxisConfig : RobustSolution_BATW.ST_AxisControlConfig
+VAR
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 僅供隔離 UmRT 模擬軸使用。實機必須重新確認速度、限位與回原點方式。
+F_DemoRotateAxisConfig.Geometry := RobustSolution_BATW.E_AxisGeometry.Rotary;
+F_DemoRotateAxisConfig.ReferenceMode := RobustSolution_BATW.E_AxisReferenceMode.Incremental;
+F_DemoRotateAxisConfig.HomeSource := RobustSolution_BATW.E_AxisHomeSource.NC;
+F_DemoRotateAxisConfig.HomingMode := MC_HomingMode.MC_Direct;
+F_DemoRotateAxisConfig.HomeSignalSource := RobustSolution_BATW.E_AxisSignalSource.Input;
+F_DemoRotateAxisConfig.PositiveLimitSource := RobustSolution_BATW.E_AxisSignalSource.Input;
+F_DemoRotateAxisConfig.NegativeLimitSource := RobustSolution_BATW.E_AxisSignalSource.Input;
+F_DemoRotateAxisConfig.HomeSignalActiveHigh := TRUE;
+F_DemoRotateAxisConfig.PositiveLimitActiveHigh := TRUE;
+F_DemoRotateAxisConfig.NegativeLimitActiveHigh := TRUE;
+// MC_Direct 不執行尋找原點運動。這個確認只適用於本模擬 profile。
+F_DemoRotateAxisConfig.HomeDirectionGuardVerified := TRUE;
+F_DemoRotateAxisConfig.MaxDynamics.Velocity := 5000.0;
+F_DemoRotateAxisConfig.MaxDynamics.Acceleration := 4000.0;
+F_DemoRotateAxisConfig.MaxDynamics.Deceleration := 4000.0;
+F_DemoRotateAxisConfig.MaxDynamics.Jerk := 3000.0;
+F_DemoRotateAxisConfig.StopDynamics := F_DemoRotateAxisConfig.MaxDynamics;
+F_DemoRotateAxisConfig.MaxPositionMagnitude := 1000000.0;
+F_DemoRotateAxisConfig.PositionTolerance := 0.001;
+F_DemoRotateAxisConfig.VelocityTolerance := 0.1;
+F_DemoRotateAxisConfig.CycleTime := T#10MS;
+F_DemoRotateAxisConfig.AcceptTimeout := T#500MS;
+F_DemoRotateAxisConfig.CommandTimeout := T#30S;
+F_DemoRotateAxisConfig.StopTimeout := T#3S;
+F_DemoRotateAxisConfig.EnableTimeout := T#3S;
+F_DemoRotateAxisConfig.HomeTimeout := T#5S;
+F_DemoRotateAxisConfig.StoreTimeout := T#5S;
+F_DemoRotateAxisConfig.AxisKey := 'axis-demo-simulation';
+F_DemoRotateAxisConfig.ScaleFingerprint := 'simulation-unit-1';
+F_DemoRotateAxisConfig.BaselineVersion := 1;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
