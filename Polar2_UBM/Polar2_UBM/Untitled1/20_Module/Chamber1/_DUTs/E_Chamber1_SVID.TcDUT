@@ -7,7 +7,9 @@
 TYPE E_Chamber1_SVID :
 (
 	None := 0,
-
+	
+	Mode_Module := 777,
+	
 	// Temp
 	Temp_Arm1_Nozzle1_Chemical := 1,
 	Temp_Arm1_Nozzle3_Chemical := 2,

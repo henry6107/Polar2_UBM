@@ -3,6 +3,7 @@
   <POU Name="FB_Chamber1" Id="{aa65511c-ac66-4542-addf-486b012ab4ad}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1 EXTENDS FB_ModuleBase
 VAR_INPUT
+	
 	ServiceCtrl : REFERENCE TO ST_Chamber1_ServiceCtrl;
 	ServiceParam : REFERENCE TO ST_Chamber1_ServiceParam;
 END_VAR
@@ -179,10 +180,14 @@ VAR
 	_Arm1DoNozzleCleanSrv : FB_Chamber1DoArmNozzleCleanSrv;
 	_Arm1ConfigNozzleCleanSrv : FB_Chamber1ConfigArmNozzleCleanSrv;
 {endregion}	
-	
-{region "Base Units"}
 
+{region "Base Units"}
 {endregion}
+END_VAR
+
+VAR
+	_CurrentMode : E_Chamber1_Mode := E_Chamber1_Mode.Disable;
+	_IsInitialized : BOOL := FALSE;
 END_VAR
 
 VAR PERSISTENT
@@ -1348,7 +1353,16 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Chemical10RelatedCupIndex,
 	EffectiveCtrl := _EffectiveServiceCtrl.ModuleSetConfig,
 	UpperParam := ServiceParam.ModuleSetConfig,
 	EffectiveParam := _EffectiveServiceParam.ModuleSetConfig,
-	Status := ServiceStatus.ModuleSetConfig);]]></ST>
+	Status := ServiceStatus.ModuleSetConfig);
+	
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleSetMode,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleSetMode,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleSetMode,
+	UpperParam := ServiceParam.ModuleSetMode,
+	EffectiveParam := _EffectiveServiceParam.ModuleSetMode,
+	Status := ServiceStatus.ModuleSetMode);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateAlarm" Id="{9099ea77-54e6-4990-a1a9-476421031110}">
@@ -1373,7 +1387,15 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Chemical10RelatedCupIndex,
 	ConfigParamAccess:= THIS^, 
 	PersistentWriteCoordinator:= PersistentWriteCoordinator);
 
-]]></ST>
+_SetModeSrv(
+	Ctrl:= 	_EffectiveServiceCtrl.ModuleSetMode, 
+	Context:= _ServiceContext, 
+	ServiceId:= E_Chamber1_ServiceId.ModuleSetMode, 
+	Status=> ServiceStatus.ModuleSetMode, 
+	Param:= ServiceParam.ModuleSetMode, 
+	ServiceCoordinator:= _ServiceCoordinator, 
+	CurrentMode:= _CurrentMode, 
+	IsInitialized:= _IsInitialized);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateVariable" Id="{020c35f5-5e20-4895-992f-e31e4ed4b7a4}">
@@ -1381,6 +1403,9 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Chemical10RelatedCupIndex,
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[// Placeholder values until the Chamber1 signals are available.
+
+M_AddVariable(Id := E_Chamber1_SVID.Mode_Module,
+	Name := 'Mode_Module', DataType := E_DescriptorType.String_80byte, Unit := '', Value := TO_STRING(_CurrentMode));
 
 // Temp
 M_AddVariable(Id := E_Chamber1_SVID.Temp_Arm1_Nozzle1_Chemical,
