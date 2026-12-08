@@ -158,6 +158,31 @@ STRUCT
 	Arm3RotateMoveRecipe : ST_ServiceCtrl;
 	Arm4RotateMoveAbsolute : ST_ServiceCtrl;
 	Arm4RotateMoveRecipe : ST_ServiceCtrl;
+
+	// Cup1 Lift
+	Cup1LiftOPR : ST_ServiceCtrl;
+	Cup1TopPos : ST_ServiceCtrl;
+	Cup1DownPos : ST_ServiceCtrl;
+
+	// Cup2 Lift
+	Cup2LiftOPR : ST_ServiceCtrl;
+	Cup2TopPos : ST_ServiceCtrl;
+	Cup2DownPos : ST_ServiceCtrl;
+
+	// Cup3 Lift
+	Cup3LiftOPR : ST_ServiceCtrl;
+	Cup3TopPos : ST_ServiceCtrl;
+	Cup3DownPos : ST_ServiceCtrl;
+
+	// Cup4 Lift
+	Cup4LiftOPR : ST_ServiceCtrl;
+	Cup4TopPos : ST_ServiceCtrl;
+	Cup4MiddlePos : ST_ServiceCtrl;
+	Cup4DownPos : ST_ServiceCtrl;
+
+	// Holder Rotate
+	HolderRotateLDULDPos : ST_ServiceCtrl;
+	HolderRotateOPR : ST_ServiceCtrl;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

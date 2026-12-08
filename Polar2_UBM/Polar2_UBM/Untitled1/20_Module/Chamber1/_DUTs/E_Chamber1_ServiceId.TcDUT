@@ -115,12 +115,27 @@ TYPE E_Chamber1_ServiceId :
 
 	// Cup1
 	Cup1DrainSelect := 600,
+	Cup1LiftOPR := 601,
+	Cup1TopPos := 602,
+	Cup1DownPos := 603,
 
 	// Cup2
 	Cup2DrainSelect := 700,
+	Cup2LiftOPR := 701,
+	Cup2TopPos := 702,
+	Cup2DownPos := 703,
 
 	// Cup3
 	Cup3DrainSelect := 800,
+	Cup3LiftOPR := 801,
+	Cup3TopPos := 802,
+	Cup3DownPos := 803,
+
+	// Cup4
+	Cup4LiftOPR := 900,
+	Cup4TopPos := 901,
+	Cup4MiddlePos := 902,
+	Cup4DownPos := 903,
 
 	// Holder
 	HolderVacuumOn := 1000,
@@ -128,6 +143,8 @@ TYPE E_Chamber1_ServiceId :
 	HolderRotateMoveVelCW := 1002,
 	HolderRotateMoveVelCCW := 1003,
 	HolderMoveModulo := 1004,
+	HolderRotateLDULDPos := 1005,
+	HolderRotateOPR := 1006,
 
 	// Fixed Nozzle
 	FixedNozzleTopside1 := 1100,
@@ -178,26 +195,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm2ConfigNozzlePreflush := 10303,
 
 	// FFU
-	FFUConfigSpeedControl := 11500,
-
-	// Internal services
-
-	// Cup1
-	Cup1TopPos := 20600,
-	Cup1DownPos := 20601,
-
-	// Cup2
-	Cup2TopPos := 20700,
-	Cup2DownPos := 20701,
-
-	// Cup3
-	Cup3TopPos := 20800,
-	Cup3DownPos := 20801,
-
-	// Cup4
-	Cup4TopPos := 20900,
-	Cup4MiddlePos := 20901,
-	Cup4DownPos := 20902
+	FFUConfigSpeedControl := 11500
 ) UDINT;
 END_TYPE
 ]]></Declaration>

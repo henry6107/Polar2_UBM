@@ -5,6 +5,8 @@
 VAR_GLOBAL
 	ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF AXIS_REF;
 	ArmRotateAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF AXIS_REF;
+	CupLiftAxis : ARRAY[1..GVL_Constant.MaxCupCount] OF AXIS_REF;
+	HolderRotateAxis : AXIS_REF;
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

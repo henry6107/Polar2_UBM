@@ -435,6 +435,26 @@ STRUCT
 	Arm4LiftSpeedOPR : LREAL; // [mm/s]
 	Arm4LiftOPROffset : LREAL; // [mm]
 	Arm4LiftTimeoutOPR : UDINT; // [ms]
+
+	// Cup1 Lift OPR
+	Cup1LiftSpeedOPR : LREAL; // [mm/s]
+	Cup1LiftOPROffset : LREAL; // [mm]
+	Cup1LiftTimeoutOPR : UDINT; // [ms]
+
+	// Cup2 Lift OPR
+	Cup2LiftSpeedOPR : LREAL; // [mm/s]
+	Cup2LiftOPROffset : LREAL; // [mm]
+	Cup2LiftTimeoutOPR : UDINT; // [ms]
+
+	// Cup3 Lift OPR
+	Cup3LiftSpeedOPR : LREAL; // [mm/s]
+	Cup3LiftOPROffset : LREAL; // [mm]
+	Cup3LiftTimeoutOPR : UDINT; // [ms]
+
+	// Cup4 Lift OPR
+	Cup4LiftSpeedOPR : LREAL; // [mm/s]
+	Cup4LiftOPROffset : LREAL; // [mm]
+	Cup4LiftTimeoutOPR : UDINT; // [ms]
 END_STRUCT
 END_TYPE
 ]]></Declaration>

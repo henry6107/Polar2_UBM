@@ -276,6 +276,9 @@ TYPE E_Chamber1_ECID :
 	Cup1DrainSelectTimeout := 609,
 	Cup1Drain1Name := 610,
 	Cup1Drain2Name := 611,
+	Cup1LiftSpeedOPR := 612,
+	Cup1LiftOPROffset := 613,
+	Cup1LiftTimeoutOPR := 614,
 
 	// Cup2
 	Cup2LiftSpeedJog := 700,
@@ -291,6 +294,9 @@ TYPE E_Chamber1_ECID :
 	Cup2Drain1Name := 710,
 	Cup2Drain2Name := 711,
 	Cup2Drain3Name := 712,
+	Cup2LiftSpeedOPR := 713,
+	Cup2LiftOPROffset := 714,
+	Cup2LiftTimeoutOPR := 715,
 
 	// Cup3
 	Cup3LiftSpeedJog := 800,
@@ -305,6 +311,9 @@ TYPE E_Chamber1_ECID :
 	Cup3DrainSelectTimeout := 809,
 	Cup3Drain1Name := 810,
 	Cup3Drain2Name := 811,
+	Cup3LiftSpeedOPR := 812,
+	Cup3LiftOPROffset := 813,
+	Cup3LiftTimeoutOPR := 814,
 
 	// Cup4
 	Cup4LiftSpeedJog := 900,
@@ -317,6 +326,9 @@ TYPE E_Chamber1_ECID :
 	Cup4LiftMiddlePos := 907,
 	Cup4LiftDownPos := 908,
 	Cup4LiftTimeout := 909,
+	Cup4LiftSpeedOPR := 910,
+	Cup4LiftOPROffset := 911,
+	Cup4LiftTimeoutOPR := 912,
 
 	// Holder
 	HolderRotateSpeedNormal := 1000,

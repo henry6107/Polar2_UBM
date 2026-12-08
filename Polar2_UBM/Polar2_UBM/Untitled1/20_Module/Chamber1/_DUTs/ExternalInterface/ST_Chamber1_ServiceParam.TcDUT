@@ -106,7 +106,7 @@ STRUCT
 	HolderVacuumOff : ST_EmptyServiceParam;
 	HolderRotateMoveVelCW : ST_EmptyServiceParam;
 	HolderRotateMoveVelCCW : ST_EmptyServiceParam;
-	HolderMoveModulo : ST_EmptyServiceParam;
+	HolderMoveModulo : ST_Chamber1_RotateMoveAbsoluteParam;
 
 	// Fixed Nozzle
 	FixedNozzleTopside1 : ST_Chamber1_FlowParam;
@@ -158,6 +158,31 @@ STRUCT
 	Arm3RotateMoveRecipe : ST_Chamber1_RotateMoveRecipeParam;
 	Arm4RotateMoveAbsolute : ST_Chamber1_RotateMoveAbsoluteParam;
 	Arm4RotateMoveRecipe : ST_Chamber1_RotateMoveRecipeParam;
+
+	// Cup1 Lift
+	Cup1LiftOPR : ST_EmptyServiceParam;
+	Cup1TopPos : ST_EmptyServiceParam;
+	Cup1DownPos : ST_EmptyServiceParam;
+
+	// Cup2 Lift
+	Cup2LiftOPR : ST_EmptyServiceParam;
+	Cup2TopPos : ST_EmptyServiceParam;
+	Cup2DownPos : ST_EmptyServiceParam;
+
+	// Cup3 Lift
+	Cup3LiftOPR : ST_EmptyServiceParam;
+	Cup3TopPos : ST_EmptyServiceParam;
+	Cup3DownPos : ST_EmptyServiceParam;
+
+	// Cup4 Lift
+	Cup4LiftOPR : ST_EmptyServiceParam;
+	Cup4TopPos : ST_EmptyServiceParam;
+	Cup4MiddlePos : ST_EmptyServiceParam;
+	Cup4DownPos : ST_EmptyServiceParam;
+
+	// Holder Rotate
+	HolderRotateLDULDPos : ST_EmptyServiceParam;
+	HolderRotateOPR : ST_EmptyServiceParam;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

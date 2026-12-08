@@ -8,6 +8,10 @@ VAR_INPUT
 	Acc : LREAL;
 	Dec : LREAL;
 	Timeout : TIME;
+	MonitorVelocity : BOOL := FALSE;
+	StableTime : TIME;
+	PositiveDevLimit : LREAL; // Axis velocity units
+	NegativeDevLimit : LREAL; // Axis velocity units
 END_VAR
 
 VAR
@@ -16,6 +20,11 @@ VAR
 	_ExecuteTimer : TON;
 	_StopTimer : TON;
 	_StartupConfirmed : BOOL;
+	_ActiveMonitorVelocity : BOOL;
+	_ActiveStableTime : TIME;
+	_ActivePositiveDevLimit : LREAL;
+	_ActiveNegativeDevLimit : LREAL;
+	_StableTimer : TON;
 END_VAR
 
 VAR CONSTANT
@@ -26,6 +35,8 @@ VAR CONSTANT
 	cCommandTimeout : UDINT := 128;
 	cStopError : UDINT := 130;
 	cStopTimeout : UDINT := 132;
+	cInvalidVelocityFeedback : UDINT := 133;
+	cVelocityOutOfRange : UDINT := 135;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -61,11 +72,20 @@ VAR_INPUT
 END_VAR
 VAR
 	result : ST_AxisControlResult;
+	axisStatus : ST_AxisControlStatus;
+	directedVelocity : LREAL;
+	targetSpeed : LREAL;
 END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+IF bFirstScan THEN
+	_StableTimer(IN := FALSE);
+END_IF
+
+_StableTimer(IN := _ActiveMonitorVelocity, PT := _ActiveStableTime);
 _ExecuteTimer(IN := NOT _StartupConfirmed, PT := _ActiveTimeout);
+
 Axis.M_Velocity(OwnerId := ServiceId, Execute := TRUE,
 	Velocity := _ActiveDynamics.Velocity, Acceleration := _ActiveDynamics.Acceleration,
 	Deceleration := _ActiveDynamics.Deceleration, Jerk := _ActiveDynamics.Jerk, Result => result);
@@ -73,10 +93,27 @@ Axis.M_Velocity(OwnerId := ServiceId, Execute := TRUE,
 IF result.Error THEN
 	M_AddError(cCommandError, result.ErrorId, 'Axis velocity failed.');
 	RequestSafetyAbort();
+	RETURN;
 ELSIF Axis.P_InVelocity THEN
 	_StartupConfirmed := TRUE;
 ELSIF _ExecuteTimer.Q THEN
 	M_AddError(cCommandTimeout, 0, 'Axis did not reach the target velocity in time.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+IF NOT _ActiveMonitorVelocity OR ((_ActiveStableTime > T#0s) AND NOT _StableTimer.Q) THEN
+	RETURN;
+END_IF
+
+// Express feedback in the commanded direction so both directions use the same speed window.
+axisStatus := Axis.Status;
+directedVelocity := ABS(axisStatus.NcData.ActVelo);
+targetSpeed := ABS(_ActiveDynamics.Velocity);
+
+IF (directedVelocity < targetSpeed - _ActiveNegativeDevLimit)
+	OR (directedVelocity > targetSpeed + _ActivePositiveDevLimit) THEN
+	M_AddError(cVelocityOutOfRange, 0, 'Axis actual velocity is outside the allowed range.');
 	RequestSafetyAbort();
 END_IF]]></ST>
       </Implementation>
@@ -90,6 +127,7 @@ END_VAR
       <Implementation>
         <ST><![CDATA[_ExecuteTimer(IN := FALSE);
 _StopTimer(IN := FALSE);
+_StableTimer(IN := FALSE);
 _StartupConfirmed := FALSE;
 H_OnResetting := E_PackMLHookResult.Done;]]></ST>
       </Implementation>
@@ -114,6 +152,10 @@ IF bFirstScan THEN
 	_ActiveDynamics.Deceleration := Dec;
 	_ActiveDynamics.Jerk := 0;
 	_ActiveTimeout := Timeout;
+	_ActiveMonitorVelocity := MonitorVelocity;
+	_ActiveStableTime := StableTime;
+	_ActivePositiveDevLimit := PositiveDevLimit;
+	_ActiveNegativeDevLimit := NegativeDevLimit;
 	IF NOT M_ParametersValid() THEN
 		M_AddError(cInvalidParameters, 0, 'Invalid axis velocity parameters.');
 		RequestSafetyAbort();
@@ -148,7 +190,16 @@ END_VAR
 	AND_THEN F_AxisFinite(_ActiveDynamics.Acceleration)
 	AND_THEN (_ActiveDynamics.Acceleration > 0)
 	AND_THEN F_AxisFinite(_ActiveDynamics.Deceleration)
-	AND_THEN (_ActiveDynamics.Deceleration > 0);]]></ST>
+	AND_THEN (_ActiveDynamics.Deceleration > 0);
+
+IF _ActiveMonitorVelocity THEN
+	M_ParametersValid := M_ParametersValid
+		AND_THEN (_ActiveDynamics.Velocity <> 0)
+		AND_THEN F_AxisFinite(_ActivePositiveDevLimit)
+		AND_THEN (_ActivePositiveDevLimit >= 0)
+		AND_THEN F_AxisFinite(_ActiveNegativeDevLimit)
+		AND_THEN (_ActiveNegativeDevLimit >= 0);
+END_IF]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_StopAndRelease" Id="{22bc4b2b-b0a7-4680-ba71-e6180fa24697}" FolderPath="Private\">
