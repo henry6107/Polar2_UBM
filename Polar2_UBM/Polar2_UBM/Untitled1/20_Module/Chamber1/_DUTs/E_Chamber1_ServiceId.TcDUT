@@ -47,6 +47,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm1DoNozzleClean := 220,
 	Arm1DoNozzlePreflush := 221,
 	Arm1LiftOPR := 222,
+	Arm1LiftCycleUpDown := 223,
 
 	// Arm2
 	Arm2LiftTopPos := 300,
@@ -72,6 +73,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm2DoNozzleClean := 320,
 	Arm2DoNozzlePreflush := 321,
 	Arm2LiftOPR := 322,
+	Arm2LiftCycleUpDown := 323,
 
 	// Arm3
 	Arm3LiftTopPos := 400,
@@ -173,12 +175,10 @@ TYPE E_Chamber1_ServiceId :
 	// Internal services
 
 	// Arm1
-	Arm1LiftCycleUpDown := 20200,
 	Arm1RotateMoveAbsolute := 20201,
 	Arm1RotateMoveRecipe := 20202,
 
 	// Arm2
-	Arm2LiftCycleUpDown := 20300,
 	Arm2RotateMoveRecipe := 20301,
 
 	// Arm3

@@ -144,6 +144,10 @@ STRUCT
 	Arm2LiftOPR : ST_ServiceCtrl;
 	Arm3LiftOPR : ST_ServiceCtrl;
 	Arm4LiftOPR : ST_ServiceCtrl;
+
+	// Arm Lift Cycle Up Down
+	Arm1LiftCycleUpDown : ST_ServiceCtrl;
+	Arm2LiftCycleUpDown : ST_ServiceCtrl;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

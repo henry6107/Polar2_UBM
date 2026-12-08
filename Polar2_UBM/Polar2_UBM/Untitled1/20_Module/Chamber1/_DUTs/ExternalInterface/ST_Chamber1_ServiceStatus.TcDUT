@@ -144,6 +144,10 @@ STRUCT
 	Arm2LiftOPR : ST_ServiceStatus;
 	Arm3LiftOPR : ST_ServiceStatus;
 	Arm4LiftOPR : ST_ServiceStatus;
+
+	// Arm Lift Cycle Up Down
+	Arm1LiftCycleUpDown : ST_ServiceStatus;
+	Arm2LiftCycleUpDown : ST_ServiceStatus;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

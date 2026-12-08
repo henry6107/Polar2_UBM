@@ -144,6 +144,10 @@ STRUCT
 	Arm2LiftOPR : ST_EmptyServiceParam;
 	Arm3LiftOPR : ST_EmptyServiceParam;
 	Arm4LiftOPR : ST_EmptyServiceParam;
+
+	// Arm Lift Cycle Up Down
+	Arm1LiftCycleUpDown : ST_Chamber1_LiftCycleUpDownParam;
+	Arm2LiftCycleUpDown : ST_Chamber1_LiftCycleUpDownParam;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

@@ -16,15 +16,6 @@ VAR
 	_EffectiveServiceCtrl : ST_Chamber1_ServiceCtrl;
 	_EffectiveServiceParam : ST_Chamber1_ServiceParam;
 
-	// Dummy upper ctrl/param for internal services
-	_Upper_DummyCtrl : ST_ServiceCtrl;
-	_LiftCycleUpDn_DummyParam : ST_Chamber1_LiftCycleUpDownParam;
-
-	// Effective ctrl/param/status for internal services
-	_LiftCycleUpDn_InternalCtrl : ARRAY[1..GVL_Constant.MaxArmCount-2] OF ST_ServiceCtrl;
-	_LiftCycleUpDn_InternalParam : ARRAY[1..GVL_Constant.MaxArmCount-2] OF ST_Chamber1_LiftCycleUpDownParam;
-	_LiftCycleUpDn_InternalStatus : ARRAY[1..GVL_Constant.MaxArmCount-2] OF ST_ServiceStatus;
-
 {region "Relation Table"}
 	_ArmNozCupDrainTable : ST_Chamber1_ArmNozCupDrainTable := (
 		Arms := [
@@ -159,7 +150,7 @@ VAR
 	_ArmLiftOprSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisHomeSrv;
 	_ArmLiftTopPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
 	_ArmLiftDownPositionSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisMoveAbsSrv;
-	_ArmLiftCycleUpDownSrv : ARRAY[1..GVL_Constant.MaxArmCount-2] OF FB_AxisMoveUpDownSrv;	// Internally used Arm1/Arm2 Nozzle Clean
+	_ArmLiftCycleUpDownSrv : ARRAY[1..GVL_Constant.MaxArmCount-2] OF FB_AxisMoveUpDownSrv;	// Arm1/Arm2, also used for nozzle cleaning
 	
 	// Arm Rotate
 	_ArmRotateOprSrv : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisHomeSrv;
@@ -1442,11 +1433,11 @@ M_RegisterService(
 M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.Arm1LiftCycleUpDown,
 	AllowCompositeCall := TRUE,
-	UpperCtrl := _Upper_DummyCtrl,
-	EffectiveCtrl := _LiftCycleUpDn_InternalCtrl[1],
-	UpperParam := _LiftCycleUpDn_DummyParam,
-	EffectiveParam := _LiftCycleUpDn_InternalParam[1],
-	Status := _LiftCycleUpDn_InternalStatus[1]);
+	UpperCtrl := ServiceCtrl.Arm1LiftCycleUpDown,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1LiftCycleUpDown,
+	UpperParam := ServiceParam.Arm1LiftCycleUpDown,
+	EffectiveParam := _EffectiveServiceParam.Arm1LiftCycleUpDown,
+	Status := ServiceStatus.Arm1LiftCycleUpDown);
 
 M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.Arm2LiftOPR,
@@ -1478,11 +1469,11 @@ M_RegisterService(
 M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.Arm2LiftCycleUpDown,
 	AllowCompositeCall := TRUE,
-	UpperCtrl := _Upper_DummyCtrl,
-	EffectiveCtrl := _LiftCycleUpDn_InternalCtrl[2],
-	UpperParam := _LiftCycleUpDn_DummyParam,
-	EffectiveParam := _LiftCycleUpDn_InternalParam[2],
-	Status := _LiftCycleUpDn_InternalStatus[2]);
+	UpperCtrl := ServiceCtrl.Arm2LiftCycleUpDown,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2LiftCycleUpDown,
+	UpperParam := ServiceParam.Arm2LiftCycleUpDown,
+	EffectiveParam := _EffectiveServiceParam.Arm2LiftCycleUpDown,
+	Status := ServiceStatus.Arm2LiftCycleUpDown);
 
 M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.Arm3LiftOPR,
@@ -1613,18 +1604,18 @@ _ArmLiftDownPositionSrv[1](
 	Status => ServiceStatus.Arm1LiftDownPos);
 
 _ArmLiftCycleUpDownSrv[1](
-	Ctrl := _LiftCycleUpDn_InternalCtrl[1],
+	Ctrl := _EffectiveServiceCtrl.Arm1LiftCycleUpDown,
 	Context := _ServiceContext,
 	ServiceId := E_Chamber1_ServiceId.Arm1LiftCycleUpDown,
 	Axis := _ArmLiftAxis[1],
-	PosUp := _LiftCycleUpDn_InternalParam[1].PosUp,
-	PosDown := _LiftCycleUpDn_InternalParam[1].PosDown,
-	CycleCount := _LiftCycleUpDn_InternalParam[1].CycleCount,
+	PosUp := _EffectiveServiceParam.Arm1LiftCycleUpDown.PosUp,
+	PosDown := _EffectiveServiceParam.Arm1LiftCycleUpDown.PosDown,
+	CycleCount := _EffectiveServiceParam.Arm1LiftCycleUpDown.CycleCount,
 	Velocity := _ECID.Arm1LiftSpeed,
 	Acc := _ECID.Arm1LiftAcc,
 	Dec := _ECID.Arm1LiftDec,
 	Timeout := UDINT_TO_TIME(_ECID.Arm1LiftTimeout),
-	Status => _LiftCycleUpDn_InternalStatus[1]);
+	Status => ServiceStatus.Arm1LiftCycleUpDown);
 
 _ArmLiftOprSrv[2](
 	Ctrl := _EffectiveServiceCtrl.Arm2LiftOPR,
@@ -1661,18 +1652,18 @@ _ArmLiftDownPositionSrv[2](
 	Status => ServiceStatus.Arm2LiftDownPos);
 
 _ArmLiftCycleUpDownSrv[2](
-	Ctrl := _LiftCycleUpDn_InternalCtrl[2],
+	Ctrl := _EffectiveServiceCtrl.Arm2LiftCycleUpDown,
 	Context := _ServiceContext,
 	ServiceId := E_Chamber1_ServiceId.Arm2LiftCycleUpDown,
 	Axis := _ArmLiftAxis[2],
-	PosUp := _LiftCycleUpDn_InternalParam[2].PosUp,
-	PosDown := _LiftCycleUpDn_InternalParam[2].PosDown,
-	CycleCount := _LiftCycleUpDn_InternalParam[2].CycleCount,
+	PosUp := _EffectiveServiceParam.Arm2LiftCycleUpDown.PosUp,
+	PosDown := _EffectiveServiceParam.Arm2LiftCycleUpDown.PosDown,
+	CycleCount := _EffectiveServiceParam.Arm2LiftCycleUpDown.CycleCount,
 	Velocity := _ECID.Arm2LiftSpeed,
 	Acc := _ECID.Arm2LiftAcc,
 	Dec := _ECID.Arm2LiftDec,
 	Timeout := UDINT_TO_TIME(_ECID.Arm2LiftTimeout),
-	Status => _LiftCycleUpDn_InternalStatus[2]);
+	Status => ServiceStatus.Arm2LiftCycleUpDown);
 
 _ArmLiftOprSrv[3](
 	Ctrl := _EffectiveServiceCtrl.Arm3LiftOPR,
