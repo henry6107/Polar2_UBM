@@ -174,9 +174,9 @@ VAR
 	_Cup4LiftMiddlePositionSrv : FB_AxisMoveAbsSrv;
 	
 	// Cup Drain
-	_Cup1DrainSrv : FB_ValveYOperationSrv;
-	_Cup2DrainSrv : FB_ValveEOperationSrv;
-	_Cup3DrainSrv : FB_ValveYOperationSrv;
+	//_Cup1DrainSrv : FB_ValveYOperationSrv;
+	//_Cup2DrainSrv : FB_ValveEOperationSrv;
+	//_Cup3DrainSrv : FB_ValveYOperationSrv;
 
 	// Holder Rotate
 	_HolderRotateOprSrv : FB_AxisHomeSrv;
@@ -210,9 +210,9 @@ VAR
 	_ArmRotateAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;
 	_ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;	// Cylinder Axis
 	
-	_Cup1Drain : FB_ValveY_Temp;
-	_Cup2Drain : FB_ValveE_3OnOff_Temp;
-	_Cup3Drain : FB_ValveY_Temp;
+	//_Cup1Drain : FB_ValveY_Temp;
+	//_Cup2Drain : FB_ValveE_3OnOff_Temp;
+	//_Cup3Drain : FB_ValveY_Temp;
 	
 	_HolderVacuum : FB_VacuumControl;
 {endregion}
@@ -1476,7 +1476,8 @@ M_RegisterService(
 M_RegisterArmLiftServices();
 M_RegisterArmRotateServices();
 M_RegisterCupLiftServices();
-M_RegisterHolderRotateServices();]]></ST>
+M_RegisterHolderRotateServices();
+M_RegisterHolderVacuumServices();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateAlarm" Id="{9099ea77-54e6-4990-a1a9-476421031110}">
@@ -1492,7 +1493,15 @@ M_RegisterHolderRotateServices();]]></ST>
       <Declaration><![CDATA[METHOD PROTECTED H_UpdateBaseUnit
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[M_UpdateAxisBaseUnits();]]></ST>
+        <ST><![CDATA[M_UpdateAxisBaseUnits();
+
+_HolderVacuum(
+	bVacuumReachedSensor := SignalIn.HolderVacuumReachedSensor,
+	tVacuumBuildTimeout := UDINT_TO_TIME(_ECID.HolderVacuumTimeoutEstablish),
+	bVacuumValve => SignalOut.HolderVacuumValve,
+	bBlowOffValve => SignalOut.HolderBlowOffValve,
+	bVacuumReached => SignalOut.HolderVacuumReached,
+	bVacuumLost => SignalOut.HolderVacuumLost);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateService" Id="{ca31fc3b-53d7-482d-bee2-7408845527fa}">
@@ -1522,7 +1531,8 @@ _SetModeSrv(
 M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
 M_UpdateCupLiftServices();
-M_UpdateHolderRotateServices();]]></ST>
+M_UpdateHolderRotateServices();
+M_UpdateHolderVacuumServices();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateVariable" Id="{020c35f5-5e20-4895-992f-e31e4ed4b7a4}">
@@ -2473,6 +2483,29 @@ M_RegisterService(
 	UpperParam := ServiceParam.HolderRotateOPR,
 	EffectiveParam := _EffectiveServiceParam.HolderRotateOPR,
 	Status := ServiceStatus.HolderRotateOPR);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterHolderVacuumServices" Id="{889a42b0-d6f4-49c1-be8c-0d569450c05f}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterHolderVacuumServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.HolderVacuumOn,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.HolderVacuumOn,
+	EffectiveCtrl := _EffectiveServiceCtrl.HolderVacuumOn,
+	UpperParam := ServiceParam.HolderVacuumOn,
+	EffectiveParam := _EffectiveServiceParam.HolderVacuumOn,
+	Status := ServiceStatus.HolderVacuumOn);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.HolderVacuumOff,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.HolderVacuumOff,
+	EffectiveCtrl := _EffectiveServiceCtrl.HolderVacuumOff,
+	UpperParam := ServiceParam.HolderVacuumOff,
+	EffectiveParam := _EffectiveServiceParam.HolderVacuumOff,
+	Status := ServiceStatus.HolderVacuumOff);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_UpdateArmLiftServices" Id="{d32ec907-2d5c-4fcb-af06-65b08baff09a}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -3496,6 +3529,27 @@ _HolderRotateOprSrv(
 	Velocity := DINT_TO_LREAL(_ECID.HolderRotateSpeedOPR) * GVL_Constant.cRpmToDegPerSec,
 	Timeout := UDINT_TO_TIME(_ECID.HolderRotateTimeoutOPR),
 	Status => ServiceStatus.HolderRotateOPR);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateHolderVacuumServices" Id="{fa6742b5-c0a4-41ab-a2bb-1dbb204f3eff}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateHolderVacuumServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_HolderVacuumOnSrv(
+	Ctrl := _EffectiveServiceCtrl.HolderVacuumOn,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.HolderVacuumOn,
+	Vacuum := _HolderVacuum,
+	Timeout := UDINT_TO_TIME(_ECID.HolderVacuumTimeoutEstablish),
+	Status => ServiceStatus.HolderVacuumOn);
+
+_HolderVacuumOffSrv(
+	Ctrl := _EffectiveServiceCtrl.HolderVacuumOff,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.HolderVacuumOff,
+	Vacuum := _HolderVacuum,
+	Timeout := UDINT_TO_TIME(_ECID.HolderVacuumTimeoutRelease),
+	Status => ServiceStatus.HolderVacuumOff);]]></ST>
       </Implementation>
     </Method>
   </POU>

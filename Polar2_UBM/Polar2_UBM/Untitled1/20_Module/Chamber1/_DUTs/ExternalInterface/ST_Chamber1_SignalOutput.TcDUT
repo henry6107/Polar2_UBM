@@ -3,6 +3,10 @@
   <DUT Name="ST_Chamber1_SignalOutput" Id="{ac0a86fc-d172-4071-89d0-9512f4de0343}">
     <Declaration><![CDATA[TYPE ST_Chamber1_SignalOutput :
 STRUCT
+	HolderVacuumValve : BOOL;
+	HolderBlowOffValve : BOOL;
+	HolderVacuumReached : BOOL;
+	HolderVacuumLost : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>
