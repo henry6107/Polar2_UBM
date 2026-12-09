@@ -7,6 +7,12 @@ STRUCT
 	HolderBlowOffValve : BOOL;
 	HolderVacuumReached : BOOL;
 	HolderVacuumLost : BOOL;
+
+	SideVentExtendSolenoid : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
+	SideVentRetractSolenoid : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
+	SideVentExtended : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
+	SideVentRetracted : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
+	SideVentMoving : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

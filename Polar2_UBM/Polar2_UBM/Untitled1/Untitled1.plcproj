@@ -27,6 +27,9 @@
     <Compile Include="20_Module\Chamber1\Services\Composite\FB_Chamber1MultiCupMoveSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\Services\Composite\FB_Chamber1SideVentAllSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\Services\Composite\FB_Chamber1EmgsSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>

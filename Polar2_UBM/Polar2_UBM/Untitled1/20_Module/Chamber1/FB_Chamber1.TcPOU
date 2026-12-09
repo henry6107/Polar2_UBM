@@ -202,6 +202,13 @@ VAR
 	_Arm1ConfigNozPreflushAndCleanSrv : FB_NozConfigPreflushSrv;
 	_Arm1DoNozzleCleanSrv : FB_Chamber1DoArmNozzleCleanSrv;
 	_Arm1ConfigNozzleCleanSrv : FB_Chamber1ConfigArmNozzleCleanSrv;
+
+	// Side Vent
+	_SideVentAllOpenSrv : FB_Chamber1SideVentAllSrv;
+	_SideVentAllCloseSrv : FB_Chamber1SideVentAllSrv;
+	_SideVentOpenSrv : ARRAY[1..GVL_Constant.MaxSideVentCount] OF FB_CylinderExtendSrv;
+	_SideVentCloseSrv : ARRAY[1..GVL_Constant.MaxSideVentCount] OF FB_CylinderRetractSrv;
+
 {endregion}	
 
 {region "Base Units"}
@@ -215,6 +222,8 @@ VAR
 	//_Cup3Drain : FB_ValveY_Temp;
 	
 	_HolderVacuum : FB_VacuumControl;
+
+	_SideVent : ARRAY[1..GVL_Constant.MaxSideVentCount] OF FB_CylinderBase;
 {endregion}
 END_VAR
 
@@ -1477,7 +1486,8 @@ M_RegisterArmLiftServices();
 M_RegisterArmRotateServices();
 M_RegisterCupLiftServices();
 M_RegisterHolderRotateServices();
-M_RegisterHolderVacuumServices();]]></ST>
+M_RegisterHolderVacuumServices();
+M_RegisterSideVentServices();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateAlarm" Id="{9099ea77-54e6-4990-a1a9-476421031110}">
@@ -1491,6 +1501,10 @@ M_RegisterHolderVacuumServices();]]></ST>
     </Method>
     <Method Name="H_UpdateBaseUnit" Id="{0ea37531-0bd3-4752-b969-38d796a74762}">
       <Declaration><![CDATA[METHOD PROTECTED H_UpdateBaseUnit
+VAR
+	nVent : UINT;
+	CylinderConfig : ST_CylinderConfig;
+END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[M_UpdateAxisBaseUnits();
@@ -1501,7 +1515,25 @@ _HolderVacuum(
 	bVacuumValve => SignalOut.HolderVacuumValve,
 	bBlowOffValve => SignalOut.HolderBlowOffValve,
 	bVacuumReached => SignalOut.HolderVacuumReached,
-	bVacuumLost => SignalOut.HolderVacuumLost);]]></ST>
+	bVacuumLost => SignalOut.HolderVacuumLost);
+
+CylinderConfig.e_CylinderSensorMode := E_CylinderSensorMode.Both;
+CylinderConfig.e_CylinderCoilMode := E_CylinderCoilMode.HoldAtTarget;
+CylinderConfig.e_CylinderErrorReaction := E_CylinderErrorReaction.KeepLastPosition;
+CylinderConfig.tExtendTimeout := UDINT_TO_TIME(_ECID.SideVentTimeout);
+CylinderConfig.tRetractTimeout := CylinderConfig.tExtendTimeout;
+
+FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
+	_SideVent[nVent](
+		bExtendedSensor := SignalIn.SideVentExtendedSensor[nVent],
+		bRetractedSensor := SignalIn.SideVentRetractedSensor[nVent],
+		st_CylinderConfig := CylinderConfig,
+		bExtendSolenoid => SignalOut.SideVentExtendSolenoid[nVent],
+		bRetractSolenoid => SignalOut.SideVentRetractSolenoid[nVent],
+		bExtended => SignalOut.SideVentExtended[nVent],
+		bRetracted => SignalOut.SideVentRetracted[nVent],
+		bMoving => SignalOut.SideVentMoving[nVent]);
+END_FOR]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateService" Id="{ca31fc3b-53d7-482d-bee2-7408845527fa}">
@@ -1532,7 +1564,8 @@ M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
 M_UpdateCupLiftServices();
 M_UpdateHolderRotateServices();
-M_UpdateHolderVacuumServices();]]></ST>
+M_UpdateHolderVacuumServices();
+M_UpdateSideVentServices();]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateVariable" Id="{020c35f5-5e20-4895-992f-e31e4ed4b7a4}">
@@ -3550,6 +3583,209 @@ _HolderVacuumOffSrv(
 	Vacuum := _HolderVacuum,
 	Timeout := UDINT_TO_TIME(_ECID.HolderVacuumTimeoutRelease),
 	Status => ServiceStatus.HolderVacuumOff);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterSideVentServices" Id="{44937333-4a61-4c82-b96b-cd9a81dffe31}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterSideVentServices
+VAR CONSTANT
+	cOpenServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
+		E_Chamber1_ServiceId.SideVent1Open,
+		E_Chamber1_ServiceId.SideVent2Open,
+		E_Chamber1_ServiceId.SideVent3Open,
+		E_Chamber1_ServiceId.SideVent4Open];
+	cCloseServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
+		E_Chamber1_ServiceId.SideVent1Close,
+		E_Chamber1_ServiceId.SideVent2Close,
+		E_Chamber1_ServiceId.SideVent3Close,
+		E_Chamber1_ServiceId.SideVent4Close];
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVentAllOpen,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.SideVentAllOpen,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVentAllOpen,
+	UpperParam := ServiceParam.SideVentAllOpen,
+	EffectiveParam := _EffectiveServiceParam.SideVentAllOpen,
+	Status := ServiceStatus.SideVentAllOpen);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVentAllClose,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.SideVentAllClose,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVentAllClose,
+	UpperParam := ServiceParam.SideVentAllClose,
+	EffectiveParam := _EffectiveServiceParam.SideVentAllClose,
+	Status := ServiceStatus.SideVentAllClose);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent1Open,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent1Open,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent1Open,
+	UpperParam := ServiceParam.SideVent1Open,
+	EffectiveParam := _EffectiveServiceParam.SideVent1Open,
+	Status := ServiceStatus.SideVent1Open);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent1Close,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent1Close,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent1Close,
+	UpperParam := ServiceParam.SideVent1Close,
+	EffectiveParam := _EffectiveServiceParam.SideVent1Close,
+	Status := ServiceStatus.SideVent1Close);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent2Open,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent2Open,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent2Open,
+	UpperParam := ServiceParam.SideVent2Open,
+	EffectiveParam := _EffectiveServiceParam.SideVent2Open,
+	Status := ServiceStatus.SideVent2Open);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent2Close,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent2Close,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent2Close,
+	UpperParam := ServiceParam.SideVent2Close,
+	EffectiveParam := _EffectiveServiceParam.SideVent2Close,
+	Status := ServiceStatus.SideVent2Close);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent3Open,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent3Open,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent3Open,
+	UpperParam := ServiceParam.SideVent3Open,
+	EffectiveParam := _EffectiveServiceParam.SideVent3Open,
+	Status := ServiceStatus.SideVent3Open);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent3Close,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent3Close,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent3Close,
+	UpperParam := ServiceParam.SideVent3Close,
+	EffectiveParam := _EffectiveServiceParam.SideVent3Close,
+	Status := ServiceStatus.SideVent3Close);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent4Open,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent4Open,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent4Open,
+	UpperParam := ServiceParam.SideVent4Open,
+	EffectiveParam := _EffectiveServiceParam.SideVent4Open,
+	Status := ServiceStatus.SideVent4Open);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.SideVent4Close,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.SideVent4Close,
+	EffectiveCtrl := _EffectiveServiceCtrl.SideVent4Close,
+	UpperParam := ServiceParam.SideVent4Close,
+	EffectiveParam := _EffectiveServiceParam.SideVent4Close,
+	Status := ServiceStatus.SideVent4Close);
+
+_SideVentAllOpenSrv.ChildServiceIds := cOpenServiceIds;
+_SideVentAllOpenSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.SideVentAllOpen,
+	Coordinator := _ServiceCoordinator);
+
+_SideVentAllCloseSrv.ChildServiceIds := cCloseServiceIds;
+_SideVentAllCloseSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.SideVentAllClose,
+	Coordinator := _ServiceCoordinator);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateSideVentServices" Id="{25ecaadc-18c0-4cd8-992e-4a75ab5061e6}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateSideVentServices
+VAR
+	tTimeout : TIME;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[tTimeout := UDINT_TO_TIME(_ECID.SideVentTimeout);
+
+_SideVentAllOpenSrv(
+	Ctrl := _EffectiveServiceCtrl.SideVentAllOpen,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVentAllOpen,
+	Status => ServiceStatus.SideVentAllOpen);
+
+_SideVentAllCloseSrv(
+	Ctrl := _EffectiveServiceCtrl.SideVentAllClose,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVentAllClose,
+	Status => ServiceStatus.SideVentAllClose);
+
+_SideVentOpenSrv[1](
+	Ctrl := _EffectiveServiceCtrl.SideVent1Open,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent1Open,
+	Cylinder := _SideVent[1],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent1Open);
+
+_SideVentCloseSrv[1](
+	Ctrl := _EffectiveServiceCtrl.SideVent1Close,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent1Close,
+	Cylinder := _SideVent[1],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent1Close);
+
+_SideVentOpenSrv[2](
+	Ctrl := _EffectiveServiceCtrl.SideVent2Open,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent2Open,
+	Cylinder := _SideVent[2],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent2Open);
+
+_SideVentCloseSrv[2](
+	Ctrl := _EffectiveServiceCtrl.SideVent2Close,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent2Close,
+	Cylinder := _SideVent[2],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent2Close);
+
+_SideVentOpenSrv[3](
+	Ctrl := _EffectiveServiceCtrl.SideVent3Open,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent3Open,
+	Cylinder := _SideVent[3],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent3Open);
+
+_SideVentCloseSrv[3](
+	Ctrl := _EffectiveServiceCtrl.SideVent3Close,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent3Close,
+	Cylinder := _SideVent[3],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent3Close);
+
+_SideVentOpenSrv[4](
+	Ctrl := _EffectiveServiceCtrl.SideVent4Open,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent4Open,
+	Cylinder := _SideVent[4],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent4Open);
+
+_SideVentCloseSrv[4](
+	Ctrl := _EffectiveServiceCtrl.SideVent4Close,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.SideVent4Close,
+	Cylinder := _SideVent[4],
+	Timeout := tTimeout,
+	Status => ServiceStatus.SideVent4Close);]]></ST>
       </Implementation>
     </Method>
   </POU>

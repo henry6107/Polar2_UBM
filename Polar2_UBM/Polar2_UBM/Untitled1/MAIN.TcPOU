@@ -3,6 +3,7 @@
   <POU Name="MAIN" Id="{3c61ebc4-e70f-4041-9a34-63363f81db48}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
+	nVent : UINT;
 	_Chamber1 : FB_Chamber1;
 	_ChemicalSystem1 : ARRAY[1..4] OF FB_ChemicalSystem1;
 	
@@ -20,6 +21,11 @@ _PersistentWriteCoordinator.M_Cyclic();
 
 // 1. 更新實體 Input
 _Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve;	// 輸出接回輸入，測試用
+
+FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
+	_Chamber1.SignalIn.SideVentExtendedSensor[nVent] := _Chamber1.SignalOut.SideVentExtendSolenoid[nVent];
+	_Chamber1.SignalIn.SideVentRetractedSensor[nVent] := _Chamber1.SignalOut.SideVentRetractSolenoid[nVent];
+END_FOR
 
 // 2. 更新 Machine / Module Instance
 _Chamber1(

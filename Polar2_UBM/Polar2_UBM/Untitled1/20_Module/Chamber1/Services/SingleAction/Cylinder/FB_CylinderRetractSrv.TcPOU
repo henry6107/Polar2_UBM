@@ -4,7 +4,7 @@
     <Declaration><![CDATA[FUNCTION_BLOCK FB_CylinderRetractSrv EXTENDS FB_ServiceBase
 VAR_INPUT
 	Timeout : TIME;
-	Cylinder : I_Cylinder_Temp;
+	Cylinder : I_CylinderBase;
 END_VAR
 
 VAR
