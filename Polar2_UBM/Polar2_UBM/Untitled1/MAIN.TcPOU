@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="MAIN" Id="{3c61ebc4-e70f-4041-9a34-63363f81db48}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
@@ -21,7 +21,57 @@ _SystemContext.ModuleHeartbeatTimeout := Param_Config.ModuleHeartbeat_Timeout;
 _PersistentWriteCoordinator.M_Cyclic();
 
 // 1. 更新實體 Input
-_Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve;	// 輸出接回輸入，測試用
+M_UpdateInputSignals();
+
+// 2. 更新 Machine / Module Instance
+M_UpdateModules();
+
+// 3. 更新實體 Output]]></ST>
+    </Implementation>
+    <Method Name="M_UpdateInputSignals" Id="{fd3449df-a46c-4b84-a0a4-a8dd00aa783b}">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateInputSignals
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve;	// 輸出接回輸入，測試用
+
+// Nozzle Supply 測試回接，使用上一個 scan 的設備命令。
+_Chamber1.SignalIn.Arm1Nozzle2LfcActualFlow := _Chamber1.SignalOut.Arm1Nozzle2LfcCommandFlow;
+_Chamber1.SignalIn.Arm1Nozzle2LfcDeviceRunning := _Chamber1.SignalOut.Arm1Nozzle2LfcStartCommand;
+
+_Chamber1.SignalIn.Arm3Nozzle2MfcActualFlow := _Chamber1.SignalOut.Arm3Nozzle2MfcCommandFlow;
+_Chamber1.SignalIn.Arm3Nozzle2MfcDeviceRunning := _Chamber1.SignalOut.Arm3Nozzle2MfcStartCommand;
+
+_Chamber1.SignalIn.TopsideNozzle1LfcActualFlow := _Chamber1.SignalOut.TopsideNozzle1LfcCommandFlow;
+_Chamber1.SignalIn.TopsideNozzle1LfcDeviceRunning := _Chamber1.SignalOut.TopsideNozzle1LfcStartCommand;
+
+_Chamber1.SignalIn.BacksideNozzle1LfcActualFlow := _Chamber1.SignalOut.BacksideNozzle1LfcCommandFlow;
+_Chamber1.SignalIn.BacksideNozzle1LfcDeviceRunning := _Chamber1.SignalOut.BacksideNozzle1LfcStartCommand;
+
+_Chamber1.SignalIn.BacksideNozzle2MfcActualFlow := _Chamber1.SignalOut.BacksideNozzle2MfcCommandFlow;
+_Chamber1.SignalIn.BacksideNozzle2MfcDeviceRunning := _Chamber1.SignalOut.BacksideNozzle2MfcStartCommand;
+
+_Chamber1.SignalIn.Arm1Nozzle2CutDownOpenFeedback := _Chamber1.SignalOut.Arm1Nozzle2CutDownValveOpen;
+_Chamber1.SignalIn.Arm1Nozzle2CutDownClosedFeedback := NOT _Chamber1.SignalOut.Arm1Nozzle2CutDownValveOpen;
+_Chamber1.SignalIn.Arm1Nozzle2SuckbackActualPercent := _Chamber1.SignalOut.Arm1Nozzle2SuckbackValvePercent;
+
+_Chamber1.SignalIn.Arm2Nozzle2CutDownOpenFeedback := _Chamber1.SignalOut.Arm2Nozzle2CutDownValveOpen;
+_Chamber1.SignalIn.Arm2Nozzle2CutDownClosedFeedback := NOT _Chamber1.SignalOut.Arm2Nozzle2CutDownValveOpen;
+_Chamber1.SignalIn.Arm2Nozzle2SuckbackActualPercent := _Chamber1.SignalOut.Arm2Nozzle2SuckbackValvePercent;
+
+_Chamber1.SignalIn.Arm3Nozzle1CutDownOpenFeedback := _Chamber1.SignalOut.Arm3Nozzle1CutDownValveOpen;
+_Chamber1.SignalIn.Arm3Nozzle1CutDownClosedFeedback := NOT _Chamber1.SignalOut.Arm3Nozzle1CutDownValveOpen;
+_Chamber1.SignalIn.Arm3Nozzle1SuckbackActualPercent := _Chamber1.SignalOut.Arm3Nozzle1SuckbackValvePercent;
+
+_Chamber1.SignalIn.Arm4Nozzle1OpenFeedback := _Chamber1.SignalOut.Arm4Nozzle1OpenCommand;
+_Chamber1.SignalIn.Arm4Nozzle1ClosedFeedback := NOT _Chamber1.SignalOut.Arm4Nozzle1OpenCommand;
+
+_Chamber1.SignalIn.TopsideNozzle1OpenFeedback := _Chamber1.SignalOut.TopsideNozzle1OpenCommand;
+_Chamber1.SignalIn.TopsideNozzle1ClosedFeedback := NOT _Chamber1.SignalOut.TopsideNozzle1OpenCommand;
+
+_Chamber1.SignalIn.BacksideNozzle2OpenFeedback := _Chamber1.SignalOut.BacksideNozzle2OpenCommand;
+_Chamber1.SignalIn.BacksideNozzle2ClosedFeedback := NOT _Chamber1.SignalOut.BacksideNozzle2OpenCommand;
 
 FOR nNozzle := 1 TO GVL_Constant.MaxNozzlePortNozzleCount DO
 	_Chamber1.SignalIn.Arm1NozzlePortNozzleOpenFeedback[nNozzle] := _Chamber1.SignalOut.Arm1NozzlePortNozzleOpenCommand[nNozzle];
@@ -40,10 +90,16 @@ END_FOR
 _Chamber1.SignalIn.ExhaustFanCleanOpenFeedback := _Chamber1.SignalOut.ExhaustFanCleanOpenCommand;
 _Chamber1.SignalIn.ExhaustFanCleanClosedFeedback := NOT _Chamber1.SignalOut.ExhaustFanCleanOpenCommand;
 _Chamber1.SignalIn.ExhaustDamperAexPositionSensor := _Chamber1.SignalOut.ExhaustDamperAexOpenValve;
-_Chamber1.SignalIn.ExhaustDamperSexPositionSensor := _Chamber1.SignalOut.ExhaustDamperSexOpenValve;
-
-// 2. 更新 Machine / Module Instance
-_Chamber1(
+_Chamber1.SignalIn.ExhaustDamperSexPositionSensor := _Chamber1.SignalOut.ExhaustDamperSexOpenValve;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateModules" Id="{7be6f18b-413f-4965-a41f-048e824a3e58}">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateModules
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Chamber1(
 	ModuleCtrl:= GVL_Module.Chamber1[1].ModuleCtrl, 
 	SystemContext:= _SystemContext, 
 	HeartbeatIndex:= GVL_Module.Chamber1[1].HeartbeatIndex, 
@@ -121,9 +177,8 @@ _ChemicalSystem1[4](
 	ModuleConfigParamList=> GVL_Module.ChemicalSystem1[4].ModuleConfigParamList,
 	ServiceCtrl:= GVL_Module.ChemicalSystem1[4].ServiceCtrl,
 	ServiceParam:= GVL_Module.ChemicalSystem1[4].ServiceParam,
-	ServiceStatus=> GVL_Module.ChemicalSystem1[4].ServiceStatus);
-
-// 3. 更新實體 Output]]></ST>
-    </Implementation>
+	ServiceStatus=> GVL_Module.ChemicalSystem1[4].ServiceStatus);]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>

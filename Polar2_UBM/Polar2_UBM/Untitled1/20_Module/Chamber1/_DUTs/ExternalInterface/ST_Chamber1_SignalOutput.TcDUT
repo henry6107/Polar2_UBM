@@ -30,6 +30,42 @@ STRUCT
 	Arm2NozzlePortNozzleOpenCommand : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
 	Arm2NozzlePortNozzleOpen : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
 	Arm2NozzlePortNozzleClosed : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+
+	Arm1Nozzle2LfcCommandFlow : LREAL;
+	Arm1Nozzle2LfcStartCommand : BOOL;
+
+	Arm3Nozzle2MfcCommandFlow : LREAL;
+	Arm3Nozzle2MfcStartCommand : BOOL;
+
+	TopsideNozzle1LfcCommandFlow : LREAL;
+	TopsideNozzle1LfcStartCommand : BOOL;
+
+	BacksideNozzle1LfcCommandFlow : LREAL;
+	BacksideNozzle1LfcStartCommand : BOOL;
+
+	BacksideNozzle2MfcCommandFlow : LREAL;
+	BacksideNozzle2MfcStartCommand : BOOL;
+
+	Arm1Nozzle2CutDownValveOpen : BOOL;
+	Arm1Nozzle2SuckbackValvePercent : LREAL;
+
+	Arm2Nozzle2CutDownValveOpen : BOOL;
+	Arm2Nozzle2SuckbackValvePercent : LREAL;
+
+	Arm3Nozzle1CutDownValveOpen : BOOL;
+	Arm3Nozzle1SuckbackValvePercent : LREAL;
+
+	Arm4Nozzle1OpenCommand : BOOL;
+	Arm4Nozzle1Open : BOOL;
+	Arm4Nozzle1Closed : BOOL;
+
+	TopsideNozzle1OpenCommand : BOOL;
+	TopsideNozzle1Open : BOOL;
+	TopsideNozzle1Closed : BOOL;
+
+	BacksideNozzle2OpenCommand : BOOL;
+	BacksideNozzle2Open : BOOL;
+	BacksideNozzle2Closed : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

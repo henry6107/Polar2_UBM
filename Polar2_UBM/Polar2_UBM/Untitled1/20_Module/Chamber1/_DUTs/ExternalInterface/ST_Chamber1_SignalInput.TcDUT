@@ -19,6 +19,57 @@ STRUCT
 
 	Arm2NozzlePortNozzleOpenFeedback : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
 	Arm2NozzlePortNozzleClosedFeedback : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+
+	Arm1Nozzle2LfcActualFlow : LREAL;
+	Arm1Nozzle2LfcDeviceRunning : BOOL;
+	Arm1Nozzle2LfcCommunicationOk : BOOL := TRUE;
+	Arm1Nozzle2LfcDeviceAlarm : BOOL;
+	Arm1Nozzle2LfcDeviceAlarmId : UDINT;
+
+	Arm3Nozzle2MfcActualFlow : LREAL;
+	Arm3Nozzle2MfcDeviceRunning : BOOL;
+	Arm3Nozzle2MfcCommunicationOk : BOOL := TRUE;
+	Arm3Nozzle2MfcDeviceAlarm : BOOL;
+	Arm3Nozzle2MfcDeviceAlarmId : UDINT;
+
+	TopsideNozzle1LfcActualFlow : LREAL;
+	TopsideNozzle1LfcDeviceRunning : BOOL;
+	TopsideNozzle1LfcCommunicationOk : BOOL := TRUE;
+	TopsideNozzle1LfcDeviceAlarm : BOOL;
+	TopsideNozzle1LfcDeviceAlarmId : UDINT;
+
+	BacksideNozzle1LfcActualFlow : LREAL;
+	BacksideNozzle1LfcDeviceRunning : BOOL;
+	BacksideNozzle1LfcCommunicationOk : BOOL := TRUE;
+	BacksideNozzle1LfcDeviceAlarm : BOOL;
+	BacksideNozzle1LfcDeviceAlarmId : UDINT;
+
+	BacksideNozzle2MfcActualFlow : LREAL;
+	BacksideNozzle2MfcDeviceRunning : BOOL;
+	BacksideNozzle2MfcCommunicationOk : BOOL := TRUE;
+	BacksideNozzle2MfcDeviceAlarm : BOOL;
+	BacksideNozzle2MfcDeviceAlarmId : UDINT;
+
+	Arm1Nozzle2CutDownOpenFeedback : BOOL;
+	Arm1Nozzle2CutDownClosedFeedback : BOOL;
+	Arm1Nozzle2SuckbackActualPercent : LREAL;
+
+	Arm2Nozzle2CutDownOpenFeedback : BOOL;
+	Arm2Nozzle2CutDownClosedFeedback : BOOL;
+	Arm2Nozzle2SuckbackActualPercent : LREAL;
+
+	Arm3Nozzle1CutDownOpenFeedback : BOOL;
+	Arm3Nozzle1CutDownClosedFeedback : BOOL;
+	Arm3Nozzle1SuckbackActualPercent : LREAL;
+
+	Arm4Nozzle1OpenFeedback : BOOL;
+	Arm4Nozzle1ClosedFeedback : BOOL;
+
+	TopsideNozzle1OpenFeedback : BOOL;
+	TopsideNozzle1ClosedFeedback : BOOL;
+
+	BacksideNozzle2OpenFeedback : BOOL;
+	BacksideNozzle2ClosedFeedback : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

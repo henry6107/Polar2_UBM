@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber1" Id="{aa65511c-ac66-4542-addf-486b012ab4ad}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1 EXTENDS FB_ModuleBase
 VAR_INPUT
@@ -189,8 +189,24 @@ VAR
 	_HolderVacuumOnSrv : FB_VacuumOnSrv;
 	_HolderVacuumOffSrv : FB_VacuumOffSrv;
 
-	// Arm1 Nozzle Supply, TempControl, PumpSetSpeed
-	// TBC...
+	// Arm Nozzle Supply
+	//_Arm1Nozzle1SupplySrv : FB_NozWithSuckbackPumpSupplyOpSrv;
+	_Arm1Nozzle2SupplySrv : FB_NozWithSuckbackFlowControllerSupplyOpSrv;
+	//_Arm1Nozzle3SupplySrv : FB_NozWithSuckbackPumpSupplyOpSrv;
+	
+	//_Arm2Nozzle1SupplySrv : FB_NozWithSuckbackPumpSupplyOpSrv;
+	_Arm2Nozzle2SupplySrv : FB_NozWithSuckbackFlowControllerSupplyOpSrv;
+	//_Arm2Nozzle3SupplySrv : FB_NozWithSuckbackPumpSupplyOpSrv;
+	
+	_Arm3Nozzle1SupplySrv : FB_NozWithSuckbackFlowControllerSupplyOpSrv;
+	//_Arm3Nozzle2SupplySrv : FB_NozValveTwoFlowControllerSupplyOpSrv;
+	
+	_Arm4Nozzle1SupplySrv : FB_NozValveOneFlowControllerSupplyOpSrv;
+	
+	// Fixed Nozzle Supply
+	_TopsideFixedNoz1SupplySrv : FB_NozValveOneFlowControllerSupplyOpSrv;
+	_BacksideFixedNoz1SupplySrv : FB_FlowControllerSetFlowOpSrv;
+	_BacksideFixedNoz2SupplySrv : FB_NozValveOneFlowControllerSupplyOpSrv;
 	
 	// Arm1,Arm2 Nozzle Port
 	_Arm1NpNozzleSupplySrv : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_NozValveOpenOpSrv;
@@ -214,6 +230,7 @@ VAR
 	_ExhaustFanCleanSrv : FB_NozValveOpenOpSrv;
 	_ExhaustDamperSexSrv : FB_DamperSexSrv;
 	_ExhaustDamperAexSrv : FB_DamperAexSrv;
+	_ExhaustFanSetPressureSrv : ARRAY[1..GVL_Constant.MaxExhaustFanCount] OF FB_MotorPSCtrlSetPressureSrv;
 	
 {endregion}	
 
@@ -229,6 +246,32 @@ VAR
 	
 	_HolderVacuum : FB_VacuumControl;
 	
+	// Arm Nozzle
+	_Arm1Nozzle2Lfc : FB_FlowController;
+	_Arm1Nozzle2 : FB_NozzleSupplyWater_Temp;
+	
+	_Arm2Nozzle2Lfc : I_FlowController;	// 與 Arm1Nozzle2 使用同一個 LFC
+	_Arm2Nozzle2 : FB_NozzleSupplyWater_Temp;
+	
+	_Arm3Nozzle1Lfc : I_FlowController;	// 與 Arm1Nozzle2 使用同一個 LFC
+	_Arm3Nozzle1 : FB_NozzleSupplyWater_Temp;
+	_Arm3Nozzle2Lfc : FB_FlowController;
+	_Arm3Nozzle2Mfc : FB_FlowController;
+	_Arm3Nozzle2 : FB_NozzleSupplySoftSpray_Temp;
+	
+	_Arm4Nozzle1Mfc : I_FlowController; // 與 Arm3Nozzle2 使用同一個 MFC
+	_Arm4Nozzle1 : FB_Valve_OnOff;
+	
+	// Fixed Nozzle
+	_TopsideNozzle1Lfc : FB_FlowController;
+	_TopsideNozzle1 : FB_Valve_OnOff;
+	
+	_BacksideNozzle1Lfc : FB_FlowController;
+	
+	_BacksideNozzle2Mfc : FB_FlowController;
+	_BacksideNozzle2 : FB_Valve_OnOff;
+	
+	// Nozzle Port Nozzle
 	_Arm1NozzlePortNozzle : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_Valve_OnOff;
 	_Arm2NozzlePortNozzle : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_Valve_OnOff;
 	
@@ -236,6 +279,7 @@ VAR
 	
 	_ExhaustFanCleanNozzle : FB_Valve_OnOff;
 	_ExhaustDamper : FB_Damper_Temp;
+	_ExhaustFan : ARRAY[1..GVL_Constant.MaxExhaustFanCount] OF FB_Pump_BFS_i04_Temp;
 {endregion}
 END_VAR
 
@@ -249,7 +293,11 @@ VAR PERSISTENT
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[M_UpdateModule();
+      <ST><![CDATA[_Arm2Nozzle2Lfc := _Arm1Nozzle2Lfc;
+_Arm3Nozzle1Lfc := _Arm1Nozzle2Lfc;
+_Arm4Nozzle1Mfc := _Arm3Nozzle2Mfc;
+
+M_UpdateModule();
 
 M_RefreshRelationTableFromECID();]]></ST>
     </Implementation>
@@ -1496,6 +1544,7 @@ M_RegisterService(
 
 M_RegisterArmLiftServices();
 M_RegisterArmRotateServices();
+M_RegisterNozzleSupplyServices();
 M_RegisterArmNozzlePortSupplyServices();
 M_RegisterCupLiftServices();
 M_RegisterHolderRotateServices();
@@ -1523,6 +1572,7 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[M_UpdateAxisBaseUnits();
+M_UpdateNozzleSupplyBaseUnits();
 
 _HolderVacuum(
 	bVacuumReachedSensor := SignalIn.HolderVacuumReachedSensor,
@@ -1614,6 +1664,7 @@ _SetModeSrv(
 
 M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
+M_UpdateNozzleSupplyServices();
 M_UpdateArmNozzlePortSupplyServices();
 M_UpdateCupLiftServices();
 M_UpdateHolderRotateServices();
@@ -2666,6 +2717,74 @@ M_RegisterService(
 	UpperParam := ServiceParam.HolderVacuumOff,
 	EffectiveParam := _EffectiveServiceParam.HolderVacuumOff,
 	Status := ServiceStatus.HolderVacuumOff);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterNozzleSupplyServices" Id="{874b6151-2f26-44ba-98db-e658144e619b}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterNozzleSupplyServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1Nozzle2Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1Nozzle2Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1Nozzle2Supply,
+	UpperParam := ServiceParam.Arm1Nozzle2Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm1Nozzle2Supply,
+	Status := ServiceStatus.Arm1Nozzle2Supply);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2Nozzle2Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2Nozzle2Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2Nozzle2Supply,
+	UpperParam := ServiceParam.Arm2Nozzle2Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm2Nozzle2Supply,
+	Status := ServiceStatus.Arm2Nozzle2Supply);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3Nozzle1Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3Nozzle1Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3Nozzle1Supply,
+	UpperParam := ServiceParam.Arm3Nozzle1Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm3Nozzle1Supply,
+	Status := ServiceStatus.Arm3Nozzle1Supply);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm4Nozzle1Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm4Nozzle1Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm4Nozzle1Supply,
+	UpperParam := ServiceParam.Arm4Nozzle1Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm4Nozzle1Supply,
+	Status := ServiceStatus.Arm4Nozzle1Supply);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.FixedNozzleTopside1,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.FixedNozzleTopside1,
+	EffectiveCtrl := _EffectiveServiceCtrl.FixedNozzleTopside1,
+	UpperParam := ServiceParam.FixedNozzleTopside1,
+	EffectiveParam := _EffectiveServiceParam.FixedNozzleTopside1,
+	Status := ServiceStatus.FixedNozzleTopside1);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.FixedNozzleBackside1,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.FixedNozzleBackside1,
+	EffectiveCtrl := _EffectiveServiceCtrl.FixedNozzleBackside1,
+	UpperParam := ServiceParam.FixedNozzleBackside1,
+	EffectiveParam := _EffectiveServiceParam.FixedNozzleBackside1,
+	Status := ServiceStatus.FixedNozzleBackside1);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.FixedNozzleBackside2,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.FixedNozzleBackside2,
+	EffectiveCtrl := _EffectiveServiceCtrl.FixedNozzleBackside2,
+	UpperParam := ServiceParam.FixedNozzleBackside2,
+	EffectiveParam := _EffectiveServiceParam.FixedNozzleBackside2,
+	Status := ServiceStatus.FixedNozzleBackside2);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_RegisterSideVentServices" Id="{44937333-4a61-4c82-b96b-cd9a81dffe31}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -3893,6 +4012,216 @@ _HolderVacuumOffSrv(
 	Vacuum := _HolderVacuum,
 	Timeout := UDINT_TO_TIME(_ECID.HolderVacuumTimeoutRelease),
 	Status => ServiceStatus.HolderVacuumOff);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateNozzleSupplyBaseUnits" Id="{9529526f-890f-469c-b7ff-05c8ac83e1de}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateNozzleSupplyBaseUnits
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Arm1Nozzle2Lfc(
+	fActualFlow := SignalIn.Arm1Nozzle2LfcActualFlow,
+	bDeviceRunning := SignalIn.Arm1Nozzle2LfcDeviceRunning,
+	bCommunicationOk := SignalIn.Arm1Nozzle2LfcCommunicationOk,
+	bDeviceAlarm := SignalIn.Arm1Nozzle2LfcDeviceAlarm,
+	udiDeviceAlarmId := SignalIn.Arm1Nozzle2LfcDeviceAlarmId,
+	eEngineeringUnit := E_FlowEngineeringUnit.LiterPerMinute,
+	fCommandFlow => SignalOut.Arm1Nozzle2LfcCommandFlow,
+	bStartCommand => SignalOut.Arm1Nozzle2LfcStartCommand);
+
+_Arm3Nozzle2Mfc(
+	fActualFlow := SignalIn.Arm3Nozzle2MfcActualFlow,
+	bDeviceRunning := SignalIn.Arm3Nozzle2MfcDeviceRunning,
+	bCommunicationOk := SignalIn.Arm3Nozzle2MfcCommunicationOk,
+	bDeviceAlarm := SignalIn.Arm3Nozzle2MfcDeviceAlarm,
+	udiDeviceAlarmId := SignalIn.Arm3Nozzle2MfcDeviceAlarmId,
+	eEngineeringUnit := E_FlowEngineeringUnit.LiterPerMinute,
+	fCommandFlow => SignalOut.Arm3Nozzle2MfcCommandFlow,
+	bStartCommand => SignalOut.Arm3Nozzle2MfcStartCommand);
+
+_TopsideNozzle1Lfc(
+	fActualFlow := SignalIn.TopsideNozzle1LfcActualFlow,
+	bDeviceRunning := SignalIn.TopsideNozzle1LfcDeviceRunning,
+	bCommunicationOk := SignalIn.TopsideNozzle1LfcCommunicationOk,
+	bDeviceAlarm := SignalIn.TopsideNozzle1LfcDeviceAlarm,
+	udiDeviceAlarmId := SignalIn.TopsideNozzle1LfcDeviceAlarmId,
+	eEngineeringUnit := E_FlowEngineeringUnit.LiterPerMinute,
+	fCommandFlow => SignalOut.TopsideNozzle1LfcCommandFlow,
+	bStartCommand => SignalOut.TopsideNozzle1LfcStartCommand);
+
+_BacksideNozzle1Lfc(
+	fActualFlow := SignalIn.BacksideNozzle1LfcActualFlow,
+	bDeviceRunning := SignalIn.BacksideNozzle1LfcDeviceRunning,
+	bCommunicationOk := SignalIn.BacksideNozzle1LfcCommunicationOk,
+	bDeviceAlarm := SignalIn.BacksideNozzle1LfcDeviceAlarm,
+	udiDeviceAlarmId := SignalIn.BacksideNozzle1LfcDeviceAlarmId,
+	eEngineeringUnit := E_FlowEngineeringUnit.LiterPerMinute,
+	fCommandFlow => SignalOut.BacksideNozzle1LfcCommandFlow,
+	bStartCommand => SignalOut.BacksideNozzle1LfcStartCommand);
+
+_BacksideNozzle2Mfc(
+	fActualFlow := SignalIn.BacksideNozzle2MfcActualFlow,
+	bDeviceRunning := SignalIn.BacksideNozzle2MfcDeviceRunning,
+	bCommunicationOk := SignalIn.BacksideNozzle2MfcCommunicationOk,
+	bDeviceAlarm := SignalIn.BacksideNozzle2MfcDeviceAlarm,
+	udiDeviceAlarmId := SignalIn.BacksideNozzle2MfcDeviceAlarmId,
+	eEngineeringUnit := E_FlowEngineeringUnit.LiterPerMinute,
+	fCommandFlow => SignalOut.BacksideNozzle2MfcCommandFlow,
+	bStartCommand => SignalOut.BacksideNozzle2MfcStartCommand);
+
+_Arm1Nozzle2(
+	CutDownOpenFeedback := SignalIn.Arm1Nozzle2CutDownOpenFeedback,
+	CutDownClosedFeedback := SignalIn.Arm1Nozzle2CutDownClosedFeedback,
+	SuckbackActualPercent := SignalIn.Arm1Nozzle2SuckbackActualPercent,
+	CutDownFeedbackEnabled := TRUE,
+	SuckbackFeedbackEnabled := TRUE,
+	CutDownValveOpen => SignalOut.Arm1Nozzle2CutDownValveOpen,
+	SuckbackValvePercent => SignalOut.Arm1Nozzle2SuckbackValvePercent);
+
+_Arm2Nozzle2(
+	CutDownOpenFeedback := SignalIn.Arm2Nozzle2CutDownOpenFeedback,
+	CutDownClosedFeedback := SignalIn.Arm2Nozzle2CutDownClosedFeedback,
+	SuckbackActualPercent := SignalIn.Arm2Nozzle2SuckbackActualPercent,
+	CutDownFeedbackEnabled := TRUE,
+	SuckbackFeedbackEnabled := TRUE,
+	CutDownValveOpen => SignalOut.Arm2Nozzle2CutDownValveOpen,
+	SuckbackValvePercent => SignalOut.Arm2Nozzle2SuckbackValvePercent);
+
+_Arm3Nozzle1(
+	CutDownOpenFeedback := SignalIn.Arm3Nozzle1CutDownOpenFeedback,
+	CutDownClosedFeedback := SignalIn.Arm3Nozzle1CutDownClosedFeedback,
+	SuckbackActualPercent := SignalIn.Arm3Nozzle1SuckbackActualPercent,
+	CutDownFeedbackEnabled := TRUE,
+	SuckbackFeedbackEnabled := TRUE,
+	CutDownValveOpen => SignalOut.Arm3Nozzle1CutDownValveOpen,
+	SuckbackValvePercent => SignalOut.Arm3Nozzle1SuckbackValvePercent);
+
+_Arm4Nozzle1(
+	bOpenFeedback := SignalIn.Arm4Nozzle1OpenFeedback,
+	bClosedFeedback := SignalIn.Arm4Nozzle1ClosedFeedback,
+	tMoveTimeout := UDINT_TO_TIME(_ECID.Arm4Nozzle1Timeout),
+	bOpenCommand => SignalOut.Arm4Nozzle1OpenCommand,
+	bOpen => SignalOut.Arm4Nozzle1Open,
+	bClosed => SignalOut.Arm4Nozzle1Closed);
+
+_TopsideNozzle1(
+	bOpenFeedback := SignalIn.TopsideNozzle1OpenFeedback,
+	bClosedFeedback := SignalIn.TopsideNozzle1ClosedFeedback,
+	tMoveTimeout := UDINT_TO_TIME(_ECID.FixedNozzle1Timeout),
+	bOpenCommand => SignalOut.TopsideNozzle1OpenCommand,
+	bOpen => SignalOut.TopsideNozzle1Open,
+	bClosed => SignalOut.TopsideNozzle1Closed);
+
+_BacksideNozzle2(
+	bOpenFeedback := SignalIn.BacksideNozzle2OpenFeedback,
+	bClosedFeedback := SignalIn.BacksideNozzle2ClosedFeedback,
+	tMoveTimeout := UDINT_TO_TIME(_ECID.FixedNozzle3Timeout),
+	bOpenCommand => SignalOut.BacksideNozzle2OpenCommand,
+	bOpen => SignalOut.BacksideNozzle2Open,
+	bClosed => SignalOut.BacksideNozzle2Closed);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateNozzleSupplyServices" Id="{f78aab27-f612-49bf-82ac-09206e2fdcf2}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateNozzleSupplyServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Arm1Nozzle2SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.Arm1Nozzle2Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1Nozzle2Supply,
+	NozWithSuckback := _Arm1Nozzle2,
+	FlowController := _Arm1Nozzle2Lfc,
+	RequestedFlowLpm := _EffectiveServiceParam.Arm1Nozzle2Supply.Flow,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1Nozzle2Timeout),
+	CutDownToSuckBackGapTime := UDINT_TO_TIME(_ECID.Arm1Nozzle2CutDownSuckBackGapTime),
+	SuckBackToPipeHeadGapTime := T#0ms,
+	SuckBackPowerPercent := _ECID.Arm1Nozzle2SuckbackPowerRate,
+	FlowStableTime := UDINT_TO_TIME(_ECID.Arm1Nozzle2StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.Arm1Nozzle2FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.Arm1Nozzle2FlowNegativeDevLimit,
+	Status => ServiceStatus.Arm1Nozzle2Supply);
+
+_Arm2Nozzle2SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.Arm2Nozzle2Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2Nozzle2Supply,
+	NozWithSuckback := _Arm2Nozzle2,
+	FlowController := _Arm2Nozzle2Lfc,
+	RequestedFlowLpm := _EffectiveServiceParam.Arm2Nozzle2Supply.Flow,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2Nozzle2Timeout),
+	CutDownToSuckBackGapTime := UDINT_TO_TIME(_ECID.Arm2Nozzle2CutDownSuckBackGapTime),
+	SuckBackToPipeHeadGapTime := T#0ms,
+	SuckBackPowerPercent := _ECID.Arm2Nozzle2SuckbackPowerRate,
+	FlowStableTime := UDINT_TO_TIME(_ECID.Arm2Nozzle2StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.Arm2Nozzle2FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.Arm2Nozzle2FlowNegativeDevLimit,
+	Status => ServiceStatus.Arm2Nozzle2Supply);
+
+_Arm3Nozzle1SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.Arm3Nozzle1Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3Nozzle1Supply,
+	NozWithSuckback := _Arm3Nozzle1,
+	FlowController := _Arm3Nozzle1Lfc,
+	RequestedFlowLpm := _EffectiveServiceParam.Arm3Nozzle1Supply.Flow,
+	Timeout := UDINT_TO_TIME(_ECID.Arm3Nozzle1Timeout),
+	CutDownToSuckBackGapTime := UDINT_TO_TIME(_ECID.Arm3Nozzle1CutDownSuckBackGapTime),
+	SuckBackToPipeHeadGapTime := T#0ms,
+	SuckBackPowerPercent := _ECID.Arm3Nozzle1SuckbackPowerRate,
+	FlowStableTime := UDINT_TO_TIME(_ECID.Arm3Nozzle1StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.Arm3Nozzle1FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.Arm3Nozzle1FlowNegativeDevLimit,
+	Status => ServiceStatus.Arm3Nozzle1Supply);
+
+_Arm4Nozzle1SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.Arm4Nozzle1Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm4Nozzle1Supply,
+	ValveOnOff := _Arm4Nozzle1,
+	FlowController := _Arm4Nozzle1Mfc,
+	RequestedFlowLpm := _EffectiveServiceParam.Arm4Nozzle1Supply.Flow,
+	Timeout := UDINT_TO_TIME(_ECID.Arm4Nozzle1Timeout),
+	FlowStableTime := UDINT_TO_TIME(_ECID.Arm4Nozzle1StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.Arm4Nozzle1FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.Arm4Nozzle1FlowNegativeDevLimit,
+	Status => ServiceStatus.Arm4Nozzle1Supply);
+
+_TopsideFixedNoz1SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.FixedNozzleTopside1,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.FixedNozzleTopside1,
+	ValveOnOff := _TopsideNozzle1,
+	FlowController := _TopsideNozzle1Lfc,
+	RequestedFlowLpm := _EffectiveServiceParam.FixedNozzleTopside1.Flow,
+	Timeout := UDINT_TO_TIME(_ECID.FixedNozzle1Timeout),
+	FlowStableTime := UDINT_TO_TIME(_ECID.FixedNozzle1StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.FixedNozzle1FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.FixedNozzle1FlowNegativeDevLimit,
+	Status => ServiceStatus.FixedNozzleTopside1);
+
+_BacksideFixedNoz1SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.FixedNozzleBackside1,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.FixedNozzleBackside1,
+	FlowController := _BacksideNozzle1Lfc,
+	RequestedFlowLpm := _EffectiveServiceParam.FixedNozzleBackside1.Flow,
+	Timeout := UDINT_TO_TIME(_ECID.FixedNozzle2Timeout),
+	FlowStableTime := UDINT_TO_TIME(_ECID.FixedNozzle2StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.FixedNozzle2FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.FixedNozzle2FlowNegativeDevLimit,
+	Status => ServiceStatus.FixedNozzleBackside1);
+
+_BacksideFixedNoz2SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.FixedNozzleBackside2,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.FixedNozzleBackside2,
+	ValveOnOff := _BacksideNozzle2,
+	FlowController := _BacksideNozzle2Mfc,
+	RequestedFlowLpm := _EffectiveServiceParam.FixedNozzleBackside2.Flow,
+	Timeout := UDINT_TO_TIME(_ECID.FixedNozzle3Timeout),
+	FlowStableTime := UDINT_TO_TIME(_ECID.FixedNozzle3StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.FixedNozzle3FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.FixedNozzle3FlowNegativeDevLimit,
+	Status => ServiceStatus.FixedNozzleBackside2);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_UpdateSideVentServices" Id="{25ecaadc-18c0-4cd8-992e-4a75ab5061e6}" FolderPath="Private\ServiceRegisterAndUpdate\">
