@@ -22,6 +22,14 @@ STRUCT
 	ExhaustDamperAexCloseValve : BOOL;
 	ExhaustDamperSexOpenValve : BOOL;
 	ExhaustDamperSexCloseValve : BOOL;
+
+	Arm1NozzlePortNozzleOpenCommand : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+	Arm1NozzlePortNozzleOpen : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+	Arm1NozzlePortNozzleClosed : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+
+	Arm2NozzlePortNozzleOpenCommand : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+	Arm2NozzlePortNozzleOpen : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+	Arm2NozzlePortNozzleClosed : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

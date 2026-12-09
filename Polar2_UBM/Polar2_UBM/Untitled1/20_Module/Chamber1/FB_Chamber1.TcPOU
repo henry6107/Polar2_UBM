@@ -192,10 +192,11 @@ VAR
 	// Arm1 Nozzle Supply, TempControl, PumpSetSpeed
 	// TBC...
 	
-	// Arm1 Nozzle Port
-	_Arm1NpNozzle1SupplySrv : FB_NozValveOpenOpSrv;
-	_Arm1NpNozzle2SupplySrv : FB_NozValveOpenOpSrv;
-	_Arm1NpDrainSrv : FB_ValveYOperationSrv;
+	// Arm1,Arm2 Nozzle Port
+	_Arm1NpNozzleSupplySrv : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_NozValveOpenOpSrv;
+	_Arm2NpNozzleSupplySrv : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_NozValveOpenOpSrv;
+	//_Arm1NpDrainSrv : FB_ValveYOperationSrv;
+	//_Arm2NpDrainSrv : FB_ValveYOperationSrv;
 	
 	// Arm1 Nozzle Clean/Preflush
 	_Arm1DoNozzlePreflushSrv : FB_Chamber1DoArmNozzlePreflushSrv;
@@ -227,7 +228,10 @@ VAR
 	//_Cup3Drain : FB_ValveY_Temp;
 	
 	_HolderVacuum : FB_VacuumControl;
-
+	
+	_Arm1NozzlePortNozzle : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_Valve_OnOff;
+	_Arm2NozzlePortNozzle : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_Valve_OnOff;
+	
 	_SideVent : ARRAY[1..GVL_Constant.MaxSideVentCount] OF FB_CylinderBase;
 	
 	_ExhaustFanCleanNozzle : FB_Valve_OnOff;
@@ -1492,6 +1496,7 @@ M_RegisterService(
 
 M_RegisterArmLiftServices();
 M_RegisterArmRotateServices();
+M_RegisterArmNozzlePortSupplyServices();
 M_RegisterCupLiftServices();
 M_RegisterHolderRotateServices();
 M_RegisterHolderVacuumServices();
@@ -1512,6 +1517,7 @@ M_RegisterExhaustServices();]]></ST>
       <Declaration><![CDATA[METHOD PROTECTED H_UpdateBaseUnit
 VAR
 	nVent : UINT;
+	nNozzle : UINT;
 	CylinderConfig : ST_CylinderConfig;
 END_VAR
 ]]></Declaration>
@@ -1542,6 +1548,24 @@ FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
 		bExtended => SignalOut.SideVentExtended[nVent],
 		bRetracted => SignalOut.SideVentRetracted[nVent],
 		bMoving => SignalOut.SideVentMoving[nVent]);
+END_FOR
+
+FOR nNozzle := 1 TO GVL_Constant.MaxNozzlePortNozzleCount DO
+	_Arm1NozzlePortNozzle[nNozzle](
+		bOpenFeedback := SignalIn.Arm1NozzlePortNozzleOpenFeedback[nNozzle],
+		bClosedFeedback := SignalIn.Arm1NozzlePortNozzleClosedFeedback[nNozzle],
+		tMoveTimeout := UDINT_TO_TIME(_ECID.Arm1NozzlePortNozzleTimeout),
+		bOpenCommand => SignalOut.Arm1NozzlePortNozzleOpenCommand[nNozzle],
+		bOpen => SignalOut.Arm1NozzlePortNozzleOpen[nNozzle],
+		bClosed => SignalOut.Arm1NozzlePortNozzleClosed[nNozzle]);
+
+	_Arm2NozzlePortNozzle[nNozzle](
+		bOpenFeedback := SignalIn.Arm2NozzlePortNozzleOpenFeedback[nNozzle],
+		bClosedFeedback := SignalIn.Arm2NozzlePortNozzleClosedFeedback[nNozzle],
+		tMoveTimeout := UDINT_TO_TIME(_ECID.Arm2NozzlePortNozzleTimeout),
+		bOpenCommand => SignalOut.Arm2NozzlePortNozzleOpenCommand[nNozzle],
+		bOpen => SignalOut.Arm2NozzlePortNozzleOpen[nNozzle],
+		bClosed => SignalOut.Arm2NozzlePortNozzleClosed[nNozzle]);
 END_FOR
 
 _ExhaustFanCleanNozzle(
@@ -1590,6 +1614,7 @@ _SetModeSrv(
 
 M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
+M_UpdateArmNozzlePortSupplyServices();
 M_UpdateCupLiftServices();
 M_UpdateHolderRotateServices();
 M_UpdateHolderVacuumServices();
@@ -1955,6 +1980,47 @@ M_RegisterService(
 	UpperParam := ServiceParam.Arm4LiftDownPos,
 	EffectiveParam := _EffectiveServiceParam.Arm4LiftDownPos,
 	Status := ServiceStatus.Arm4LiftDownPos);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterArmNozzlePortSupplyServices" Id="{b1909c3a-f13a-435b-888b-9f05b3d6f5c8}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterArmNozzlePortSupplyServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1NozzlePortNozzle1Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1NozzlePortNozzle1Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1NozzlePortNozzle1Supply,
+	UpperParam := ServiceParam.Arm1NozzlePortNozzle1Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm1NozzlePortNozzle1Supply,
+	Status := ServiceStatus.Arm1NozzlePortNozzle1Supply);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1NozzlePortNozzle2Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1NozzlePortNozzle2Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1NozzlePortNozzle2Supply,
+	UpperParam := ServiceParam.Arm1NozzlePortNozzle2Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm1NozzlePortNozzle2Supply,
+	Status := ServiceStatus.Arm1NozzlePortNozzle2Supply);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2NozzlePortNozzle1Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2NozzlePortNozzle1Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2NozzlePortNozzle1Supply,
+	UpperParam := ServiceParam.Arm2NozzlePortNozzle1Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm2NozzlePortNozzle1Supply,
+	Status := ServiceStatus.Arm2NozzlePortNozzle1Supply);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2NozzlePortNozzle2Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2NozzlePortNozzle2Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2NozzlePortNozzle2Supply,
+	UpperParam := ServiceParam.Arm2NozzlePortNozzle2Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm2NozzlePortNozzle2Supply,
+	Status := ServiceStatus.Arm2NozzlePortNozzle2Supply);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_RegisterArmRotateServices" Id="{5e39ab96-063c-4d51-8eea-18b5f0a61546}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -2886,6 +2952,43 @@ _ArmLiftDownPositionSrv[4](
 	Dec := _ECID.Arm4LiftDec,
 	Timeout := UDINT_TO_TIME(_ECID.Arm4LiftTimeout),
 	Status => ServiceStatus.Arm4LiftDownPos);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateArmNozzlePortSupplyServices" Id="{766daf22-02e9-4a72-8ad6-6ee417556ff2}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateArmNozzlePortSupplyServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Arm1NpNozzleSupplySrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm1NozzlePortNozzle1Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1NozzlePortNozzle1Supply,
+	Valve := _Arm1NozzlePortNozzle[1],
+	Timeout := UDINT_TO_TIME(_ECID.Arm1NozzlePortNozzleTimeout),
+	Status => ServiceStatus.Arm1NozzlePortNozzle1Supply);
+
+_Arm1NpNozzleSupplySrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm1NozzlePortNozzle2Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1NozzlePortNozzle2Supply,
+	Valve := _Arm1NozzlePortNozzle[2],
+	Timeout := UDINT_TO_TIME(_ECID.Arm1NozzlePortNozzleTimeout),
+	Status => ServiceStatus.Arm1NozzlePortNozzle2Supply);
+
+_Arm2NpNozzleSupplySrv[1](
+	Ctrl := _EffectiveServiceCtrl.Arm2NozzlePortNozzle1Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2NozzlePortNozzle1Supply,
+	Valve := _Arm2NozzlePortNozzle[1],
+	Timeout := UDINT_TO_TIME(_ECID.Arm2NozzlePortNozzleTimeout),
+	Status => ServiceStatus.Arm2NozzlePortNozzle1Supply);
+
+_Arm2NpNozzleSupplySrv[2](
+	Ctrl := _EffectiveServiceCtrl.Arm2NozzlePortNozzle2Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2NozzlePortNozzle2Supply,
+	Valve := _Arm2NozzlePortNozzle[2],
+	Timeout := UDINT_TO_TIME(_ECID.Arm2NozzlePortNozzleTimeout),
+	Status => ServiceStatus.Arm2NozzlePortNozzle2Supply);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_UpdateArmRotateServices" Id="{8dd40c60-1e76-4d1f-95b7-2f6ec317915c}" FolderPath="Private\ServiceRegisterAndUpdate\">

@@ -4,6 +4,7 @@
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
 	nVent : UINT;
+	nNozzle : UINT;
 	_Chamber1 : FB_Chamber1;
 	_ChemicalSystem1 : ARRAY[1..4] OF FB_ChemicalSystem1;
 	
@@ -21,6 +22,14 @@ _PersistentWriteCoordinator.M_Cyclic();
 
 // 1. 更新實體 Input
 _Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve;	// 輸出接回輸入，測試用
+
+FOR nNozzle := 1 TO GVL_Constant.MaxNozzlePortNozzleCount DO
+	_Chamber1.SignalIn.Arm1NozzlePortNozzleOpenFeedback[nNozzle] := _Chamber1.SignalOut.Arm1NozzlePortNozzleOpenCommand[nNozzle];
+	_Chamber1.SignalIn.Arm1NozzlePortNozzleClosedFeedback[nNozzle] := NOT _Chamber1.SignalOut.Arm1NozzlePortNozzleOpenCommand[nNozzle];
+
+	_Chamber1.SignalIn.Arm2NozzlePortNozzleOpenFeedback[nNozzle] := _Chamber1.SignalOut.Arm2NozzlePortNozzleOpenCommand[nNozzle];
+	_Chamber1.SignalIn.Arm2NozzlePortNozzleClosedFeedback[nNozzle] := NOT _Chamber1.SignalOut.Arm2NozzlePortNozzleOpenCommand[nNozzle];
+END_FOR
 
 FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
 	_Chamber1.SignalIn.SideVentExtendedSensor[nVent] := _Chamber1.SignalOut.SideVentExtendSolenoid[nVent];

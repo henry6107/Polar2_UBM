@@ -8,7 +8,7 @@ VAR_GLOBAL CONSTANT
 	
 	MaxArmCount : UINT := 4;
 	MaxArmNozzleCount : UINT := 3;
-	MaxNozzlePortNozzleCount : UINT := 3;
+	MaxNozzlePortNozzleCount : UINT := 2;
 	MaxCupCount : UINT := 4;
 	MaxFixedNozzleCount : UINT := 3;
 	MaxChemicalCount : UINT := 10;

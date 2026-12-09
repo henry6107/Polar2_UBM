@@ -13,6 +13,12 @@ STRUCT
 
 	ExhaustDamperAexPositionSensor : BOOL;
 	ExhaustDamperSexPositionSensor : BOOL;
+
+	Arm1NozzlePortNozzleOpenFeedback : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+	Arm1NozzlePortNozzleClosedFeedback : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+
+	Arm2NozzlePortNozzleOpenFeedback : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
+	Arm2NozzlePortNozzleClosedFeedback : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>
