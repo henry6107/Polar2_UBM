@@ -1,0 +1,187 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_Chamber1ProcessSequenceBase" Id="{ff73ac5f-98d6-4186-ac82-ec128fd722a7}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK ABSTRACT FB_Chamber1ProcessSequenceBase EXTENDS FB_CompositeServiceBase
+VAR
+	_CupSteps : ARRAY[1..GVL_Constant.MaxCupCount] OF E_Chamber1_ServiceId;
+	_CupStepCount : UINT;
+	_CupStepIndex : UINT;
+	
+	_ActiveVentIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId;
+	_VentCompleted : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
+	
+	_EmptyParam : ST_EmptyServiceParam;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="Private" Id="{ba2551b0-211c-4f87-99c3-df8c36843971}" />
+    <Folder Name="Sequence" Id="{c8670f6f-de5e-49c7-841d-6519409a7434}" />
+    <Method Name="M_BeginMultiCupMove" Id="{080fa937-7128-4169-8402-b576f49697e4}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_BeginMultiCupMove : BOOL
+VAR_INPUT
+	Cups : ARRAY[1..GVL_Constant.MaxCupCount] OF ST_Chamber1_CupRelation;
+	MoveParam : ST_Chamber1_MultiCupMoveParam;
+END_VAR
+VAR
+	nStep : UINT;
+	sError : STRING;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Prepare once on entry to each Cup step, including repeated moves in one process.
+_CupStepIndex := 1;
+_CupStepCount := 0;
+
+IF (MoveParam.CupIndex < 1) OR (MoveParam.CupIndex > GVL_Constant.MaxCupCount) THEN
+	sError := 'Cup index must be in the range 1..4.';
+ELSIF (MoveParam.TargetPos = E_CupPos.Middle) AND (MoveParam.CupIndex <> 4) THEN
+	sError := 'Only Cup4 supports the middle position.';
+ELSIF (MoveParam.TargetPos <> E_CupPos.Top) AND (MoveParam.TargetPos <> E_CupPos.Down)
+	AND (MoveParam.TargetPos <> E_CupPos.Middle) THEN
+	sError := 'Invalid cup target position.';
+END_IF
+
+IF sError <> '' THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := 0, Message := sError);
+	M_BeginMultiCupMove := FALSE;
+	RETURN;
+END_IF
+
+IF MoveParam.TargetPos = E_CupPos.Top THEN
+	_CupStepCount := GVL_Constant.MaxCupCount - MoveParam.CupIndex + 1;
+	FOR nStep := 1 TO _CupStepCount DO
+		_CupSteps[nStep] := Cups[GVL_Constant.MaxCupCount - nStep + 1].MoveUpServiceId;
+	END_FOR
+ELSE
+	_CupStepCount := MoveParam.CupIndex;
+	FOR nStep := 1 TO _CupStepCount DO
+		_CupSteps[nStep] := Cups[nStep].MoveDownServiceId;
+	END_FOR
+
+	IF MoveParam.TargetPos = E_CupPos.Middle THEN
+		_CupSteps[_CupStepCount] := Cups[4].MoveMiddleServiceId;
+	END_IF
+END_IF
+
+M_BeginMultiCupMove := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DeclareMultiCupMove" Id="{97f87068-0df9-4949-a043-71c63a74c291}" FolderPath="Sequence\">
+      <Declaration><![CDATA[METHOD PROTECTED M_DeclareMultiCupMove
+VAR_INPUT
+	Cups : ARRAY[1..GVL_Constant.MaxCupCount] OF ST_Chamber1_CupRelation;
+END_VAR
+VAR
+	nCup : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nCup := 1 TO GVL_Constant.MaxCupCount DO
+	M_AddDependency(ServiceId := Cups[nCup].MoveUpServiceId);
+	M_AddDependency(ServiceId := Cups[nCup].MoveDownServiceId);
+END_FOR
+M_AddDependency(ServiceId := Cups[4].MoveMiddleServiceId);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DeclareSideVentAll" Id="{dfdd07d5-f37e-4d64-9e99-738fb6cf1ee1}" FolderPath="Sequence\">
+      <Declaration><![CDATA[METHOD PROTECTED M_DeclareSideVentAll
+VAR_INPUT
+	ServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId;
+END_VAR
+VAR
+	nVent : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
+	M_AddDependency(ServiceId := ServiceIds[nVent]);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunMultiCupMove" Id="{a4e7be23-3d60-481d-b2e4-84eb5e65793a}" FolderPath="Sequence\">
+      <Declaration><![CDATA[METHOD PROTECTED M_RunMultiCupMove : E_PackMLHookResult
+VAR_INPUT
+	bStepEntry : BOOL;
+	Cups : ARRAY[1..GVL_Constant.MaxCupCount] OF ST_Chamber1_CupRelation;
+	MoveParam : ST_Chamber1_MultiCupMoveParam;
+END_VAR
+VAR
+	eServiceId : E_Chamber1_ServiceId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RunMultiCupMove := E_PackMLHookResult.Busy;
+
+IF bStepEntry THEN
+	IF NOT M_BeginMultiCupMove(Cups := Cups, MoveParam := MoveParam) THEN
+		RETURN;
+	END_IF
+	
+ELSIF _CupStepCount = 0 THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_InvalidSequenceState,
+		FailedServiceId := ServiceId, SourceErrorId := 0, Message := 'Cup move must be prepared before execution.');
+	RETURN;
+END_IF
+
+IF _CupStepIndex > _CupStepCount THEN
+	M_RunMultiCupMove := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+eServiceId := _CupSteps[_CupStepIndex];
+
+IF M_RunDependencyStartThenReset(
+	ServiceId := eServiceId,
+	Parameters := _EmptyParam,
+	OperationName := TO_STRING(eServiceId)) = E_CompositeDependencyCallResult.Done THEN
+	_CupStepIndex := _CupStepIndex + 1;
+	IF _CupStepIndex > _CupStepCount THEN
+		M_RunMultiCupMove := E_PackMLHookResult.Done;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunSideVentAll" Id="{e8c23ae6-3044-4f69-9269-7710e9094cae}" FolderPath="Sequence\">
+      <Declaration><![CDATA[METHOD PROTECTED M_RunSideVentAll : E_PackMLHookResult
+VAR_INPUT
+	bStepEntry : BOOL;
+	ServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId;
+END_VAR
+VAR
+	nVent : UINT;
+	eResult : E_CompositeDependencyCallResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Pulse bStepEntry on the first scan of each Vent step to latch its direction.
+IF bStepEntry THEN
+	_ActiveVentIds := ServiceIds;
+	FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
+		_VentCompleted[nVent] := FALSE;
+	END_FOR
+END_IF
+
+M_RunSideVentAll := E_PackMLHookResult.Done;
+FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
+	IF NOT _VentCompleted[nVent] THEN
+		eResult := M_RunDependencyStartThenReset(
+			ServiceId := _ActiveVentIds[nVent],
+			Parameters := _EmptyParam,
+			OperationName := TO_STRING(_ActiveVentIds[nVent]));
+		IF eResult = E_CompositeDependencyCallResult.Done THEN
+			_VentCompleted[nVent] := TRUE;
+		ELSE
+			M_RunSideVentAll := E_PackMLHookResult.Busy;
+			IF eResult = E_CompositeDependencyCallResult.Failed THEN
+				RETURN;
+			END_IF
+		END_IF
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

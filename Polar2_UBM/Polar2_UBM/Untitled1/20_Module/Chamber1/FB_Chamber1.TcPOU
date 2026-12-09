@@ -230,7 +230,10 @@ VAR
 	_ExhaustFanCleanSrv : FB_NozValveOpenOpSrv;
 	_ExhaustDamperSexSrv : FB_DamperSexSrv;
 	_ExhaustDamperAexSrv : FB_DamperAexSrv;
-	_ExhaustFanSetPressureSrv : ARRAY[1..GVL_Constant.MaxExhaustFanCount] OF FB_MotorPSCtrlSetPressureSrv;
+	//_ExhaustFanSetPressureSrv : ARRAY[1..GVL_Constant.MaxExhaustFanCount] OF FB_MotorPSCtrlSetPressureSrv;
+	
+	//FFU
+	//_FfuConfigSpeedControlSrv : FB_FfuConfigSetSpeedSrv;
 	
 {endregion}	
 
@@ -279,7 +282,10 @@ VAR
 	
 	_ExhaustFanCleanNozzle : FB_Valve_OnOff;
 	_ExhaustDamper : FB_Damper_Temp;
-	_ExhaustFan : ARRAY[1..GVL_Constant.MaxExhaustFanCount] OF FB_Pump_BFS_i04_Temp;
+	//_ExhaustFan : ARRAY[1..GVL_Constant.MaxExhaustFanCount] OF FB_Pump_BFS_i04_Temp;
+	
+	//_FfuMotor : FB_FFU_Adct_Temp;
+	//_FakeMbRtu : FB_FakeModbusRTU;
 {endregion}
 END_VAR
 
@@ -290,6 +296,19 @@ END_VAR
 
 VAR PERSISTENT
 	_ECID : ST_Chamber1_ECID;
+END_VAR
+
+VAR CONSTANT
+	cOpenServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
+		E_Chamber1_ServiceId.SideVent1Open,
+		E_Chamber1_ServiceId.SideVent2Open,
+		E_Chamber1_ServiceId.SideVent3Open,
+		E_Chamber1_ServiceId.SideVent4Open];
+	cCloseServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
+		E_Chamber1_ServiceId.SideVent1Close,
+		E_Chamber1_ServiceId.SideVent2Close,
+		E_Chamber1_ServiceId.SideVent3Close,
+		E_Chamber1_ServiceId.SideVent4Close];
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -1550,7 +1569,23 @@ M_RegisterCupLiftServices();
 M_RegisterHolderRotateServices();
 M_RegisterHolderVacuumServices();
 M_RegisterSideVentServices();
-M_RegisterExhaustServices();]]></ST>
+M_RegisterExhaustServices();
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleSingleProcess,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleSingleProcess,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleSingleProcess,
+	UpperParam := ServiceParam.ModuleSingleProcess,
+	EffectiveParam := _EffectiveServiceParam.ModuleSingleProcess,
+	Status := ServiceStatus.ModuleSingleProcess);
+
+_SingleProcessSrv.Cups := _ArmNozCupDrainTable.Cups;
+_SingleProcessSrv.SideVentOpenIds := cOpenServiceIds;
+_SingleProcessSrv.SideVentCloseIds := cCloseServiceIds;
+_SingleProcessSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.ModuleSingleProcess,
+	Coordinator := _ServiceCoordinator);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_UpdateAlarm" Id="{9099ea77-54e6-4990-a1a9-476421031110}">
@@ -1661,6 +1696,14 @@ _SetModeSrv(
 	CurrentMode:= _CurrentMode, 
 	IsInitialized:= _IsInitialized);
 
+
+_SingleProcessSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleSingleProcess,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleSingleProcess,
+	Param := _EffectiveServiceParam.ModuleSingleProcess,
+	Timeout := UDINT_TO_TIME(_ECID.SingleProcessTimeout),
+	Status => ServiceStatus.ModuleSingleProcess);
 
 M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
@@ -2803,18 +2846,7 @@ M_RegisterService(
     </Method>
     <Method Name="M_RegisterSideVentServices" Id="{44937333-4a61-4c82-b96b-cd9a81dffe31}" FolderPath="Private\ServiceRegisterAndUpdate\">
       <Declaration><![CDATA[METHOD PRIVATE M_RegisterSideVentServices
-VAR CONSTANT
-	cOpenServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
-		E_Chamber1_ServiceId.SideVent1Open,
-		E_Chamber1_ServiceId.SideVent2Open,
-		E_Chamber1_ServiceId.SideVent3Open,
-		E_Chamber1_ServiceId.SideVent4Open];
-	cCloseServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
-		E_Chamber1_ServiceId.SideVent1Close,
-		E_Chamber1_ServiceId.SideVent2Close,
-		E_Chamber1_ServiceId.SideVent3Close,
-		E_Chamber1_ServiceId.SideVent4Close];
-END_VAR
+
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[M_RegisterService(

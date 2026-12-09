@@ -1,13 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
   <POU Name="FB_Chamber1SideVentAllSrv" Id="{47ec8117-216b-4615-a7b2-52bd5d9d8bfd}" SpecialFunc="None">
-    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1SideVentAllSrv EXTENDS FB_CompositeServiceBase
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1SideVentAllSrv EXTENDS FB_Chamber1ProcessSequenceBase
 VAR_INPUT
 	ChildServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId;
-END_VAR
-VAR
-	_Completed : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
-	_EmptyParam : ST_EmptyServiceParam;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -16,14 +12,9 @@ END_VAR
     <Folder Name="Hook" Id="{0de260b3-ac93-4941-b618-7f7cb81365dc}" />
     <Method Name="H_DeclareServices" Id="{860c26bd-0ba5-4104-a224-e02248d66ef1}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
-VAR
-	nVent : UINT;
-END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
-	M_AddDependency(ServiceId := ChildServiceIds[nVent]);
-END_FOR]]></ST>
+        <ST><![CDATA[M_DeclareSideVentAll(ServiceIds := ChildServiceIds);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnCompositeExecute" Id="{5cc2ac7f-4b03-4f7c-83c4-d5415bd3d0da}" FolderPath="Hook\">
@@ -31,31 +22,9 @@ END_FOR]]></ST>
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
-VAR
-	nVent : UINT;
-END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Done;
-
-FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
-
-	IF bFirstScan THEN
-		_Completed[nVent] := FALSE;
-	END_IF
-
-	IF NOT _Completed[nVent] THEN
-		_Completed[nVent] := M_RunDependencyStartThenReset(
-			ServiceId := ChildServiceIds[nVent],
-			Parameters := _EmptyParam,
-			OperationName := TO_STRING(ChildServiceIds[nVent])) = E_CompositeDependencyCallResult.Done;
-
-		IF NOT _Completed[nVent] THEN
-			H_OnCompositeExecute := E_PackMLHookResult.Busy;
-		END_IF
-	END_IF
-
-END_FOR]]></ST>
+        <ST><![CDATA[H_OnCompositeExecute := M_RunSideVentAll(bStepEntry := bFirstScan, ServiceIds := ChildServiceIds);]]></ST>
       </Implementation>
     </Method>
   </POU>

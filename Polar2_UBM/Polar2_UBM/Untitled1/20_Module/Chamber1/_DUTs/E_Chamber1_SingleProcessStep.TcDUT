@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_Chamber1_SingleProcessStep" Id="{3d6649e8-b6cf-4d4e-8620-4b0525970706}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_Chamber1_SingleProcessStep :
+(
+	MoveCup2Top := 0,
+	MoveCup4Middle := 1,
+	OpenSideVents := 2,
+	CloseSideVents := 3
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

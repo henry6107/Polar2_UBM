@@ -1,17 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber1MultiCupMoveSrv" Id="{458109d7-ad19-49c0-b83c-6dff60e99d06}" SpecialFunc="None">
-    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1MultiCupMoveSrv EXTENDS FB_CompositeServiceBase
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1MultiCupMoveSrv EXTENDS FB_Chamber1ProcessSequenceBase
 VAR_INPUT
 	Param : ST_Chamber1_MultiCupMoveParam;
 	Cups : ARRAY[1..GVL_Constant.MaxCupCount] OF ST_Chamber1_CupRelation;
-END_VAR
-VAR
-	_ActiveParam : ST_Chamber1_MultiCupMoveParam;
-	_Steps : ARRAY[1..GVL_Constant.MaxCupCount] OF E_Chamber1_ServiceId;
-	_StepCount : UINT;
-	_StepIndex : UINT;
-	_EmptyParam : ST_EmptyServiceParam;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -20,16 +13,9 @@ END_VAR
     <Folder Name="Hook" Id="{9b80801f-9a34-43d8-9606-1504958d051d}" />
     <Method Name="H_DeclareServices" Id="{0dcadf53-9aec-41a5-87a4-a015afca41d6}" FolderPath="Hook\">
       <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
-VAR
-	nCup : UINT;
-END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[FOR nCup := 1 TO GVL_Constant.MaxCupCount DO
-	M_AddDependency(ServiceId := Cups[nCup].MoveUpServiceId);
-	M_AddDependency(ServiceId := Cups[nCup].MoveDownServiceId);
-END_FOR
-M_AddDependency(ServiceId := Cups[4].MoveMiddleServiceId);]]></ST>
+        <ST><![CDATA[M_DeclareMultiCupMove(Cups := Cups);]]></ST>
       </Implementation>
     </Method>
     <Method Name="H_OnCompositeExecute" Id="{8d9dcc60-a94b-4afe-bc02-e69dae0b3248}" FolderPath="Hook\">
@@ -37,77 +23,12 @@ M_AddDependency(ServiceId := Cups[4].MoveMiddleServiceId);]]></ST>
 VAR_INPUT
 	bFirstScan : BOOL;
 END_VAR
-VAR
-	eServiceId : E_Chamber1_ServiceId;
-END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Busy;
-eServiceId := _Steps[_StepIndex];
-
-IF M_RunDependencyStartThenReset(
-	ServiceId := eServiceId,
-	Parameters := _EmptyParam,
-	OperationName := TO_STRING(eServiceId)) = E_CompositeDependencyCallResult.Done THEN
-	IF _StepIndex = _StepCount THEN
-		H_OnCompositeExecute := E_PackMLHookResult.Done;
-	ELSE
-		_StepIndex := _StepIndex + 1;
-	END_IF
-END_IF]]></ST>
-      </Implementation>
-    </Method>
-    <Method Name="H_OnCompositeStarting" Id="{b554de9d-c8e3-4322-bbdb-2c32c9d385f5}" FolderPath="Hook\">
-      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeStarting : E_PackMLHookResult
-VAR_INPUT
-	bFirstScan : BOOL;
-END_VAR
-VAR
-	nStep : UINT;
-	sError : STRING;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[H_OnCompositeStarting := E_PackMLHookResult.Done;
-IF NOT bFirstScan THEN
-	RETURN;
-END_IF
-
-_ActiveParam := Param;
-_StepIndex := 1;
-_StepCount := 0;
-
-IF (_ActiveParam.CupIndex < 1) OR (_ActiveParam.CupIndex > GVL_Constant.MaxCupCount) THEN
-	sError := 'Cup index must be in the range 1..4.';
-ELSIF (_ActiveParam.TargetPos = E_CupPos.Middle) AND (_ActiveParam.CupIndex <> 4) THEN
-	sError := 'Only Cup4 supports the middle position.';
-ELSIF (_ActiveParam.TargetPos <> E_CupPos.Top) AND (_ActiveParam.TargetPos <> E_CupPos.Down)
-	AND (_ActiveParam.TargetPos <> E_CupPos.Middle) THEN
-	sError := 'Invalid cup target position.';
-END_IF
-
-IF sError <> '' THEN
-	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
-		FailedServiceId := ServiceId, SourceErrorId := 0, Message := sError);
-	H_OnCompositeStarting := E_PackMLHookResult.Busy;
-	RETURN;
-END_IF
-
-IF _ActiveParam.TargetPos = E_CupPos.Top THEN
-	_StepCount := GVL_Constant.MaxCupCount - _ActiveParam.CupIndex + 1;
-	FOR nStep := 1 TO _StepCount DO
-		_Steps[nStep] := Cups[GVL_Constant.MaxCupCount - nStep + 1].MoveUpServiceId;
-	END_FOR
-ELSE
-	_StepCount := _ActiveParam.CupIndex;
-	FOR nStep := 1 TO _StepCount DO
-		_Steps[nStep] := Cups[nStep].MoveDownServiceId;
-	END_FOR
-
-	IF _ActiveParam.TargetPos = E_CupPos.Middle THEN
-		_Steps[_StepCount] := Cups[4].MoveMiddleServiceId;
-	END_IF
-END_IF]]></ST>
+        <ST><![CDATA[H_OnCompositeExecute := M_RunMultiCupMove(
+	bStepEntry := bFirstScan,
+	Cups := Cups,
+	MoveParam := Param);]]></ST>
       </Implementation>
     </Method>
   </POU>
