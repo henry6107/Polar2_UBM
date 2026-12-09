@@ -1,0 +1,343 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_NozConfigTempCtrlSrv" Id="{9348ee54-f21a-4a98-b3f6-b603fe38c08c}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_NozConfigTempCtrlSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Heater : I_Heater_Temp;
+	FlowMeter : I_FlowMeter_Temp;
+	Enable : BOOL;	// Allow instantly change from outside
+	TargetTemperature : LREAL;	// Allow instantly change from outside
+	
+	StableTime : TIME;
+	TempPositiveDevLimit : LREAL;
+	TempNegativeDevLimit : LREAL;
+	Timeout : TIME;
+END_VAR
+
+VAR_OUTPUT
+	TemperatureReached : BOOL;
+END_VAR
+
+VAR
+	_Stage : (SetTemperature, MonitorTemperature);
+	_ActiveTargetTemperature : LREAL;
+	_ActiveTimeout : TIME;
+	_ActiveStableTime : TIME;
+	_ActiveTempPositiveDevLimit : LREAL;
+	_ActiveTempNegativeDevLimit : LREAL;
+	_WriteTimer : TON;
+	_StableTimer : TON;
+	_StopTimer : TON;
+END_VAR
+
+VAR CONSTANT
+	cMinFlowLpm : LREAL := 100.0; // L/min，待設備確認最低加熱流量。
+	cMissingInterface : UDINT := 1;
+	cInvalidParameters : UDINT := 2;
+	cAcquireFailed : UDINT := 3;
+	cFlowLost : UDINT := 4;
+	cWriteError : UDINT := 5;
+	cWriteTimeout : UDINT := 6;
+	cTemperatureOutOfRange : UDINT := 7;
+	cStopError : UDINT := 8;
+	cStopTimeout : UDINT := 9;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{ec7819ed-180a-441d-b3bc-c628c77c8113}" />
+    <Folder Name="Private" Id="{1b91cc84-1dca-41cc-a3b3-146a76d34095}" />
+    <Method Name="H_OnAborting" Id="{282a627f-c658-4550-b333-48b20251b82f}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{69a96264-84df-41a7-a97e-e5f3b70a7125}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{692c84bf-1174-4b97-8224-c818ed7bdf00}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+	fActualTemperature : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+
+IF NOT M_HasHeatingFlow() THEN
+	TemperatureReached := FALSE;
+	M_AddError(cFlowLost, 0, 'Nozzle heating flow is invalid or below the minimum.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+IF NOT Enable THEN
+	TemperatureReached := FALSE;
+	RequestCommand(E_PackMLCommand.Stop);
+	RETURN;
+END_IF
+
+CASE _Stage OF
+	SetTemperature:
+		_WriteTimer(IN := TRUE, PT := _ActiveTimeout);
+		Heater.M_SetTemperature(OwnerId := ServiceId, Execute := TRUE, Setpoint := _ActiveTargetTemperature,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+			
+		IF bError THEN
+			M_AddError(cWriteError, nErrorId, 'Nozzle temperature write failed.');
+			RequestSafetyAbort();
+			
+		ELSIF bDone THEN
+			// 寫入完成當下撤回命令，Heater 持續維持已寫入的目標。
+			Heater.M_SetTemperature(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetTemperature);
+			_WriteTimer(IN := FALSE);
+			_StableTimer(IN := TRUE, PT := _ActiveStableTime);
+			_Stage := MonitorTemperature;
+			
+		ELSIF _WriteTimer.Q THEN
+			M_AddError(cWriteTimeout, 0, 'Nozzle temperature write timed out.');
+			RequestSafetyAbort();
+		END_IF
+
+	MonitorTemperature:
+		IF TargetTemperature <> _ActiveTargetTemperature THEN
+			TemperatureReached := FALSE;
+			_ActiveTargetTemperature := TargetTemperature;
+			IF NOT M_ParametersValid() THEN
+				M_AddError(cInvalidParameters, 0, 'Invalid updated nozzle temperature target.');
+				RequestSafetyAbort();
+				RETURN;
+			END_IF
+
+			_StableTimer(IN := FALSE);
+			_Stage := SetTemperature;
+			RETURN;
+		END_IF
+
+		_StableTimer(IN := TRUE, PT := _ActiveStableTime);
+		IF (_ActiveStableTime > T#0s) AND NOT _StableTimer.Q THEN
+			RETURN;
+		END_IF
+
+		fActualTemperature := Heater.ActualTemperature;
+		TemperatureReached := RobustSolution_BATW.F_IsFiniteLReal(Value := fActualTemperature)
+			AND_THEN (fActualTemperature >= _ActiveTargetTemperature - _ActiveTempNegativeDevLimit)
+			AND_THEN (fActualTemperature <= _ActiveTargetTemperature + _ActiveTempPositiveDevLimit);
+			
+		IF NOT TemperatureReached THEN
+			M_AddError(cTemperatureOutOfRange, 0, 'Nozzle temperature feedback is invalid or outside the allowed range.');
+			RequestSafetyAbort();
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnIdle" Id="{6e8bdbb8-580a-44ed-853f-43f069b4080a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnIdle
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Enable AND_THEN M_CanStartHeating() THEN
+	RequestCommand(E_PackMLCommand.Start);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{0a25ac09-17f4-4bd2-8b3c-a5e03f6f7668}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_WriteTimer(IN := FALSE);
+_StableTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_Stage := SetTemperature;
+TemperatureReached := FALSE;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{57bb3139-94f6-4b77-a02b-75365b6ba24c}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+IF NOT Enable THEN
+	RequestCommand(E_PackMLCommand.Stop);
+	RETURN;
+END_IF
+
+// 流量可能在 Start 排入後改變。等待期間不占用 Heater。
+IF NOT M_CanStartHeating() THEN
+	RETURN;
+END_IF
+
+_ActiveTargetTemperature := TargetTemperature;
+_ActiveTimeout := Timeout;
+_ActiveStableTime := StableTime;
+_ActiveTempPositiveDevLimit := TempPositiveDevLimit;
+_ActiveTempNegativeDevLimit := TempNegativeDevLimit;
+IF NOT M_ParametersValid() THEN
+	M_AddError(cInvalidParameters, 0, 'Invalid nozzle temperature, tolerance or timing parameters.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+IF NOT Heater.M_AcquireResource(OwnerId := ServiceId) THEN
+	M_AddError(cAcquireFailed, 0, 'Nozzle heater resource acquisition failed.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+Heater.M_SetTemperature(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetTemperature);
+_Stage := SetTemperature;
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopped" Id="{369df83b-c0b1-4dea-aa23-48c9c9be0a26}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopped
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT Enable THEN
+	RequestCommand(E_PackMLCommand.Reset);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{a70d570b-5667-4a7e-af45-6956e8fa12e2}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CanStartHeating" Id="{fdb4b20e-c31c-4937-9975-6a51062af3b2}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_CanStartHeating : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF (Heater = 0) OR (FlowMeter = 0) THEN
+	M_AddError(cMissingInterface, 0, 'Nozzle heater or flow meter interface is missing.');
+	RequestSafetyAbort();
+	M_CanStartHeating := FALSE;
+	RETURN;
+END_IF
+
+M_CanStartHeating := M_HasHeatingFlow();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_HasHeatingFlow" Id="{cbfd85ad-03fc-4a13-906b-4e74f618d8af}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_HasHeatingFlow : BOOL
+VAR
+	fFlowLpm : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_HasHeatingFlow := FALSE;
+IF NOT FlowMeter.MeasurementValid THEN
+	RETURN;
+END_IF
+
+fFlowLpm := FlowMeter.ActualFlowLpm;
+M_HasHeatingFlow := RobustSolution_BATW.F_IsFiniteLReal(Value := fFlowLpm) AND_THEN (fFlowLpm >= cMinFlowLpm);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ParametersValid" Id="{e1399c08-7e76-4d06-bb17-29501f474299}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ParametersValid : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ParametersValid := (_ActiveTimeout > T#0s)
+	AND_THEN (_ActiveStableTime <= T#10m)
+	AND_THEN RobustSolution_BATW.F_IsFiniteLReal(Value := _ActiveTargetTemperature)
+	AND_THEN (_ActiveTargetTemperature >= 0.0) AND_THEN (_ActiveTargetTemperature <= 100.0)
+	AND_THEN RobustSolution_BATW.F_IsFiniteLReal(Value := _ActiveTempPositiveDevLimit)
+	AND_THEN (_ActiveTempPositiveDevLimit >= 0.1) AND_THEN (_ActiveTempPositiveDevLimit <= 20.0)
+	AND_THEN RobustSolution_BATW.F_IsFiniteLReal(Value := _ActiveTempNegativeDevLimit)
+	AND_THEN (_ActiveTempNegativeDevLimit >= 0.1) AND_THEN (_ActiveTempNegativeDevLimit <= 20.0);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{59045376-00ce-4279-8aaf-be5a853cb055}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+	bStopped : BOOL := FALSE;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+TemperatureReached := FALSE;
+
+IF (Heater = 0) OR_ELSE NOT Heater.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+// 每次進入 Stopping 或 Aborting 都重新觸發 Stop，並重新計時。
+IF bFirstScan THEN
+	Heater.M_SetTemperature(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetTemperature);
+	Heater.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+	_StopTimer(IN := FALSE);
+	RETURN;
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+Heater.M_Stop(OwnerId := ServiceId, Execute := TRUE,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+	
+IF bError THEN
+	M_AddError(cStopError, nErrorId, 'Nozzle heater stop failed.');
+ELSIF bDone THEN
+	bStopped := TRUE;
+ELSIF _StopTimer.Q THEN
+	M_AddError(cStopTimeout, 0, 'Nozzle heater stop timed out.');
+ELSE
+	RETURN;
+END_IF
+
+Heater.M_Stop(OwnerId := ServiceId, Execute := FALSE);
+_StopTimer(IN := FALSE);
+Heater.M_ReleaseResource(OwnerId := ServiceId);
+
+IF bAbortOnFailure AND NOT bStopped THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
