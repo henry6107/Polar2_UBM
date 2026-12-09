@@ -18,297 +18,6 @@
     <LibraryReferences>{e2226046-583f-497e-a72a-a6d1e26042c1}</LibraryReferences>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="10_BaseUnit\Fakes\FB_FakeModbusRTU.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Fakes\FB_FakeNozzleSuckbackAdapter.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_BfsI04Modbus.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_BfsPressureFeedback.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_BfsPressurePid.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_CylinderDuo_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_Cylinder_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_Damper_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_FFU_Adct_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_FlowMeter_Levitronix_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_Heater_RKC_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_NozzleSupplyChemical_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_NozzleSupplySoftSpray_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_NozzleSupplyWater_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_Pump_BFS_i04_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_Pump_BPS_i30_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_ValveE_3OnOff_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_ValveY_2OnOff_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\FB_ValveY_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\F_IsBfsPressureControlConfigValid.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_BpsI30PumpStatus.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_Cylinder_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_Damper_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_FlowMeter_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_Heater_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_NozzleWithSuckback_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_Valve_E_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_Valve_Y_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_VariableFlowDevice_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_VariablePressureDevice_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Interface\I_VariableSpeedDevice_Temp.TcIO">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\NozzleSupply\FB_NozzleSuckbackSequence_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\NozzleSupply\FB_NozzleSupplySuckbackBase_Temp.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\NozzleSupply\F_NozzleStopParamIsValid.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\E_HeaterAcceptanceStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\E_HeaterClearTestStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\E_HeaterLifecycleTestStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\E_HeaterMainTestStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\E_HeaterProfileSwitchTestStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\E_HeaterServiceTestStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\E_HeaterTestStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\FB_HeaterConfigTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\FB_HeaterDisabledTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\FB_HeaterMainFlowFake.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\FB_HeaterNormalClearTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\FB_HeaterPvReadOnlyTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\FB_HeaterUnitConfirmationTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\FB_ReadOnlyHeaterFixture.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\NozzleSupply\FB_NozzleSuckbackSequenceTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\NozzleSupply\FB_NozzleSupplyChemicalTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\NozzleSupply\FB_NozzleSupplySuckbackBaseTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Tests\NozzleSupply\FB_NozzleSupplyWaterTests.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Bfs\E_BfsCommandMode.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Bfs\E_BfsErrorId.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Bfs\ST_BfsPressureControlConfig.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Bfs\ST_BfsPressureFeedbackConfig.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Bfs\ST_BfsPressureSample.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\E_BpsI30ErrorId.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\E_BpsI30FeedbackMode.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\E_BpsI30FeedbackSource.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\E_BpsI30ReadStep.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\E_BpsI30StopFailure.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\E_BpsI30StopPhase.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\ST_BpsI30AnalogSample.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\ST_BpsI30FeedbackStatus.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\ST_BpsI30ReadStatus.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\BpsI30\ST_BpsI30StopStatus.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Cylinder\E_CylinderFeedbackState.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Cylinder\E_CylinderSensorPolarity.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Cylinder\F_CylinderFeedbackState.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Cylinder\F_CylinderSensorActive.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Damper\E_DamperErrorId.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Damper\E_DamperOperationState.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Damper\E_DamperPosition.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Damper\E_DamperPositionConfirm.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Damper\E_DamperSensorMode.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Damper\Param_Damper.TcGVL">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Ffu\E_FfuCommunicationState.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Ffu\E_FfuDeviceFault.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Ffu\E_FfuErrorId.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Ffu\ST_FfuConfig.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Ffu\ST_FfuDeviceFaultStatus.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Heater\E_HeaterErrorId.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Heater\E_HeaterPhase.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Heater\ST_HeaterConfig.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Lfc\E_LfcReadError.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Lfc\E_LfcReadPhase.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Lfc\ST_FlowMeterSample.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Lfc\ST_FlowMeterStatus.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Lfc\ST_LfcReadStatus.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Modbus\E_BfsI04Transaction.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Modbus\E_ModbusDeviceProfileMode.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\NozzleSupply\E_NozzleSuckbackStage.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\NozzleSupply\E_NozzleSupplyErrorId.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\NozzleSupply\ST_NozzleSuckbackStopParam.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Valve\E_ValveE_Chl.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="10_BaseUnit\Types\Valve\E_ValveY_Chl.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Include="20_Module\Chamber1\Services\Composite\FB_Chamber1DoArmNozzleCleanSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -439,6 +148,12 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\ExternalInterface\ST_Chamber1_ServiceStatus.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ExternalInterface\ST_Chamber1_SignalInput.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ExternalInterface\ST_Chamber1_SignalOutput.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_ALID.TcDUT">
@@ -629,23 +344,6 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="10_BaseUnit" />
-    <Folder Include="10_BaseUnit\Fakes" />
-    <Folder Include="10_BaseUnit\Interface" />
-    <Folder Include="10_BaseUnit\NozzleSupply" />
-    <Folder Include="10_BaseUnit\Tests" />
-    <Folder Include="10_BaseUnit\Tests\NozzleSupply" />
-    <Folder Include="10_BaseUnit\Types" />
-    <Folder Include="10_BaseUnit\Types\Bfs" />
-    <Folder Include="10_BaseUnit\Types\BpsI30" />
-    <Folder Include="10_BaseUnit\Types\Cylinder" />
-    <Folder Include="10_BaseUnit\Types\Damper" />
-    <Folder Include="10_BaseUnit\Types\Ffu" />
-    <Folder Include="10_BaseUnit\Types\Heater" />
-    <Folder Include="10_BaseUnit\Types\Lfc" />
-    <Folder Include="10_BaseUnit\Types\Modbus" />
-    <Folder Include="10_BaseUnit\Types\NozzleSupply" />
-    <Folder Include="10_BaseUnit\Types\Valve" />
     <Folder Include="20_Module" />
     <Folder Include="20_Module\Chamber1" />
     <Folder Include="20_Module\Chamber1\Services" />
@@ -676,6 +374,10 @@
       <DefaultResolution>RobustSolution, * (BATW)</DefaultResolution>
       <Namespace>RobustSolution_BATW</Namespace>
     </PlaceholderReference>
+    <PlaceholderReference Include="ScienTech_Polar2">
+      <DefaultResolution>ScienTech_Polar2, * (BATW)</DefaultResolution>
+      <Namespace>ScienTech_Polar2</Namespace>
+    </PlaceholderReference>
     <PlaceholderReference Include="Tc2_MC2">
       <DefaultResolution>Tc2_MC2, * (Beckhoff Automation GmbH)</DefaultResolution>
       <Namespace>Tc2_MC2</Namespace>
@@ -702,8 +404,8 @@
   <ProjectExtensions>
     <PlcProjectOptions>
       <XmlArchive>
-  <Data>
-    <o xml:space="preserve" t="OptionKey">
+        <Data>
+          <o xml:space="preserve" t="OptionKey">
       <v n="Name">"&lt;ProjectRoot&gt;"</v>
       <d n="SubKeys" t="Hashtable" ckt="String" cvt="OptionKey">
         <v>{192FAD59-8248-4824-A8DE-9177C94C195A}</v>
@@ -773,14 +475,14 @@
       </d>
       <d n="Values" t="Hashtable" />
     </o>
-  </Data>
-  <TypeList>
-    <Type n="Boolean">System.Boolean</Type>
-    <Type n="Hashtable">System.Collections.Hashtable</Type>
-    <Type n="OptionKey">{54dd0eac-a6d8-46f2-8c27-2f43c7e49861}</Type>
-    <Type n="String">System.String</Type>
-  </TypeList>
-</XmlArchive>
+        </Data>
+        <TypeList>
+          <Type n="Boolean">System.Boolean</Type>
+          <Type n="Hashtable">System.Collections.Hashtable</Type>
+          <Type n="OptionKey">{54dd0eac-a6d8-46f2-8c27-2f43c7e49861}</Type>
+          <Type n="String">System.String</Type>
+        </TypeList>
+      </XmlArchive>
     </PlcProjectOptions>
   </ProjectExtensions>
 </Project>

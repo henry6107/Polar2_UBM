@@ -3,12 +3,13 @@
   <POU Name="FB_Chamber1" Id="{aa65511c-ac66-4542-addf-486b012ab4ad}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1 EXTENDS FB_ModuleBase
 VAR_INPUT
-	
+	SignalIn : ST_Chamber1_SignalInput;
 	ServiceCtrl : REFERENCE TO ST_Chamber1_ServiceCtrl;
 	ServiceParam : REFERENCE TO ST_Chamber1_ServiceParam;
 END_VAR
 
 VAR_OUTPUT
+	SignalOut : ST_Chamber1_SignalOutput;
 	ServiceStatus : ST_Chamber1_ServiceStatus;
 END_VAR
 
@@ -171,6 +172,11 @@ VAR
 	_CupLiftTopPositionSrv : ARRAY[1..GVL_Constant.MaxCupCount] OF FB_AxisMoveAbsSrv;
 	_CupLiftDownPositionSrv : ARRAY[1..GVL_Constant.MaxCupCount] OF FB_AxisMoveAbsSrv;
 	_Cup4LiftMiddlePositionSrv : FB_AxisMoveAbsSrv;
+	
+	// Cup Drain
+	_Cup1DrainSrv : FB_ValveYOperationSrv;
+	_Cup2DrainSrv : FB_ValveEOperationSrv;
+	_Cup3DrainSrv : FB_ValveYOperationSrv;
 
 	// Holder Rotate
 	_HolderRotateOprSrv : FB_AxisHomeSrv;
@@ -178,6 +184,10 @@ VAR
 	_HolderRotateMoveVelCCWSrv : FB_AxisMoveVelSrv;
 	_HolderMoveModuloSrv : FB_AxisMoveAbsSrv;
 	_HolderRotateLDULDPosSrv : FB_AxisMoveAbsSrv;
+	
+	// Holder Vacuum
+	_HolderVacuumOnSrv : FB_VacuumOnSrv;
+	_HolderVacuumOffSrv : FB_VacuumOffSrv;
 
 	// Arm1 Nozzle Supply, TempControl, PumpSetSpeed
 	// TBC...
@@ -199,6 +209,12 @@ VAR
 	_HolderRotateAxis : FB_AxisControl;
 	_ArmRotateAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;
 	_ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;	// Cylinder Axis
+	
+	_Cup1Drain : FB_ValveY_Temp;
+	_Cup2Drain : FB_ValveE_3OnOff_Temp;
+	_Cup3Drain : FB_ValveY_Temp;
+	
+	_HolderVacuum : FB_VacuumControl;
 {endregion}
 END_VAR
 
