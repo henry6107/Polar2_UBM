@@ -19,6 +19,7 @@ _SystemContext.ModuleHeartbeatTimeout := Param_Config.ModuleHeartbeat_Timeout;
 _PersistentWriteCoordinator.M_Cyclic();
 
 // 1. 更新實體 Input
+_Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve;	// 輸出接回輸入，測試用
 
 // 2. 更新 Machine / Module Instance
 _Chamber1(
