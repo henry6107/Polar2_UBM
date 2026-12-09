@@ -2611,7 +2611,21 @@ M_RegisterService(
 	EffectiveCtrl := _EffectiveServiceCtrl.Cup4DownPos,
 	UpperParam := ServiceParam.Cup4DownPos,
 	EffectiveParam := _EffectiveServiceParam.Cup4DownPos,
-	Status := ServiceStatus.Cup4DownPos);]]></ST>
+	Status := ServiceStatus.Cup4DownPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleMultiCupMove,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleMultiCupMove,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleMultiCupMove,
+	UpperParam := ServiceParam.ModuleMultiCupMove,
+	EffectiveParam := _EffectiveServiceParam.ModuleMultiCupMove,
+	Status := ServiceStatus.ModuleMultiCupMove);
+
+_MultiCupMoveSrv.Cups := _ArmNozCupDrainTable.Cups;
+_MultiCupMoveSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.ModuleMultiCupMove,
+	Coordinator := _ServiceCoordinator);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_RegisterExhaustServices" Id="{ae955e0c-3e7b-40e3-95f8-c04643934a13}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -3740,7 +3754,14 @@ AxisControl(
       <Declaration><![CDATA[METHOD PRIVATE M_UpdateCupLiftServices
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[// Cup1
+        <ST><![CDATA[_MultiCupMoveSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleMultiCupMove,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleMultiCupMove,
+	Param := _EffectiveServiceParam.ModuleMultiCupMove,
+	Status => ServiceStatus.ModuleMultiCupMove);
+
+// Cup1
 _CupLiftOprSrv[1](
 	Ctrl := _EffectiveServiceCtrl.Cup1LiftOPR,
 	Context := _ServiceContext,
