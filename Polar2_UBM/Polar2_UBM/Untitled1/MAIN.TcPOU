@@ -27,6 +27,12 @@ FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
 	_Chamber1.SignalIn.SideVentRetractedSensor[nVent] := _Chamber1.SignalOut.SideVentRetractSolenoid[nVent];
 END_FOR
 
+// 測試回接：Fan Clean 使用互補開關回授，Damper 感測器代表開到位。
+_Chamber1.SignalIn.ExhaustFanCleanOpenFeedback := _Chamber1.SignalOut.ExhaustFanCleanOpenCommand;
+_Chamber1.SignalIn.ExhaustFanCleanClosedFeedback := NOT _Chamber1.SignalOut.ExhaustFanCleanOpenCommand;
+_Chamber1.SignalIn.ExhaustDamperAexPositionSensor := _Chamber1.SignalOut.ExhaustDamperAexOpenValve;
+_Chamber1.SignalIn.ExhaustDamperSexPositionSensor := _Chamber1.SignalOut.ExhaustDamperSexOpenValve;
+
 // 2. 更新 Machine / Module Instance
 _Chamber1(
 	ModuleCtrl:= GVL_Module.Chamber1[1].ModuleCtrl, 

@@ -21,6 +21,8 @@ VAR_GLOBAL CONSTANT
 	FlowParamPerNozzleCount : UINT := 2;
 
 	cRpmToDegPerSec : LREAL := 6.0;
+	
+	EstimatedDamperSwitchTime : TIME := T#2S;
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

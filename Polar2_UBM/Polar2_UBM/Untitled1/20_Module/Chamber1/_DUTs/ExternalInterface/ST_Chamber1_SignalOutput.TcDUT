@@ -13,6 +13,15 @@ STRUCT
 	SideVentExtended : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
 	SideVentRetracted : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
 	SideVentMoving : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
+
+	ExhaustFanCleanOpenCommand : BOOL;
+	ExhaustFanCleanOpen : BOOL;
+	ExhaustFanCleanClosed : BOOL;
+
+	ExhaustDamperAexOpenValve : BOOL;
+	ExhaustDamperAexCloseValve : BOOL;
+	ExhaustDamperSexOpenValve : BOOL;
+	ExhaustDamperSexCloseValve : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

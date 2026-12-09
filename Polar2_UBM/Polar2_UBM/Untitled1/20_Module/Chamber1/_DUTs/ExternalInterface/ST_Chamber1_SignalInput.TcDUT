@@ -7,6 +7,12 @@ STRUCT
 
 	SideVentExtendedSensor : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
 	SideVentRetractedSensor : ARRAY[1..GVL_Constant.MaxSideVentCount] OF BOOL;
+
+	ExhaustFanCleanOpenFeedback : BOOL;
+	ExhaustFanCleanClosedFeedback : BOOL;
+
+	ExhaustDamperAexPositionSensor : BOOL;
+	ExhaustDamperSexPositionSensor : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>
