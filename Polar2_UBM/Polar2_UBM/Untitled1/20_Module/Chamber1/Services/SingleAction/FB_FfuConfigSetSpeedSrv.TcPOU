@@ -1,0 +1,302 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_FfuConfigSetSpeedSrv" Id="{9ba2fed8-8692-4a72-9e26-8ae815cc5fc2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_FfuConfigSetSpeedSrv EXTENDS FB_ServiceBase
+VAR_INPUT
+	Motor : I_VariableSpeedDevice_Temp;
+	TargetSpeedRpm : LREAL;
+	Timeout : TIME;
+	Enable : BOOL;
+	StableTime : TIME;
+	PositiveDevLimitRpm : LREAL;
+	NegativeDevLimitRpm : LREAL;
+END_VAR
+VAR_OUTPUT
+	SpeedReached : BOOL;
+END_VAR
+VAR
+	_ActiveTargetSpeedRpm : LREAL;
+	_ActiveTimeout : TIME;
+	_ActiveStableTime : TIME;
+	_ActivePositiveDevLimitRpm : LREAL;
+	_ActiveNegativeDevLimitRpm : LREAL;
+	_Stage : (SetSpeed, WithdrawSpeed, MonitorSpeed);
+	_ExecutionTimer : TON;
+	_StableTimer : TON;
+	_StopTimer : TON;
+END_VAR
+VAR CONSTANT
+	cMissingMotor : UDINT := 1;
+	cInvalidParameters : UDINT := 2;
+	cAcquireFailed : UDINT := 3;
+	cCommandError : UDINT := 4;
+	cCommandTimeout : UDINT := 5;
+	cSpeedOutOfRange : UDINT := 6;
+	cStopError : UDINT := 8;
+	cStopTimeout : UDINT := 9;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.ExecuteUntilExternalStop);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{1ad3f2b8-fd8a-41e3-b96e-d3a58c6b3e60}" />
+    <Folder Name="Private" Id="{76610975-74de-4813-9737-9af5995c4ed4}" />
+    <Method Name="H_OnAborting" Id="{d20c4c83-0fae-40d1-abe1-32893eb3d828}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnAborting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnAborting := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnClearing" Id="{e478205d-f6f3-4f14-9cae-3e4b3f0162d4}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{2d424e2a-0c68-447a-90b7-a0c0bd06708e}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+	fActualSpeedRpm : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+
+IF NOT Enable THEN
+	SpeedReached := FALSE;
+	RequestCommand(E_PackMLCommand.Stop);
+	RETURN;
+END_IF
+
+CASE _Stage OF
+	SetSpeed:
+		_ExecutionTimer(IN := TRUE, PT := _ActiveTimeout);
+		Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := TRUE, Setpoint := _ActiveTargetSpeedRpm,
+			Done => bDone, Error => bError, ErrorId => nErrorId);
+		IF bError THEN
+			M_AddError(cCommandError, nErrorId, 'FFU speed command failed.');
+			RequestSafetyAbort();
+		ELSIF bDone THEN
+			_ExecutionTimer(IN := FALSE);
+			_StableTimer(IN := TRUE, PT := _ActiveStableTime);
+			
+			// Withdraw set speed command
+			Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetSpeedRpm);
+			_Stage := MonitorSpeed;
+		ELSIF _ExecutionTimer.Q THEN
+			M_AddError(cCommandTimeout, 0, 'FFU speed command timed out.');
+			RequestSafetyAbort();
+		END_IF
+
+	MonitorSpeed:
+
+		// 完成並撤回上一筆命令後，才比對最新的 ECID 目標。
+		IF TargetSpeedRpm <> _ActiveTargetSpeedRpm THEN
+			SpeedReached := FALSE;
+			_ActiveTargetSpeedRpm := TargetSpeedRpm;
+			
+			IF NOT M_ParametersValid() THEN
+				M_AddError(cInvalidParameters, 0, 'Invalid updated FFU speed target.');
+				RequestSafetyAbort();
+				RETURN;
+			END_IF
+			
+			_StableTimer(IN := FALSE);
+			_Stage := SetSpeed;
+			RETURN;
+		END_IF
+
+		_StableTimer(IN := TRUE, PT := _ActiveStableTime);
+		IF NOT _StableTimer.Q THEN
+			RETURN;
+		END_IF
+
+		fActualSpeedRpm := Motor.ActualSpeed;
+		SpeedReached := RobustSolution_BATW.F_IsFiniteLReal(Value := fActualSpeedRpm)
+				AND_THEN (fActualSpeedRpm >= _ActiveTargetSpeedRpm - _ActiveNegativeDevLimitRpm)
+				AND_THEN (fActualSpeedRpm <= _ActiveTargetSpeedRpm + _ActivePositiveDevLimitRpm);
+
+		IF NOT SpeedReached THEN
+			M_AddError(cSpeedOutOfRange, 0, 'FFU actual speed is outside the allowed range.');
+			RequestSafetyAbort();
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnIdle" Id="{77eea105-9c04-4ce2-84ad-d0c8618b2cea}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnIdle
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Enable THEN
+	RequestCommand(E_PackMLCommand.Start);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnResetting" Id="{03620928-9080-4a77-863f-350338945ee5}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnResetting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_ExecutionTimer(IN := FALSE);
+_StableTimer(IN := FALSE);
+_StopTimer(IN := FALSE);
+_Stage := SetSpeed;
+SpeedReached := FALSE;
+H_OnResetting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{39040fe2-cbe6-4bd2-8375-f80efb86191a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+
+IF NOT Enable THEN
+	RequestCommand(E_PackMLCommand.Stop);
+	RETURN;
+END_IF
+
+IF Motor = 0 THEN
+	M_AddError(cMissingMotor, 0, 'FFU motor interface is missing.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+_ActiveTargetSpeedRpm := TargetSpeedRpm;
+_ActiveTimeout := Timeout;
+_ActiveStableTime := StableTime;
+_ActivePositiveDevLimitRpm := PositiveDevLimitRpm;
+_ActiveNegativeDevLimitRpm := NegativeDevLimitRpm;
+IF NOT M_ParametersValid() THEN
+	M_AddError(cInvalidParameters, 0, 'Invalid FFU speed, tolerance or timing parameters.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+IF NOT Motor.M_AcquireResource(OwnerId := ServiceId) THEN
+	M_AddError(cAcquireFailed, 0, 'FFU motor resource acquisition failed.');
+	RequestSafetyAbort();
+	RETURN;
+END_IF
+
+// 取得資源後先撤回上一個 owner 可能留下的命令。
+Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := FALSE, Setpoint := _ActiveTargetSpeedRpm);
+_Stage := SetSpeed;
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopped" Id="{242a44c6-b7d3-4d0e-a47a-f2769ff59821}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopped
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT Enable THEN
+	RequestCommand(E_PackMLCommand.Reset);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStopping" Id="{bc3d7f12-c2e5-48c4-8598-9157f3a84b06}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStopping := M_StopAndRelease(bFirstScan := bFirstScan, bAbortOnFailure := TRUE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ParametersValid" Id="{ccfd46e7-9206-4dab-8e66-9f0b4acf5991}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_ParametersValid : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ParametersValid := (_ActiveTimeout > T#0s)
+	AND_THEN (_ActiveStableTime > T#0s)
+	AND_THEN RobustSolution_BATW.F_IsFiniteLReal(Value := _ActiveTargetSpeedRpm)
+	AND_THEN (_ActiveTargetSpeedRpm >= 0.0)
+	AND_THEN RobustSolution_BATW.F_IsFiniteLReal(Value := _ActivePositiveDevLimitRpm)
+	AND_THEN (_ActivePositiveDevLimitRpm >= 0.0)
+	AND_THEN RobustSolution_BATW.F_IsFiniteLReal(Value := _ActiveNegativeDevLimitRpm)
+	AND_THEN (_ActiveNegativeDevLimitRpm >= 0.0);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopAndRelease" Id="{1ba8f7e6-0c15-4da9-93fa-1e2519921b5d}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_StopAndRelease : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+	bAbortOnFailure : BOOL;
+END_VAR
+VAR
+	bDone : BOOL;
+	bError : BOOL;
+	nErrorId : UDINT;
+	bStopped : BOOL := FALSE;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopAndRelease := E_PackMLHookResult.Busy;
+SpeedReached := FALSE;
+
+IF (Motor = 0) OR_ELSE NOT Motor.M_IsResourceOwner(OwnerId := ServiceId) THEN
+	M_StopAndRelease := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+// Stop 與 Abort 各自保留一個撤回 scan，讓接下來的零速命令重新觸發。
+IF bFirstScan THEN
+	Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := FALSE, Setpoint := 0.0);
+	_StopTimer(IN := FALSE);
+	RETURN;
+END_IF
+
+_StopTimer(IN := TRUE, PT := _ActiveTimeout);
+Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := TRUE, Setpoint := 0.0,
+	Done => bDone, Error => bError, ErrorId => nErrorId);
+	
+IF bError THEN
+	M_AddError(cStopError, nErrorId, 'FFU zero speed command failed.');
+ELSIF bDone THEN
+	bStopped := TRUE;
+ELSIF _StopTimer.Q THEN
+	M_AddError(cStopTimeout, 0, 'FFU zero speed command timed out.');
+ELSE
+	RETURN;
+END_IF
+
+Motor.M_SetSpeed_Temp(OwnerId := ServiceId, Execute := FALSE, Setpoint := 0.0);
+_StopTimer(IN := FALSE);
+Motor.M_ReleaseResource(OwnerId := ServiceId);
+
+IF bAbortOnFailure AND NOT bStopped THEN
+	RequestSafetyAbort();
+ELSE
+	M_StopAndRelease := E_PackMLHookResult.Done;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
