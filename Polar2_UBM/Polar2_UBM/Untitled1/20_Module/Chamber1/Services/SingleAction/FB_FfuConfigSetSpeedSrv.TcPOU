@@ -20,7 +20,7 @@ VAR
 	_ActiveStableTime : TIME;
 	_ActivePositiveDevLimitRpm : LREAL;
 	_ActiveNegativeDevLimitRpm : LREAL;
-	_Stage : (SetSpeed, WithdrawSpeed, MonitorSpeed);
+	_Stage : (SetSpeed, MonitorSpeed);
 	_ExecutionTimer : TON;
 	_StableTimer : TON;
 	_StopTimer : TON;
