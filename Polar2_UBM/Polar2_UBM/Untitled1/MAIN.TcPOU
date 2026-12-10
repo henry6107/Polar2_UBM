@@ -3,8 +3,6 @@
   <POU Name="MAIN" Id="{3c61ebc4-e70f-4041-9a34-63363f81db48}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
-	nVent : UINT;
-	nNozzle : UINT;
 	_Chamber1 : FB_Chamber1;
 	_ChemicalSystem1 : ARRAY[1..4] OF FB_ChemicalSystem1;
 	
@@ -30,6 +28,11 @@ M_UpdateModules();
     </Implementation>
     <Method Name="M_UpdateInputSignals" Id="{fd3449df-a46c-4b84-a0a4-a8dd00aa783b}">
       <Declaration><![CDATA[METHOD PRIVATE M_UpdateInputSignals
+VAR
+	nVent : UINT;
+	nNozzle : UINT;
+END_VAR
+
 VAR_INST
 	bPanelExist_Test : BOOL := TRUE;
 END_VAR
