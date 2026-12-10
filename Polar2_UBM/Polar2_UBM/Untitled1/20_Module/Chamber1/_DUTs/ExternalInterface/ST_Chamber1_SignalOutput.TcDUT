@@ -92,6 +92,10 @@ STRUCT
 	Arm3Nozzle2ValveOnB : BOOL;
 	Arm3Nozzle2Open : BOOL;
 	Arm3Nozzle2Closed : BOOL;
+
+	Cup2DrainValveOnCh1 : BOOL;
+	Cup2DrainValveOnCh2 : BOOL;
+	Cup2DrainValveOnCh3 : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

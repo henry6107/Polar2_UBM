@@ -89,6 +89,10 @@ STRUCT
 	Arm3Nozzle2ClosedFeedbackA : BOOL;
 	Arm3Nozzle2OpenFeedbackB : BOOL;
 	Arm3Nozzle2ClosedFeedbackB : BOOL;
+
+	Cup2DrainChl1Sensor : BOOL;
+	Cup2DrainChl2Sensor : BOOL;
+	Cup2DrainChl3Sensor : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

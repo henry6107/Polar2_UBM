@@ -183,7 +183,7 @@ VAR
 	
 	// Cup Drain
 	_Cup1DrainSrv : FB_ValveYOperationSrv;
-	//_Cup2DrainSrv : FB_ValveEOperationSrv;
+	_Cup2DrainSrv : FB_ValveEOperationSrv;
 	_Cup3DrainSrv : FB_ValveYOperationSrv;
 
 	// Holder Rotate
@@ -258,7 +258,7 @@ VAR
 	_ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;	// Cylinder Axis
 	
 	_Cup1Drain : FB_ValveY_Temp;
-	//_Cup2Drain : FB_ValveE_3OnOff_Temp;
+	_Cup2Drain : FB_ValveE_3OnOff_Temp;
 	_Cup3Drain : FB_ValveY_Temp;
 	
 	_HolderVacuum : FB_VacuumControl;
@@ -1685,6 +1685,18 @@ _Cup1Drain(
 	SelectTimeout := UDINT_TO_TIME(_ECID.Cup1DrainSelectTimeout),
 	ValveOn => SignalOut.Cup1DrainValveOn);
 
+_Cup2Drain(
+	Chl1Sensor := SignalIn.Cup2DrainChl1Sensor,
+	Chl2Sensor := SignalIn.Cup2DrainChl2Sensor,
+	Chl3Sensor := SignalIn.Cup2DrainChl3Sensor,
+	UseChl1Sensor := TRUE,
+	UseChl2Sensor := TRUE,
+	UseChl3Sensor := TRUE,
+	SelectTimeout := UDINT_TO_TIME(_ECID.Cup2DrainSelectTimeout),
+	ValveOnCh1 => SignalOut.Cup2DrainValveOnCh1,
+	ValveOnCh2 => SignalOut.Cup2DrainValveOnCh2,
+	ValveOnCh3 => SignalOut.Cup2DrainValveOnCh3);
+
 _Cup3Drain(
 	ValveNoSensorInput := SignalIn.Cup3DrainChl1Sensor,
 	SelectTimeout := UDINT_TO_TIME(_ECID.Cup3DrainSelectTimeout),
@@ -2718,6 +2730,15 @@ M_RegisterService(
 	UpperParam := ServiceParam.Cup1DrainSelect,
 	EffectiveParam := _EffectiveServiceParam.Cup1DrainSelect,
 	Status := ServiceStatus.Cup1DrainSelect);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Cup2DrainSelect,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Cup2DrainSelect,
+	EffectiveCtrl := _EffectiveServiceCtrl.Cup2DrainSelect,
+	UpperParam := ServiceParam.Cup2DrainSelect,
+	EffectiveParam := _EffectiveServiceParam.Cup2DrainSelect,
+	Status := ServiceStatus.Cup2DrainSelect);
 
 M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.Cup3DrainSelect,
@@ -4060,6 +4081,15 @@ AxisControl(
 	Channel := _EffectiveServiceParam.Cup1DrainSelect.Channel,
 	Timeout := UDINT_TO_TIME(_ECID.Cup1DrainSelectTimeout),
 	Status => ServiceStatus.Cup1DrainSelect);
+
+_Cup2DrainSrv(
+	Ctrl := _EffectiveServiceCtrl.Cup2DrainSelect,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Cup2DrainSelect,
+	ValveE := _Cup2Drain,
+	Channel := _EffectiveServiceParam.Cup2DrainSelect.Channel,
+	Timeout := UDINT_TO_TIME(_ECID.Cup2DrainSelectTimeout),
+	Status => ServiceStatus.Cup2DrainSelect);
 
 _Cup3DrainSrv(
 	Ctrl := _EffectiveServiceCtrl.Cup3DrainSelect,

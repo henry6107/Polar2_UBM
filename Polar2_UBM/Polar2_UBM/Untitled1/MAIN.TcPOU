@@ -50,6 +50,11 @@ _Chamber1.SignalIn.OutsideRingRetractedSensor2 := _Chamber1.SignalOut.OutsideRin
 _Chamber1.SignalIn.Cup1DrainChl1Sensor := NOT _Chamber1.SignalOut.Cup1DrainValveOn;
 _Chamber1.SignalIn.Cup3DrainChl1Sensor := NOT _Chamber1.SignalOut.Cup3DrainValveOn;
 
+// Cup2 的三個排液通道各有獨立線圈與到位回授。
+_Chamber1.SignalIn.Cup2DrainChl1Sensor := _Chamber1.SignalOut.Cup2DrainValveOnCh1;
+_Chamber1.SignalIn.Cup2DrainChl2Sensor := _Chamber1.SignalOut.Cup2DrainValveOnCh2;
+_Chamber1.SignalIn.Cup2DrainChl3Sensor := _Chamber1.SignalOut.Cup2DrainValveOnCh3;
+
 // Nozzle Supply 測試回接，使用上一個 scan 的設備命令。
 _Chamber1.SignalIn.Arm1Nozzle2LfcActualFlow := _Chamber1.SignalOut.Arm1Nozzle2LfcCommandFlow;
 _Chamber1.SignalIn.Arm1Nozzle2LfcDeviceRunning := _Chamber1.SignalOut.Arm1Nozzle2LfcStartCommand;
