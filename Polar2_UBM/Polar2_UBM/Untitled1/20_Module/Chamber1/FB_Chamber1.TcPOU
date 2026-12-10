@@ -1274,6 +1274,9 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftDownPos,
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4LiftTimeout,
 	Name := 'Cup4 Lift Timeout', Unit := 'ms', Variable := _ECID.Cup4LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Cup4Drain1Name,
+	Name := 'Cup4 Drain1 Name', Unit := '', Variable := _ECID.Cup4Drain1Name,
+	HasLimits := FALSE);
 
 // Holder
 M_RegisterConfigParam(Id := E_Chamber1_ECID.HolderRotateSpeedNormal,

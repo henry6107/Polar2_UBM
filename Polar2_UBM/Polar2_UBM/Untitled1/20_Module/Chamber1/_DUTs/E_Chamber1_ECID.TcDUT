@@ -329,6 +329,7 @@ TYPE E_Chamber1_ECID :
 	Cup4LiftSpeedOPR := 910,
 	Cup4LiftOPROffset := 911,
 	Cup4LiftTimeoutOPR := 912,
+	Cup4Drain1Name := 913,
 
 	// Holder
 	HolderRotateSpeedNormal := 1000,
