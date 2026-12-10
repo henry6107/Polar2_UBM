@@ -6,7 +6,23 @@
 {attribute 'to_string'}
 TYPE E_Chamber1_DVID :
 (
-	enum_member := 0
+	enum_member := 0,
+
+	Align_Arm1_End_Encoder := 1,
+	Align_Arm1_End_Center_Encoder := 2,
+	Align_Arm1_Swing_Time := 3,
+
+	Align_Arm2_End_Encoder := 4,
+	Align_Arm2_End_Center_Encoder := 5,
+	Align_Arm2_Swing_Time := 6,
+
+	Align_Arm3_End_Encoder := 7,
+	Align_Arm3_End_Center_Encoder := 8,
+	Align_Arm3_Swing_Time := 9,
+
+	Align_Arm4_End_Encoder := 10,
+	Align_Arm4_End_Center_Encoder := 11,
+	Align_Arm4_Swing_Time := 12
 );
 END_TYPE
 ]]></Declaration>

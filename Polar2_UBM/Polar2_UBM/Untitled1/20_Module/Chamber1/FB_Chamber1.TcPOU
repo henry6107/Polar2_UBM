@@ -250,6 +250,7 @@ VAR
 	_CupLiftAxis : ARRAY[1..GVL_Constant.MaxCupCount] OF FB_AxisControl;
 	_HolderRotateAxis : FB_AxisControl;
 	_ArmRotateAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;
+	_ArmRotatePosition : ARRAY[1..GVL_Constant.MaxArmCount] OF LREAL; // [deg]
 	_ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;	// Cylinder Axis
 	
 	//_Cup1Drain : FB_ValveY_Temp;
@@ -1605,6 +1606,19 @@ _ArmTestSrv.M_RegisterDefinition(
 	Coordinator := _ServiceCoordinator);
 
 M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleArmAlignTest,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleArmAlignTest,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleArmAlignTest,
+	UpperParam := ServiceParam.ModuleArmAlignTest,
+	EffectiveParam := _EffectiveServiceParam.ModuleArmAlignTest,
+	Status := ServiceStatus.ModuleArmAlignTest);
+_ArmAlignTestSrv.Arms := _ArmNozCupDrainTable.Arms;
+_ArmAlignTestSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.ModuleArmAlignTest,
+	Coordinator := _ServiceCoordinator);
+
+M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.ModuleSingleProcess,
 	AllowCompositeCall := FALSE,
 	UpperCtrl := ServiceCtrl.ModuleSingleProcess,
@@ -1782,6 +1796,15 @@ _ArmTestSrv(
 	ECID := _ECID,
 	Status => ServiceStatus.ModuleArmTest);
 
+_ArmAlignTestSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleArmAlignTest,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleArmAlignTest,
+	Param := _EffectiveServiceParam.ModuleArmAlignTest,
+	ECID := _ECID,
+	ArmRotatePosition := _ArmRotatePosition,
+	Status => ServiceStatus.ModuleArmAlignTest);
+
 M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
 M_UpdateNozzleSupplyServices();
@@ -1948,29 +1971,29 @@ M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup4_Master_LiftAxis,
 M_AddVariable(Id := E_Chamber1_SVID.Encoder_Cup4_Slave_LiftAxis,
 	Name := 'Encoder_Cup4_Slave_LiftAxis', DataType := E_DescriptorType.Float_64bit, Unit := 'mm', Value := '0.0');
 
-// ArmAlignTest
+// Reserved Arm Align Test SVIDs. Completed results are published as DVIDs.
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm1_End_Encoder,
 	Name := 'ArmAlignTest_Arm1_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm1_End_Center_Encoder,
-	Name := 'Align_Arm1_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+	Name := 'ArmAlignTest_Arm1_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm1_Swing_Time,
 	Name := 'ArmAlignTest_Arm1_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm2_End_Encoder,
 	Name := 'ArmAlignTest_Arm2_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm2_End_Center_Encoder,
-	Name := 'Align_Arm2_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+	Name := 'ArmAlignTest_Arm2_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm2_Swing_Time,
 	Name := 'ArmAlignTest_Arm2_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm3_End_Encoder,
 	Name := 'ArmAlignTest_Arm3_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm3_End_Center_Encoder,
-	Name := 'Align_Arm3_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+	Name := 'ArmAlignTest_Arm3_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm3_Swing_Time,
 	Name := 'ArmAlignTest_Arm3_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_End_Encoder,
 	Name := 'ArmAlignTest_Arm4_End_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_End_Center_Encoder,
-	Name := 'Align_Arm4_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
+	Name := 'ArmAlignTest_Arm4_End_Center_Encoder', DataType := E_DescriptorType.Float_64bit, Unit := 'deg', Value := '0.0');
 M_AddVariable(Id := E_Chamber1_SVID.ArmAlignTest_Arm4_Swing_Time,
 	Name := 'ArmAlignTest_Arm4_Swing_Time', DataType := E_DescriptorType.Integer_32bit, Unit := '', Value := '0');]]></ST>
       </Implementation>
@@ -3791,32 +3814,36 @@ VAR_INST
 END_VAR
 
 VAR
-	_nIndex : UINT;
+	nIndex : UINT;
+	stNcStatus : ST_AxisControlStatus;
 END_VAR]]></Declaration>
       <Implementation>
-        <ST><![CDATA[FOR _nIndex := 1 TO GVL_Constant.MaxArmCount DO
+        <ST><![CDATA[FOR nIndex := 1 TO GVL_Constant.MaxArmCount DO
 	M_UpdateConfiguredAxis(
 		Rotary := FALSE,
-		AxisControl := _ArmLiftAxis[_nIndex],
-		AxisReference := GVL_IO.ArmLiftAxis[_nIndex],
-		ConfigureAttempted := _bArmLiftConfigureAttempted[_nIndex],
-		Configured := _bArmLiftConfigured[_nIndex]);
+		AxisControl := _ArmLiftAxis[nIndex],
+		AxisReference := GVL_IO.ArmLiftAxis[nIndex],
+		ConfigureAttempted := _bArmLiftConfigureAttempted[nIndex],
+		Configured := _bArmLiftConfigured[nIndex]);
 
 	M_UpdateConfiguredAxis(
 		Rotary := TRUE,
-		AxisControl := _ArmRotateAxis[_nIndex],
-		AxisReference := GVL_IO.ArmRotateAxis[_nIndex],
-		ConfigureAttempted := _bArmRotateConfigureAttempted[_nIndex],
-		Configured := _bArmRotateConfigured[_nIndex]);
+		AxisControl := _ArmRotateAxis[nIndex],
+		AxisReference := GVL_IO.ArmRotateAxis[nIndex],
+		ConfigureAttempted := _bArmRotateConfigureAttempted[nIndex],
+		Configured := _bArmRotateConfigured[nIndex]);
+	
+	stNcStatus := _ArmRotateAxis[nIndex].Status;
+	_ArmRotatePosition[nIndex] := stNcStatus.NcData.ActPos;
 END_FOR
 
-FOR _nIndex := 1 TO GVL_Constant.MaxCupCount DO
+FOR nIndex := 1 TO GVL_Constant.MaxCupCount DO
 	M_UpdateConfiguredAxis(
 		Rotary := FALSE,
-		AxisControl := _CupLiftAxis[_nIndex],
-		AxisReference := GVL_IO.CupLiftAxis[_nIndex],
-		ConfigureAttempted := _bCupLiftConfigureAttempted[_nIndex],
-		Configured := _bCupLiftConfigured[_nIndex]);
+		AxisControl := _CupLiftAxis[nIndex],
+		AxisReference := GVL_IO.CupLiftAxis[nIndex],
+		ConfigureAttempted := _bCupLiftConfigureAttempted[nIndex],
+		Configured := _bCupLiftConfigured[nIndex]);
 END_FOR
 
 M_UpdateConfiguredAxis(

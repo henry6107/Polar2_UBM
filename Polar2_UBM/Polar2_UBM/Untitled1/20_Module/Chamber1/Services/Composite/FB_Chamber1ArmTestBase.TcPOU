@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_Chamber1ArmTestBase" Id="{c941b339-28d4-49aa-b0e5-49122ef6da43}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK ABSTRACT FB_Chamber1ArmTestBase EXTENDS FB_CompositeServiceBase
+VAR_INPUT
+	Arms : ARRAY[1..GVL_Constant.MaxArmCount] OF ST_Chamber1_ArmRelation;
+END_VAR
+VAR_OUTPUT
+	ActiveArmIndex : UINT;
+END_VAR
+VAR_IN_OUT CONSTANT
+	ECID : ST_Chamber1_ECID;
+END_VAR
+VAR
+	_Step : E_Chamber1_ArmTestStep;
+	_Stationary : BOOL;
+	_AcidMove : ST_Chamber1_AxisMoveAbsoluteParam;
+	_MoveRecipe : ST_Chamber1_AxisMoveRecipeParam;
+	_EmptyParam : ST_EmptyServiceParam;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{3e87c08a-0c6b-4294-9360-29ba79c47ab8}" />
+    <Folder Name="Sequence" Id="{788401a2-b4c7-4781-b3aa-b2b72bce01b5}" />
+    <Folder Name="Private" Id="{f01e841d-6cfe-4ec8-8fdc-fb526dde3966}" />
+    <Method Name="M_UpdateArmTest" Id="{69245c76-ea74-43eb-a062-2acf23464c31}" FolderPath="Sequence\">
+      <Declaration><![CDATA[METHOD PROTECTED M_UpdateArmTest
+VAR_INPUT
+	CompletionBehavior : E_ServiceCompletionBehavior;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_UpdateCompositeService(CompletionBehavior := CompletionBehavior);
+
+CASE Status.PackMLOut.eStateCurrent OF
+	E_PackMLState.Idle, E_PackMLState.Stopped, E_PackMLState.Aborted, E_PackMLState.Complete:
+		_Step := E_Chamber1_ArmTestStep.Idle;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_DeclareServices" Id="{41d2811f-fac1-4609-bb3b-0a7709177e73}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
+VAR
+	i : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Constant.MaxArmCount DO
+	M_AddDependency(ServiceId := Arms[i].LiftTopPosServiceId);
+	M_AddDependency(ServiceId := Arms[i].LiftDownPosServiceId);
+	M_AddDependency(ServiceId := Arms[i].RotateNozzlePortPosServiceId);
+	M_AddDependency(ServiceId := Arms[i].RotateMoveAbsoluteServiceId);
+	M_AddDependency(ServiceId := Arms[i].RotateMoveRecipeServiceId);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StartArmTest" Id="{09f85882-b86b-4bcc-8ef8-e98428be288c}" FolderPath="Sequence\">
+      <Declaration><![CDATA[METHOD PROTECTED M_StartArmTest : E_PackMLHookResult
+VAR_INPUT
+	ArmIndex : UINT;
+	NozzleIndex : UINT;
+END_VAR
+VAR_IN_OUT CONSTANT
+	Profile : ST_Chamber1_Recipe;
+END_VAR
+VAR
+	problem : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StartArmTest := E_PackMLHookResult.Busy;
+_Step := E_Chamber1_ArmTestStep.Idle;
+
+IF (ArmIndex < 1) OR (ArmIndex > GVL_Constant.MaxArmCount)
+	OR (NozzleIndex < 1) OR (NozzleIndex > GVL_Constant.MaxArmNozzleCount) THEN
+	problem := 'Invalid Arm Test arm or nozzle index.';
+ELSE
+	ActiveArmIndex := ArmIndex;
+	problem := M_PrepareRecipe(NozzleIndex := NozzleIndex, Profile := Profile);
+END_IF
+
+IF problem <> '' THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := 0, Message := problem);
+	RETURN;
+END_IF
+_Step := E_Chamber1_ArmTestStep.LiftTop;
+M_StartArmTest := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeExecute" Id="{74af9fef-e55f-4929-918f-095740c1da46}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	result : E_CompositeDependencyCallResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Busy;
+
+CASE _Step OF
+	E_Chamber1_ArmTestStep.LiftTop:
+		result := M_RunDependencyStartThenReset(ServiceId := Arms[ActiveArmIndex].LiftTopPosServiceId,
+			Parameters := _EmptyParam,
+			OperationName := 'Arm Test lift top');
+
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_ArmTestStep.MoveToAcid;
+		END_IF
+
+	E_Chamber1_ArmTestStep.MoveToAcid:
+		result := M_RunDependencyStartThenReset(ServiceId := Arms[ActiveArmIndex].RotateMoveAbsoluteServiceId,
+			Parameters := _AcidMove,
+			OperationName := 'Arm Test acid position');
+
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_ArmTestStep.LiftDown;
+		END_IF
+
+	E_Chamber1_ArmTestStep.LiftDown:
+		result := M_RunDependencyStartThenReset(ServiceId := Arms[ActiveArmIndex].LiftDownPosServiceId,
+			Parameters := _EmptyParam,
+			OperationName := 'Arm Test lift down');
+
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			IF _Stationary THEN
+				_Step := E_Chamber1_ArmTestStep.Monitor;
+			ELSE
+				_Step := E_Chamber1_ArmTestStep.StartSwing;
+			END_IF
+		END_IF
+
+	E_Chamber1_ArmTestStep.StartSwing:
+		result := M_RunDependencyStart(ServiceId := Arms[ActiveArmIndex].RotateMoveRecipeServiceId,
+			Parameters := _MoveRecipe,
+			WaitUntil := E_CompositeDependencyWaitCondition.ServiceExecute, OperationName := 'Arm Test swing');
+
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_ArmTestStep.Monitor;
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeStopping" Id="{21bc8cba-6d79-400d-9430-d29f1831d000}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeStopping : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeStopping := E_PackMLHookResult.Busy;
+
+IF _Step = E_Chamber1_ArmTestStep.Idle THEN
+	H_OnCompositeStopping := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+// Base Stopping has already brought owned dependencies to Idle or Stopped.
+IF bFirstScan THEN _Step := E_Chamber1_ArmTestStep.EndIteration; END_IF
+
+CASE _Step OF
+	E_Chamber1_ArmTestStep.EndIteration:
+		IF M_EndCompositeIteration() = E_PackMLHookResult.Done THEN
+			_Step := E_Chamber1_ArmTestStep.BeginIteration;
+		END_IF
+
+	E_Chamber1_ArmTestStep.BeginIteration:
+		IF M_BeginCompositeIteration() = E_PackMLHookResult.Done THEN
+			_Step := E_Chamber1_ArmTestStep.ReturnTop;
+		END_IF
+
+	E_Chamber1_ArmTestStep.ReturnTop, E_Chamber1_ArmTestStep.ReturnPort:
+		H_OnCompositeStopping := M_ReturnArm();
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ReturnArm" Id="{6414a0ad-5b1f-4cef-96e5-46b543ac33ef}" FolderPath="Sequence\">
+      <Declaration><![CDATA[METHOD PROTECTED M_ReturnArm : E_PackMLHookResult
+VAR
+	result : E_CompositeDependencyCallResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ReturnArm := E_PackMLHookResult.Busy;
+
+CASE _Step OF
+	E_Chamber1_ArmTestStep.ReturnTop:
+		result := M_RunDependencyStartThenReset(ServiceId := Arms[ActiveArmIndex].LiftTopPosServiceId,
+			Parameters := _EmptyParam,
+			OperationName := 'Arm Test return top');
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_ArmTestStep.ReturnPort;
+		END_IF
+
+	E_Chamber1_ArmTestStep.ReturnPort:
+		result := M_RunDependencyStartThenReset(ServiceId := Arms[ActiveArmIndex].RotateNozzlePortPosServiceId,
+			Parameters := _EmptyParam,
+			OperationName := 'Arm Test return port');
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_ArmTestStep.Idle;
+			M_ReturnArm := E_PackMLHookResult.Done;
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PrepareRecipe" Id="{e9c84633-dabb-4242-b228-34c35e66baad}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_PrepareRecipe : STRING(80)
+VAR_INPUT
+	NozzleIndex : UINT;
+END_VAR
+VAR_IN_OUT CONSTANT
+	Profile : ST_Chamber1_Recipe;
+END_VAR
+VAR
+	centerPos, axisMin, axisMax, portPos, acc, dec : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE Arms[ActiveArmIndex].Nozzles[NozzleIndex].CenterPosServiceId OF
+	E_Chamber1_ServiceId.Arm1RotateNozzle1CenterPos: centerPos := ECID.Arm1RotateNozzle1CenterPos;
+	E_Chamber1_ServiceId.Arm1RotateNozzle2CenterPos: centerPos := ECID.Arm1RotateNozzle2CenterPos;
+	E_Chamber1_ServiceId.Arm1RotateNozzle3CenterPos: centerPos := ECID.Arm1RotateNozzle3CenterPos;
+	E_Chamber1_ServiceId.Arm2RotateNozzle1CenterPos: centerPos := ECID.Arm2RotateNozzle1CenterPos;
+	E_Chamber1_ServiceId.Arm2RotateNozzle2CenterPos: centerPos := ECID.Arm2RotateNozzle2CenterPos;
+	E_Chamber1_ServiceId.Arm2RotateNozzle3CenterPos: centerPos := ECID.Arm2RotateNozzle3CenterPos;
+	E_Chamber1_ServiceId.Arm3RotateNozzle1CenterPos: centerPos := ECID.Arm3RotateNozzle1CenterPos;
+	E_Chamber1_ServiceId.Arm3RotateNozzle2CenterPos: centerPos := ECID.Arm3RotateNozzle2CenterPos;
+	E_Chamber1_ServiceId.Arm4RotateNozzle1CenterPos: centerPos := ECID.Arm4RotateNozzle1CenterPos;
+ELSE
+	M_PrepareRecipe := 'No nozzle center configured for the selected arm.';
+	RETURN;
+END_CASE
+
+CASE ActiveArmIndex OF
+	1:
+		axisMin := ECID.Arm1RotateNegativeLimitPos;
+		axisMax := ECID.Arm1RotatePositiveLimitPos;
+		portPos := ECID.Arm1RotateNozzlePortPos;
+		acc := ECID.Arm1RotateAcc;
+		dec := ECID.Arm1RotateDec;
+	2:
+		axisMin := ECID.Arm2RotateNegativeLimitPos;
+		axisMax := ECID.Arm2RotatePositiveLimitPos;
+		portPos := ECID.Arm2RotateNozzlePortPos;
+		acc := ECID.Arm2RotateAcc;
+		dec := ECID.Arm2RotateDec;
+	3:
+		axisMin := ECID.Arm3RotateNegativeLimitPos;
+		axisMax := ECID.Arm3RotatePositiveLimitPos;
+		portPos := ECID.Arm3RotateNozzlePortPos;
+		acc := ECID.Arm3RotateAcc;
+		dec := ECID.Arm3RotateDec;
+	4:
+		axisMin := ECID.Arm4RotateNegativeLimitPos;
+		axisMax := ECID.Arm4RotatePositiveLimitPos;
+		portPos := ECID.Arm4RotateNozzlePortPos;
+		acc := ECID.Arm4RotateAcc;
+		dec := ECID.Arm4RotateDec;
+END_CASE
+
+IF NOT F_AxisFinite(portPos) OR (portPos < axisMin) OR (portPos > axisMax) THEN
+	M_PrepareRecipe := 'Arm port position is outside the rotation limits.';
+	RETURN;
+END_IF
+
+M_PrepareRecipe := F_Chamber1BuildArmTestRecipe(Profile := Profile,
+	CenterPos := centerPos, AxisMin := axisMin, AxisMax := axisMax, Acc := acc, Dec := dec,
+	MoveRecipe := _MoveRecipe, AcidPos => _AcidMove.Position, Stationary => _Stationary);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

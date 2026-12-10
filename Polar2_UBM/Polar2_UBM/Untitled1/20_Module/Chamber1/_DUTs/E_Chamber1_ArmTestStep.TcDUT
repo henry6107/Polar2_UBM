@@ -14,7 +14,11 @@ TYPE E_Chamber1_ArmTestStep :
 	EndIteration,
 	BeginIteration,
 	ReturnTop,
-	ReturnPort
+	ReturnPort,
+	
+	// Used by arm align test
+	StopSwing,
+	CaptureEndPosition
 ) UINT;
 END_TYPE
 ]]></Declaration>

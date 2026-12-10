@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="ST_Chamber1_ArmAlignTestResult" Id="{fcb98044-2887-4500-9074-97b2ed4b2df5}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ArmAlignTestResult :
+STRUCT
+	EndEncoder : LREAL; // [deg]
+	EndCenterEncoder : LREAL; // [deg] EndEncoder minus the recipe acid position.
+	SwingTime : DINT; // Number of endpoint arrivals.
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

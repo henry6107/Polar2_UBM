@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="ST_Chamber1_ArmAlignTestDvidIds" Id="{ac0440b4-7004-4fb7-9659-0f0ad3676317}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_ArmAlignTestDvidIds :
+STRUCT
+	EndEncoder : E_Chamber1_DVID;
+	EndCenterEncoder : E_Chamber1_DVID;
+	SwingTime : E_Chamber1_DVID;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
