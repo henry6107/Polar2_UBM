@@ -201,6 +201,9 @@
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_Mode.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_InitialStep.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_SingleProcessStep.TcDUT">
       <SubType>Code</SubType>
     </Compile>

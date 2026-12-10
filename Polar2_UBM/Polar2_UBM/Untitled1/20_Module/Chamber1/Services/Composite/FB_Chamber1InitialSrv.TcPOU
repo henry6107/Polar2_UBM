@@ -1,18 +1,240 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber1InitialSrv" Id="{039adc6a-09b1-4baf-b385-08b88b888ae8}" SpecialFunc="None">
-    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1InitialSrv EXTENDS FB_CompositeServiceBase
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1InitialSrv EXTENDS FB_Chamber1ProcessSequenceBase
 VAR_INPUT
 	Param : ST_Chamber1_InitialParam;
 	Timeout : TIME;
+	Arms : ARRAY[1..GVL_Constant.MaxArmCount] OF ST_Chamber1_ArmRelation;
+	Cups : ARRAY[1..GVL_Constant.MaxCupCount] OF ST_Chamber1_CupRelation;
 END_VAR
-VAR_OUTPUT
+
+VAR_IN_OUT
+	CurrentMode : E_Chamber1_Mode;
+	IsInitialized : BOOL;
 END_VAR
+
 VAR
+	_Step : E_Chamber1_InitialStep;
+	_LastStep : E_Chamber1_InitialStep;
+	_ActiveSwitchMode : E_SwitchModeAfterInitial;
+	_ActiveTimeout : TIME;
+	_OverallTimer : TON;
+	_ArmIndex : UINT;
+	_ArmDone : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+	_CupsDownDone : BOOL;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+      <ST><![CDATA[M_UpdateCompositeService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
     </Implementation>
+    <Folder Name="Hook" Id="{ec3bb676-f604-4420-89ae-ebe44f720230}" />
+    <Folder Name="Private" Id="{f20a10b0-45b5-4351-877b-0b2525096429}" />
+    <Method Name="H_DeclareServices" Id="{af849f97-f592-40bb-b41f-69ed954f876b}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
+VAR
+	n : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_AddDependency(ServiceId := E_Chamber1_ServiceId.HolderEmptyCheck);
+M_AddDependency(ServiceId := E_Chamber1_ServiceId.OutsideRingLiftDownPos);
+M_AddDependency(ServiceId := E_Chamber1_ServiceId.OutsideRingLiftTopPos);
+M_AddDependency(ServiceId := E_Chamber1_ServiceId.HolderRotateOPR);
+M_AddDependency(ServiceId := E_Chamber1_ServiceId.HolderRotateLDULDPos);
+FOR n := 1 TO GVL_Constant.MaxArmCount DO
+	M_AddDependency(ServiceId := Arms[n].LiftTopPosServiceId);
+	M_AddDependency(ServiceId := Arms[n].LiftDownPosServiceId);
+	M_AddDependency(ServiceId := Arms[n].RotateNozzlePortPosServiceId);
+END_FOR
+M_DeclareMultiCupMove(Cups := Cups);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeExecute" Id="{1e2b5fc3-8790-42be-825c-06d5187c6a61}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	bStepEntry : BOOL;
+	moveParam : ST_Chamber1_MultiCupMoveParam;
+	armResult : E_CompositeDependencyCallResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Busy;
+
+_OverallTimer(IN := TRUE, PT := _ActiveTimeout);
+IF _OverallTimer.Q THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := TO_UDINT(_Step),
+		Message := CONCAT('Chamber initialization timed out at ', TO_STRING(_Step)));
+	RETURN;
+END_IF
+
+bStepEntry := _Step <> _LastStep;
+_LastStep := _Step;
+CASE _Step OF
+	E_Chamber1_InitialStep.CheckHolder:
+		IF M_RunChild(E_Chamber1_ServiceId.HolderEmptyCheck) = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_InitialStep.RingDown;
+		END_IF
+
+	E_Chamber1_InitialStep.RingDown:
+		IF M_RunChild(E_Chamber1_ServiceId.OutsideRingLiftDownPos) = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_InitialStep.RaiseArmsLowerCups;
+		END_IF
+
+	E_Chamber1_InitialStep.RaiseArmsLowerCups:
+		armResult := M_RunArmLifts(bStepEntry := bStepEntry, bRaise := TRUE);
+		IF armResult = E_CompositeDependencyCallResult.Failed THEN
+			RETURN;
+		END_IF
+		
+		IF NOT _CupsDownDone THEN
+			moveParam.CupIndex := 4;
+			moveParam.TargetPos := E_CupPos.Down;
+			_CupsDownDone := M_RunMultiCupMove(bStepEntry := bStepEntry, Cups := Cups,
+				MoveParam := moveParam) = E_PackMLHookResult.Done;
+		END_IF
+		IF _CupsDownDone AND (armResult = E_CompositeDependencyCallResult.Done) THEN
+			_Step := E_Chamber1_InitialStep.ArmPorts;
+		END_IF
+
+	E_Chamber1_InitialStep.ArmPorts:
+		IF M_RunChild(Arms[_ArmIndex].RotateNozzlePortPosServiceId) = E_CompositeDependencyCallResult.Done THEN
+			IF _ArmIndex = GVL_Constant.MaxArmCount THEN
+				_Step := E_Chamber1_InitialStep.HolderHome;
+			ELSE
+				_ArmIndex := _ArmIndex + 1;
+			END_IF
+		END_IF
+
+	E_Chamber1_InitialStep.HolderHome:
+		IF M_RunChild(E_Chamber1_ServiceId.HolderRotateOPR) = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_InitialStep.HolderLoad;
+		END_IF
+
+	E_Chamber1_InitialStep.HolderLoad:
+		IF M_RunChild(E_Chamber1_ServiceId.HolderRotateLDULDPos) = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_InitialStep.RaiseCups;
+		END_IF
+
+	E_Chamber1_InitialStep.RaiseCups:
+		moveParam.CupIndex := 1;
+		moveParam.TargetPos := E_CupPos.Top;
+		IF M_RunMultiCupMove(bStepEntry := bStepEntry, Cups := Cups, MoveParam := moveParam) = E_PackMLHookResult.Done THEN
+			_Step := E_Chamber1_InitialStep.LowerArms;
+		END_IF
+
+	E_Chamber1_InitialStep.LowerArms:
+		IF M_RunArmLifts(bStepEntry := bStepEntry, bRaise := FALSE) = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_InitialStep.RingUp;
+		END_IF
+
+	E_Chamber1_InitialStep.RingUp:
+		IF M_RunChild(E_Chamber1_ServiceId.OutsideRingLiftTopPos) = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_InitialStep.Finish;
+		END_IF
+
+	E_Chamber1_InitialStep.Finish:
+		CASE _ActiveSwitchMode OF
+			E_SwitchModeAfterInitial.DryRun: CurrentMode := E_Chamber1_Mode.DryRun;
+			E_SwitchModeAfterInitial.Auto: CurrentMode := E_Chamber1_Mode.Auto;
+		END_CASE
+		IsInitialized := TRUE;
+		H_OnCompositeExecute := E_PackMLHookResult.Done;
+ELSE
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_InvalidSequenceState,
+		FailedServiceId := ServiceId, SourceErrorId := TO_UDINT(_Step), Message := 'Unknown initialization step.');
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeStarting" Id="{2bce2af7-39d1-4517-b211-cccfedac4bdd}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeStarting := E_PackMLHookResult.Busy;
+
+IF CurrentMode <> E_Chamber1_Mode.Manual THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := 0, Message := 'Chamber initialization requires Manual mode.');
+	RETURN;
+END_IF
+
+IF (Timeout <= T#0S) OR ((Param.SwitchModeAfterInitial <> E_SwitchModeAfterInitial.NoChange)
+	AND (Param.SwitchModeAfterInitial <> E_SwitchModeAfterInitial.DryRun)
+	AND (Param.SwitchModeAfterInitial <> E_SwitchModeAfterInitial.Auto)) THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := 0, Message := 'Invalid initialization timeout or target mode.');
+	RETURN;
+END_IF
+
+IsInitialized := FALSE;
+_ActiveSwitchMode := Param.SwitchModeAfterInitial;
+_ActiveTimeout := Timeout;
+_OverallTimer(IN := FALSE);
+_Step := E_Chamber1_InitialStep.CheckHolder;
+_LastStep := E_Chamber1_InitialStep.Idle;
+_ArmIndex := 1;
+_CupsDownDone := FALSE;
+
+H_OnCompositeStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunArmLifts" Id="{6de2fb77-bf3c-41f3-b69a-ac5ebbd37de5}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RunArmLifts : E_CompositeDependencyCallResult
+VAR_INPUT
+	bStepEntry : BOOL;
+	bRaise : BOOL;
+END_VAR
+VAR
+	n : UINT;
+	childId : E_Chamber1_ServiceId;
+	result : E_CompositeDependencyCallResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bStepEntry THEN
+	MEMSET(ADR(_ArmDone), 0, SIZEOF(_ArmDone));
+END_IF
+
+M_RunArmLifts := E_CompositeDependencyCallResult.Done;
+
+FOR n := 1 TO GVL_Constant.MaxArmCount DO
+	IF NOT _ArmDone[n] THEN
+		IF bRaise THEN
+			childId := Arms[n].LiftTopPosServiceId;
+		ELSE
+			childId := Arms[n].LiftDownPosServiceId;
+		END_IF
+		result := M_RunChild(ChildId := childId);
+		CASE result OF
+			E_CompositeDependencyCallResult.Done:
+				_ArmDone[n] := TRUE;
+			E_CompositeDependencyCallResult.Failed:
+				M_RunArmLifts := result;
+				RETURN;
+		ELSE
+			M_RunArmLifts := E_CompositeDependencyCallResult.Busy;
+		END_CASE
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunChild" Id="{cbf98bc9-3a50-48f0-bacf-585886a332bd}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RunChild : E_CompositeDependencyCallResult
+VAR_INPUT
+	ChildId : E_Chamber1_ServiceId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RunChild := M_RunDependencyStartThenReset(ServiceId := ChildId,
+	Parameters := _EmptyParam, OperationName := TO_STRING(ChildId));]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>

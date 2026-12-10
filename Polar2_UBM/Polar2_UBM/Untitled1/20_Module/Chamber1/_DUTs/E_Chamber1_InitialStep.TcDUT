@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="E_Chamber1_InitialStep" Id="{4d5991a6-6a4a-4af0-868a-0016aa9a2b60}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_Chamber1_InitialStep :
+(
+	Idle := 0,
+	CheckHolder := 1,
+	RingDown := 2,
+	RaiseArmsLowerCups := 3,
+	ArmPorts := 4,
+	HolderHome := 5,
+	HolderLoad := 6,
+	RaiseCups := 7,
+	LowerArms := 8,
+	RingUp := 9,
+	Finish := 10
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

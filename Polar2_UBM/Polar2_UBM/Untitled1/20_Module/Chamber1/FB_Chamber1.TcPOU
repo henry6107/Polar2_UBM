@@ -300,6 +300,9 @@ VAR PERSISTENT
 END_VAR
 
 VAR CONSTANT
+	// Enable only after both Outside Ring motions are registered with AllowCompositeCall.
+	cOutsideRingServicesRegistered : BOOL := FALSE;
+
 	cOpenServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
 		E_Chamber1_ServiceId.SideVent1Open,
 		E_Chamber1_ServiceId.SideVent2Open,
@@ -1589,6 +1592,23 @@ M_RegisterService(
 	EffectiveParam := _EffectiveServiceParam.ModuleSingleProcess,
 	Status := ServiceStatus.ModuleSingleProcess);
 
+IF cOutsideRingServicesRegistered THEN
+	M_RegisterService(
+		ServiceId := E_Chamber1_ServiceId.ModuleInitial,
+		AllowCompositeCall := FALSE,
+		UpperCtrl := ServiceCtrl.ModuleInitial,
+		EffectiveCtrl := _EffectiveServiceCtrl.ModuleInitial,
+		UpperParam := ServiceParam.ModuleInitial,
+		EffectiveParam := _EffectiveServiceParam.ModuleInitial,
+		Status := ServiceStatus.ModuleInitial);
+
+	_InitialSrv.Arms := _ArmNozCupDrainTable.Arms;
+	_InitialSrv.Cups := _ArmNozCupDrainTable.Cups;
+	_InitialSrv.M_RegisterDefinition(
+		CompositeServiceId := E_Chamber1_ServiceId.ModuleInitial,
+		Coordinator := _ServiceCoordinator);
+END_IF
+
 _SingleProcessSrv.Cups := _ArmNozCupDrainTable.Cups;
 _SingleProcessSrv.SideVentOpenIds := cOpenServiceIds;
 _SingleProcessSrv.SideVentCloseIds := cCloseServiceIds;
@@ -1712,6 +1732,18 @@ _ForceOutputSrv(
 	Param := _EffectiveServiceParam.ModuleForceOutput,
 	ForceOutputs := SignalOut.ForceOutputs,
 	Status => ServiceStatus.ModuleForceOutput);
+
+IF cOutsideRingServicesRegistered THEN
+	_InitialSrv(
+		Ctrl := _EffectiveServiceCtrl.ModuleInitial,
+		Context := _ServiceContext,
+		ServiceId := E_Chamber1_ServiceId.ModuleInitial,
+		Param := _EffectiveServiceParam.ModuleInitial,
+		Timeout := UDINT_TO_TIME(_ECID.InitialTimeout),
+		CurrentMode := _CurrentMode,
+		IsInitialized := _IsInitialized,
+		Status => ServiceStatus.ModuleInitial);
+END_IF
 
 _SingleProcessSrv(
 	Ctrl := _EffectiveServiceCtrl.ModuleSingleProcess,

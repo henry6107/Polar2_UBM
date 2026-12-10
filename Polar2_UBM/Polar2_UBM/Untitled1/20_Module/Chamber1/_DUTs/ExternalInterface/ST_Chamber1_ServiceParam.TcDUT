@@ -6,7 +6,7 @@ STRUCT
 	// Module
 	ModuleSetMode : ST_Chamber1_SetModeParam;
 	ModuleForceOutput : ST_Chamber1_ForceOutputParam;
-	ModuleInitial : ST_EmptyServiceParam;
+	ModuleInitial : ST_Chamber1_InitialParam;
 	ModuleSingleProcess : ST_Chamber1_SingleProcessParam;
 	ModuleEMGS : ST_EmptyServiceParam;
 	ModuleSetConfig : T_SetConfigParamList;
