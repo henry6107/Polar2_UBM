@@ -186,6 +186,7 @@ VAR
 	_HolderRotateLDULDPosSrv : FB_AxisMoveAbsSrv;
 	
 	// Holder Vacuum
+	_HolderEmptyCheckSrv : FB_HolderEmptyCheckSrv;
 	_HolderVacuumOnSrv : FB_VacuumOnSrv;
 	_HolderVacuumOffSrv : FB_VacuumOffSrv;
 
@@ -2788,7 +2789,16 @@ M_RegisterService(
 	EffectiveCtrl := _EffectiveServiceCtrl.HolderVacuumOff,
 	UpperParam := ServiceParam.HolderVacuumOff,
 	EffectiveParam := _EffectiveServiceParam.HolderVacuumOff,
-	Status := ServiceStatus.HolderVacuumOff);]]></ST>
+	Status := ServiceStatus.HolderVacuumOff);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.HolderEmptyCheck,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.HolderEmptyCheck,
+	EffectiveCtrl := _EffectiveServiceCtrl.HolderEmptyCheck,
+	UpperParam := ServiceParam.HolderEmptyCheck,
+	EffectiveParam := _EffectiveServiceParam.HolderEmptyCheck,
+	Status := ServiceStatus.HolderEmptyCheck);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_RegisterNozzleSupplyServices" Id="{874b6151-2f26-44ba-98db-e658144e619b}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -4079,7 +4089,16 @@ _HolderVacuumOffSrv(
 	ServiceId := E_Chamber1_ServiceId.HolderVacuumOff,
 	Vacuum := _HolderVacuum,
 	Timeout := UDINT_TO_TIME(_ECID.HolderVacuumTimeoutRelease),
-	Status => ServiceStatus.HolderVacuumOff);]]></ST>
+	Status => ServiceStatus.HolderVacuumOff);
+
+_HolderEmptyCheckSrv(
+	Ctrl := _EffectiveServiceCtrl.HolderEmptyCheck,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.HolderEmptyCheck,
+	Vacuum := _HolderVacuum,
+	CheckDuration := T#5S,
+	Timeout := UDINT_TO_TIME(_ECID.HolderVacuumTimeoutRelease),
+	Status => ServiceStatus.HolderEmptyCheck);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_UpdateNozzleSupplyBaseUnits" Id="{9529526f-890f-469c-b7ff-05c8ac83e1de}" FolderPath="Private\">

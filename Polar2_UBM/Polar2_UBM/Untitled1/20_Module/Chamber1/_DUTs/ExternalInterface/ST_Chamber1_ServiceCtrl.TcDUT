@@ -183,6 +183,9 @@ STRUCT
 	// Holder Rotate
 	HolderRotateLDULDPos : ST_ServiceCtrl;
 	HolderRotateOPR : ST_ServiceCtrl;
+
+	// Holder Vacuum
+	HolderEmptyCheck : ST_ServiceCtrl;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

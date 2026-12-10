@@ -132,6 +132,9 @@
     <Compile Include="20_Module\Chamber1\Services\SingleAction\Vacuum\FB_VacuumOffSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\Services\SingleAction\Vacuum\FB_HolderEmptyCheckSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\Services\SingleAction\Vacuum\FB_VacuumOnSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>

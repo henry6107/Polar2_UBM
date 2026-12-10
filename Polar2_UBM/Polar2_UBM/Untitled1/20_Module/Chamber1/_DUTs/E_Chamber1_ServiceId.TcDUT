@@ -145,6 +145,7 @@ TYPE E_Chamber1_ServiceId :
 	HolderMoveModulo := 1004,
 	HolderRotateLDULDPos := 1005,
 	HolderRotateOPR := 1006,
+	HolderEmptyCheck := 1007,
 
 	// Fixed Nozzle
 	FixedNozzleTopside1 := 1100,

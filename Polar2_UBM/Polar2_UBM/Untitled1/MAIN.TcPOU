@@ -30,11 +30,12 @@ M_UpdateModules();
     </Implementation>
     <Method Name="M_UpdateInputSignals" Id="{fd3449df-a46c-4b84-a0a4-a8dd00aa783b}">
       <Declaration><![CDATA[METHOD PRIVATE M_UpdateInputSignals
-VAR_INPUT
+VAR_INST
+	bPanelExist_Test : BOOL := TRUE;
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[_Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve;	// 輸出接回輸入，測試用
+        <ST><![CDATA[_Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve AND bPanelExist_Test;	// 輸出接回輸入，測試用
 
 // Nozzle Supply 測試回接，使用上一個 scan 的設備命令。
 _Chamber1.SignalIn.Arm1Nozzle2LfcActualFlow := _Chamber1.SignalOut.Arm1Nozzle2LfcCommandFlow;
