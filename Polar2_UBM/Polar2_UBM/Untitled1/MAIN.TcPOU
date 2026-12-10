@@ -54,6 +54,9 @@ _Chamber1.SignalIn.Cup3DrainChl1Sensor := NOT _Chamber1.SignalOut.Cup3DrainValve
 _Chamber1.SignalIn.Arm1Nozzle2LfcActualFlow := _Chamber1.SignalOut.Arm1Nozzle2LfcCommandFlow;
 _Chamber1.SignalIn.Arm1Nozzle2LfcDeviceRunning := _Chamber1.SignalOut.Arm1Nozzle2LfcStartCommand;
 
+_Chamber1.SignalIn.Arm3Nozzle2LfcActualFlow := _Chamber1.SignalOut.Arm3Nozzle2LfcCommandFlow;
+_Chamber1.SignalIn.Arm3Nozzle2LfcDeviceRunning := _Chamber1.SignalOut.Arm3Nozzle2LfcStartCommand;
+
 _Chamber1.SignalIn.Arm3Nozzle2MfcActualFlow := _Chamber1.SignalOut.Arm3Nozzle2MfcCommandFlow;
 _Chamber1.SignalIn.Arm3Nozzle2MfcDeviceRunning := _Chamber1.SignalOut.Arm3Nozzle2MfcStartCommand;
 
@@ -77,6 +80,11 @@ _Chamber1.SignalIn.Arm2Nozzle2SuckbackActualPercent := _Chamber1.SignalOut.Arm2N
 _Chamber1.SignalIn.Arm3Nozzle1CutDownOpenFeedback := _Chamber1.SignalOut.Arm3Nozzle1CutDownValveOpen;
 _Chamber1.SignalIn.Arm3Nozzle1CutDownClosedFeedback := NOT _Chamber1.SignalOut.Arm3Nozzle1CutDownValveOpen;
 _Chamber1.SignalIn.Arm3Nozzle1SuckbackActualPercent := _Chamber1.SignalOut.Arm3Nozzle1SuckbackValvePercent;
+
+_Chamber1.SignalIn.Arm3Nozzle2OpenFeedbackA := _Chamber1.SignalOut.Arm3Nozzle2ValveOnA;
+_Chamber1.SignalIn.Arm3Nozzle2ClosedFeedbackA := NOT _Chamber1.SignalOut.Arm3Nozzle2ValveOnA;
+_Chamber1.SignalIn.Arm3Nozzle2OpenFeedbackB := _Chamber1.SignalOut.Arm3Nozzle2ValveOnB;
+_Chamber1.SignalIn.Arm3Nozzle2ClosedFeedbackB := NOT _Chamber1.SignalOut.Arm3Nozzle2ValveOnB;
 
 _Chamber1.SignalIn.Arm4Nozzle1OpenFeedback := _Chamber1.SignalOut.Arm4Nozzle1OpenCommand;
 _Chamber1.SignalIn.Arm4Nozzle1ClosedFeedback := NOT _Chamber1.SignalOut.Arm4Nozzle1OpenCommand;

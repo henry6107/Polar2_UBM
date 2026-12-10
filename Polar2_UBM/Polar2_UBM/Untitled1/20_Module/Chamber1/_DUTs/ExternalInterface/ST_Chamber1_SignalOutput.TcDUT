@@ -84,6 +84,14 @@ STRUCT
 	Arm1NozzlePortDrainValveOnCh2 : BOOL;
 	Arm2NozzlePortDrainValveOnCh1 : BOOL;
 	Arm2NozzlePortDrainValveOnCh2 : BOOL;
+
+	Arm3Nozzle2LfcCommandFlow : LREAL;
+	Arm3Nozzle2LfcStartCommand : BOOL;
+
+	Arm3Nozzle2ValveOnA : BOOL;
+	Arm3Nozzle2ValveOnB : BOOL;
+	Arm3Nozzle2Open : BOOL;
+	Arm3Nozzle2Closed : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

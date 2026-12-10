@@ -208,7 +208,7 @@ VAR
 	//_Arm2Nozzle3SupplySrv : FB_NozWithSuckbackPumpSupplyOpSrv;
 	
 	_Arm3Nozzle1SupplySrv : FB_NozWithSuckbackFlowControllerSupplyOpSrv;
-	//_Arm3Nozzle2SupplySrv : FB_NozValveTwoFlowControllerSupplyOpSrv;
+	_Arm3Nozzle2SupplySrv : FB_NozValveTwoFlowControllerSupplyOpSrv;
 	
 	_Arm4Nozzle1SupplySrv : FB_NozValveOneFlowControllerSupplyOpSrv;
 	
@@ -3015,6 +3015,15 @@ M_RegisterService(
 	Status := ServiceStatus.Arm3Nozzle1Supply);
 
 M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3Nozzle2Supply,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm3Nozzle2Supply,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3Nozzle2Supply,
+	UpperParam := ServiceParam.Arm3Nozzle2Supply,
+	EffectiveParam := _EffectiveServiceParam.Arm3Nozzle2Supply,
+	Status := ServiceStatus.Arm3Nozzle2Supply);
+
+M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.Arm4Nozzle1Supply,
 	AllowCompositeCall := TRUE,
 	UpperCtrl := ServiceCtrl.Arm4Nozzle1Supply,
@@ -4370,6 +4379,16 @@ _HolderEmptyCheckSrv(
 	fCommandFlow => SignalOut.Arm1Nozzle2LfcCommandFlow,
 	bStartCommand => SignalOut.Arm1Nozzle2LfcStartCommand);
 
+_Arm3Nozzle2Lfc(
+	fActualFlow := SignalIn.Arm3Nozzle2LfcActualFlow,
+	bDeviceRunning := SignalIn.Arm3Nozzle2LfcDeviceRunning,
+	bCommunicationOk := SignalIn.Arm3Nozzle2LfcCommunicationOk,
+	bDeviceAlarm := SignalIn.Arm3Nozzle2LfcDeviceAlarm,
+	udiDeviceAlarmId := SignalIn.Arm3Nozzle2LfcDeviceAlarmId,
+	eEngineeringUnit := E_FlowEngineeringUnit.LiterPerMinute,
+	fCommandFlow => SignalOut.Arm3Nozzle2LfcCommandFlow,
+	bStartCommand => SignalOut.Arm3Nozzle2LfcStartCommand);
+
 _Arm3Nozzle2Mfc(
 	fActualFlow := SignalIn.Arm3Nozzle2MfcActualFlow,
 	bDeviceRunning := SignalIn.Arm3Nozzle2MfcDeviceRunning,
@@ -4436,6 +4455,19 @@ _Arm3Nozzle1(
 	SuckbackFeedbackEnabled := TRUE,
 	CutDownValveOpen => SignalOut.Arm3Nozzle1CutDownValveOpen,
 	SuckbackValvePercent => SignalOut.Arm3Nozzle1SuckbackValvePercent);
+
+_Arm3Nozzle2(
+	OpenFeedbackA := SignalIn.Arm3Nozzle2OpenFeedbackA,
+	ClosedFeedbackA := SignalIn.Arm3Nozzle2ClosedFeedbackA,
+	OpenFeedbackB := SignalIn.Arm3Nozzle2OpenFeedbackB,
+	ClosedFeedbackB := SignalIn.Arm3Nozzle2ClosedFeedbackB,
+	UseFeedbackA := TRUE,
+	UseFeedbackB := TRUE,
+	tMoveTimeout := UDINT_TO_TIME(_ECID.Arm3Nozzle2Timeout),
+	ValveOnA => SignalOut.Arm3Nozzle2ValveOnA,
+	ValveOnB => SignalOut.Arm3Nozzle2ValveOnB,
+	bOpen => SignalOut.Arm3Nozzle2Open,
+	bClosed => SignalOut.Arm3Nozzle2Closed);
 
 _Arm4Nozzle1(
 	bOpenFeedback := SignalIn.Arm4Nozzle1OpenFeedback,
@@ -4513,6 +4545,21 @@ _Arm3Nozzle1SupplySrv(
 	FlowPositiveDeviationLimitLpm := _ECID.Arm3Nozzle1FlowPositiveDevLimit,
 	FlowNegativeDeviationLimitLpm := _ECID.Arm3Nozzle1FlowNegativeDevLimit,
 	Status => ServiceStatus.Arm3Nozzle1Supply);
+
+_Arm3Nozzle2SupplySrv(
+	Ctrl := _EffectiveServiceCtrl.Arm3Nozzle2Supply,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3Nozzle2Supply,
+	ValveOnOff := _Arm3Nozzle2,
+	FlowController1 := _Arm3Nozzle2Lfc,
+	FlowController2 := _Arm3Nozzle2Mfc,
+	RequestedFlow1Lpm := _EffectiveServiceParam.Arm3Nozzle2Supply.Flow[1],
+	RequestedFlow2Lpm := _EffectiveServiceParam.Arm3Nozzle2Supply.Flow[2],
+	Timeout := UDINT_TO_TIME(_ECID.Arm3Nozzle2Timeout),
+	FlowStableTime := UDINT_TO_TIME(_ECID.Arm3Nozzle2StableTime),
+	FlowPositiveDeviationLimitLpm := _ECID.Arm3Nozzle2FlowPositiveDevLimit,
+	FlowNegativeDeviationLimitLpm := _ECID.Arm3Nozzle2FlowNegativeDevLimit,
+	Status => ServiceStatus.Arm3Nozzle2Supply);
 
 _Arm4Nozzle1SupplySrv(
 	Ctrl := _EffectiveServiceCtrl.Arm4Nozzle1Supply,

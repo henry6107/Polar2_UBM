@@ -78,6 +78,17 @@ STRUCT
 	OutsideRingRetractedSensor1 : BOOL;
 	OutsideRingExtendedSensor2 : BOOL;
 	OutsideRingRetractedSensor2 : BOOL;
+
+	Arm3Nozzle2LfcActualFlow : LREAL;
+	Arm3Nozzle2LfcDeviceRunning : BOOL;
+	Arm3Nozzle2LfcCommunicationOk : BOOL := TRUE;
+	Arm3Nozzle2LfcDeviceAlarm : BOOL;
+	Arm3Nozzle2LfcDeviceAlarmId : UDINT;
+
+	Arm3Nozzle2OpenFeedbackA : BOOL;
+	Arm3Nozzle2ClosedFeedbackA : BOOL;
+	Arm3Nozzle2OpenFeedbackB : BOOL;
+	Arm3Nozzle2ClosedFeedbackB : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>
