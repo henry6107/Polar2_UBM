@@ -28,6 +28,8 @@ VAR
 				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm1RotateNegativeLimitPos,
 				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm1RotatePositiveLimitPos,
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzlePortPos,
+				RotateMoveAbsoluteServiceId := E_Chamber1_ServiceId.Arm1RotateMoveAbsolute,
+				RotateMoveRecipeServiceId := E_Chamber1_ServiceId.Arm1RotateMoveRecipe,
 				Nozzles := [
 					(SupplyServiceId := E_Chamber1_ServiceId.Arm1Nozzle1Supply,
 					 CenterPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle1CenterPos),
@@ -49,6 +51,8 @@ VAR
 				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm2RotateNegativeLimitPos,
 				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm2RotatePositiveLimitPos,
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzlePortPos,
+				RotateMoveAbsoluteServiceId := E_Chamber1_ServiceId.Arm2RotateMoveAbsolute,
+				RotateMoveRecipeServiceId := E_Chamber1_ServiceId.Arm2RotateMoveRecipe,
 				Nozzles := [
 					(SupplyServiceId := E_Chamber1_ServiceId.Arm2Nozzle1Supply,
 					 CenterPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle1CenterPos),
@@ -70,6 +74,8 @@ VAR
 				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm3RotateNegativeLimitPos,
 				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm3RotatePositiveLimitPos,
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm3RotateNozzlePortPos,
+				RotateMoveAbsoluteServiceId := E_Chamber1_ServiceId.Arm3RotateMoveAbsolute,
+				RotateMoveRecipeServiceId := E_Chamber1_ServiceId.Arm3RotateMoveRecipe,
 				Nozzles := [
 					(SupplyServiceId := E_Chamber1_ServiceId.Arm3Nozzle1Supply,
 					 CenterPosServiceId := E_Chamber1_ServiceId.Arm3RotateNozzle1CenterPos),
@@ -85,6 +91,8 @@ VAR
 				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm4RotateNegativeLimitPos,
 				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm4RotatePositiveLimitPos,
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm4RotateNozzlePortPos,
+				RotateMoveAbsoluteServiceId := E_Chamber1_ServiceId.Arm4RotateMoveAbsolute,
+				RotateMoveRecipeServiceId := E_Chamber1_ServiceId.Arm4RotateMoveRecipe,
 				Nozzles := [
 					(SupplyServiceId := E_Chamber1_ServiceId.Arm4Nozzle1Supply,
 					 CenterPosServiceId := E_Chamber1_ServiceId.Arm4RotateNozzle1CenterPos)
@@ -1584,6 +1592,19 @@ M_RegisterSideVentServices();
 M_RegisterExhaustServices();
 
 M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleArmTest,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleArmTest,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleArmTest,
+	UpperParam := ServiceParam.ModuleArmTest,
+	EffectiveParam := _EffectiveServiceParam.ModuleArmTest,
+	Status := ServiceStatus.ModuleArmTest);
+_ArmTestSrv.Arms := _ArmNozCupDrainTable.Arms;
+_ArmTestSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.ModuleArmTest,
+	Coordinator := _ServiceCoordinator);
+
+M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.ModuleSingleProcess,
 	AllowCompositeCall := FALSE,
 	UpperCtrl := ServiceCtrl.ModuleSingleProcess,
@@ -1752,6 +1773,14 @@ _SingleProcessSrv(
 	Param := _EffectiveServiceParam.ModuleSingleProcess,
 	Timeout := UDINT_TO_TIME(_ECID.SingleProcessTimeout),
 	Status => ServiceStatus.ModuleSingleProcess);
+
+_ArmTestSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleArmTest,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleArmTest,
+	Param := _EffectiveServiceParam.ModuleArmTest,
+	ECID := _ECID,
+	Status => ServiceStatus.ModuleArmTest);
 
 M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();

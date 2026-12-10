@@ -1,0 +1,96 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="F_Chamber1BuildArmTestRecipe" Id="{ec9c988f-d3fe-4fe8-b23c-a98768cde311}" SpecialFunc="None">
+    <Declaration><![CDATA[// Empty result means the selected profile is valid.
+FUNCTION F_Chamber1BuildArmTestRecipe : STRING(80)
+VAR_INPUT
+	Profile : ST_Chamber1_Recipe;
+	CenterPos : LREAL;
+	AxisMin : LREAL;
+	AxisMax : LREAL;
+	Acc : LREAL;
+	Dec : LREAL;
+END_VAR
+VAR_IN_OUT
+	MoveRecipe : ST_Chamber1_AxisMoveRecipeParam;
+END_VAR
+VAR_OUTPUT
+	AcidPos : LREAL;
+	Stationary : BOOL;
+END_VAR
+VAR
+	i : UINT;
+	leftPos, rightPos, pointPos, velocity : LREAL;
+	distance, nearestDistance : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[MEMSET(ADR(MoveRecipe), 0, SIZEOF(MoveRecipe));
+
+MoveRecipe.StartIndex := 1;
+F_Chamber1BuildArmTestRecipe := 'Invalid Arm Test angles or axis limits.';
+
+IF NOT F_AxisFinite(CenterPos) OR NOT F_AxisFinite(AxisMin) OR NOT F_AxisFinite(AxisMax)
+	OR NOT F_AxisFinite(Profile.AcidDropOffset) OR NOT F_AxisFinite(Profile.StrokeNegativeLimit)
+	OR NOT F_AxisFinite(Profile.StrokePositiveLimit) OR (AxisMin > AxisMax) THEN RETURN; END_IF
+
+AcidPos := CenterPos + Profile.AcidDropOffset;
+IF NOT F_AxisFinite(AcidPos) OR (AcidPos < AxisMin) OR (AcidPos > AxisMax) THEN RETURN; END_IF
+
+Stationary := (Profile.StrokeNegativeLimit = 0.0) AND (Profile.StrokePositiveLimit = 0.0);
+IF Stationary THEN
+	F_Chamber1BuildArmTestRecipe := '';
+	RETURN;
+END_IF
+
+leftPos := CenterPos + Profile.StrokeNegativeLimit;
+rightPos := CenterPos + Profile.StrokePositiveLimit;
+
+F_Chamber1BuildArmTestRecipe := 'Invalid swing limits or acid point outside the stroke.';
+IF NOT F_AxisFinite(leftPos) OR NOT F_AxisFinite(rightPos) OR (leftPos >= rightPos)
+	OR (leftPos < AxisMin) OR (rightPos > AxisMax) OR (AcidPos < leftPos) OR (AcidPos > rightPos) THEN RETURN; END_IF
+
+F_Chamber1BuildArmTestRecipe := 'Invalid swing acceleration or deceleration.';
+IF NOT F_AxisFinite(Acc) OR NOT F_AxisFinite(Dec) OR (Acc < 0.0) OR (Dec < 0.0) THEN RETURN; END_IF
+
+FOR i := 1 TO GVL_Constant.MaxRecipeSpeedPointCount DO
+	
+	F_Chamber1BuildArmTestRecipe := 'Swing speed must be finite and positive at every point.';
+	IF NOT F_AxisFinite(Profile.SpeedAtPosition[i]) OR (Profile.SpeedAtPosition[i] <= 0.0) THEN RETURN; END_IF
+	
+	velocity := Profile.SpeedAtPosition[i] * GVL_Constant.cRpmToDegPerSec;
+	IF NOT F_AxisFinite(velocity) THEN RETURN; END_IF
+
+	IF i = GVL_Constant.MaxRecipeSpeedPointCount THEN
+		pointPos := rightPos;
+	ELSE
+		pointPos := leftPos + (rightPos - leftPos) * (UINT_TO_LREAL(i - 1) / UINT_TO_LREAL(GVL_Constant.MaxRecipeSpeedPointCount - 1));
+	END_IF
+	
+	IF NOT F_AxisFinite(pointPos) THEN
+		F_Chamber1BuildArmTestRecipe := 'Swing position is out of range.';
+		RETURN;
+	END_IF
+	
+	MoveRecipe.Recipe[i].PositionMode := E_AxisRecipePositionMode.Absolute;
+	MoveRecipe.Recipe[i].Position := pointPos;
+	MoveRecipe.Recipe[i].Velocity := velocity;
+	MoveRecipe.Recipe[i].Acceleration := Acc;
+	MoveRecipe.Recipe[i].Deceleration := Dec;
+	MoveRecipe.Recipe[i].StepType := E_AxisRecipeStepType.ContinueStep;
+
+	// On an exact tie, choose the higher index (initial forward direction).
+	distance := ABS(pointPos - AcidPos);
+	IF (i = 1) OR (distance <= nearestDistance) THEN
+		nearestDistance := distance;
+		MoveRecipe.StartIndex := UINT_TO_USINT(i);
+	END_IF
+END_FOR
+
+MoveRecipe.Recipe[1].StepType := E_AxisRecipeStepType.Start;
+MoveRecipe.Recipe[GVL_Constant.MaxRecipeSpeedPointCount].StepType := E_AxisRecipeStepType.Reverse;
+MoveRecipe.Recipe[GVL_Constant.MaxRecipeSpeedPointCount].CycleCount := UINT#65535;
+F_Chamber1BuildArmTestRecipe := '';]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

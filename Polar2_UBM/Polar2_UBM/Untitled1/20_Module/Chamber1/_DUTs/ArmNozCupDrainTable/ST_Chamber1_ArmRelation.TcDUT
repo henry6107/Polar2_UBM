@@ -8,6 +8,8 @@ STRUCT
 	RotateNegativeLimitPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	RotatePositiveLimitPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	RotateNozzlePortPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	RotateMoveAbsoluteServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	RotateMoveRecipeServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	Nozzles : ARRAY[1..GVL_Constant.MaxArmNozzleCount] OF ST_Chamber1_ArmNozzleRelation;
 	NozzlePortNozzles : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF ST_Chamber1_NamedNozzleRelation;
 END_STRUCT
