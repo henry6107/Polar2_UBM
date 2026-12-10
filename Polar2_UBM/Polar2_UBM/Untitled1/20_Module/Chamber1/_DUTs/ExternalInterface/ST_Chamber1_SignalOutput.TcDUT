@@ -71,6 +71,19 @@ STRUCT
 
 	Cup1DrainValveOn : BOOL;
 	Cup3DrainValveOn : BOOL;
+
+	OutsideRingExtendSolenoid : BOOL;
+	OutsideRingRetractSolenoid : BOOL;
+	OutsideRingExtended : BOOL;
+	OutsideRingRetracted : BOOL;
+	OutsideRingMoving : BOOL;
+	OutsideRingCylinder1Feedback : E_CylinderFeedbackState;
+	OutsideRingCylinder2Feedback : E_CylinderFeedbackState;
+
+	Arm1NozzlePortDrainValveOnCh1 : BOOL;
+	Arm1NozzlePortDrainValveOnCh2 : BOOL;
+	Arm2NozzlePortDrainValveOnCh1 : BOOL;
+	Arm2NozzlePortDrainValveOnCh2 : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

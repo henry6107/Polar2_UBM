@@ -40,6 +40,12 @@ END_VAR
       <Implementation>
         <ST><![CDATA[_Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve AND bPanelExist_Test;	// 輸出接回輸入，測試用
 
+// Outside Ring 兩支氣缸共用伸縮線圈，測試時各自回接到位訊號。
+_Chamber1.SignalIn.OutsideRingExtendedSensor1 := _Chamber1.SignalOut.OutsideRingExtendSolenoid;
+_Chamber1.SignalIn.OutsideRingRetractedSensor1 := _Chamber1.SignalOut.OutsideRingRetractSolenoid;
+_Chamber1.SignalIn.OutsideRingExtendedSensor2 := _Chamber1.SignalOut.OutsideRingExtendSolenoid;
+_Chamber1.SignalIn.OutsideRingRetractedSensor2 := _Chamber1.SignalOut.OutsideRingRetractSolenoid;
+
 // Cup Drain 測試回接：線圈斷電時，閥回到通道 1。
 _Chamber1.SignalIn.Cup1DrainChl1Sensor := NOT _Chamber1.SignalOut.Cup1DrainValveOn;
 _Chamber1.SignalIn.Cup3DrainChl1Sensor := NOT _Chamber1.SignalOut.Cup3DrainValveOn;

@@ -220,8 +220,8 @@ VAR
 	// Arm1,Arm2 Nozzle Port
 	_Arm1NpNozzleSupplySrv : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_NozValveOpenOpSrv;
 	_Arm2NpNozzleSupplySrv : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_NozValveOpenOpSrv;
-	//_Arm1NpDrainSrv : FB_ValveYOperationSrv;
-	//_Arm2NpDrainSrv : FB_ValveYOperationSrv;
+	_Arm1NpDrainSrv : FB_ValveYOperationSrv;
+	_Arm2NpDrainSrv : FB_ValveYOperationSrv;
 	
 	// Arm1 Nozzle Clean/Preflush
 	_Arm1DoNozzlePreflushSrv : FB_Chamber1DoArmNozzlePreflushSrv;
@@ -243,6 +243,10 @@ VAR
 	
 	//FFU
 	//_FfuConfigSpeedControlSrv : FB_FfuConfigSetSpeedSrv;
+	
+	// Outside Ring
+	_OutsideRingLiftUpSrv : FB_CylinderExtendSrv;
+	_OutsideRingLiftDownSrv : FB_CylinderRetractSrv;
 	
 {endregion}	
 
@@ -287,6 +291,8 @@ VAR
 	// Nozzle Port Nozzle
 	_Arm1NozzlePortNozzle : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_Valve_OnOff;
 	_Arm2NozzlePortNozzle : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF FB_Valve_OnOff;
+	_Arm1NozzlePortDrain : FB_ValveY_2OnOff_Temp;
+	_Arm2NozzlePortDrain : FB_ValveY_2OnOff_Temp;
 	
 	_SideVent : ARRAY[1..GVL_Constant.MaxSideVentCount] OF FB_CylinderBase;
 	
@@ -296,6 +302,8 @@ VAR
 	
 	//_FfuMotor : FB_FFU_Adct_Temp;
 	//_FakeMbRtu : FB_FakeModbusRTU;
+	
+	_OutsideRingDuoCylinder : FB_CylinderDuo_Temp;
 {endregion}
 END_VAR
 
@@ -309,9 +317,6 @@ VAR PERSISTENT
 END_VAR
 
 VAR CONSTANT
-	// Enable only after both Outside Ring motions are registered with AllowCompositeCall.
-	cOutsideRingServicesRegistered : BOOL := FALSE;
-
 	cOpenServiceIds : ARRAY[1..GVL_Constant.MaxSideVentCount] OF E_Chamber1_ServiceId := [
 		E_Chamber1_ServiceId.SideVent1Open,
 		E_Chamber1_ServiceId.SideVent2Open,
@@ -1586,10 +1591,12 @@ M_RegisterArmLiftServices();
 M_RegisterArmRotateServices();
 M_RegisterNozzleSupplyServices();
 M_RegisterArmNozzlePortSupplyServices();
+M_RegisterArmNozzlePortDrainServices();
 M_RegisterCupDrainServices();
 M_RegisterCupLiftServices();
 M_RegisterHolderRotateServices();
 M_RegisterHolderVacuumServices();
+M_RegisterOutsideRingServices();
 M_RegisterSideVentServices();
 M_RegisterExhaustServices();
 
@@ -1628,22 +1635,20 @@ M_RegisterService(
 	EffectiveParam := _EffectiveServiceParam.ModuleSingleProcess,
 	Status := ServiceStatus.ModuleSingleProcess);
 
-IF cOutsideRingServicesRegistered THEN
-	M_RegisterService(
-		ServiceId := E_Chamber1_ServiceId.ModuleInitial,
-		AllowCompositeCall := FALSE,
-		UpperCtrl := ServiceCtrl.ModuleInitial,
-		EffectiveCtrl := _EffectiveServiceCtrl.ModuleInitial,
-		UpperParam := ServiceParam.ModuleInitial,
-		EffectiveParam := _EffectiveServiceParam.ModuleInitial,
-		Status := ServiceStatus.ModuleInitial);
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleInitial,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleInitial,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleInitial,
+	UpperParam := ServiceParam.ModuleInitial,
+	EffectiveParam := _EffectiveServiceParam.ModuleInitial,
+	Status := ServiceStatus.ModuleInitial);
 
-	_InitialSrv.Arms := _ArmNozCupDrainTable.Arms;
-	_InitialSrv.Cups := _ArmNozCupDrainTable.Cups;
-	_InitialSrv.M_RegisterDefinition(
-		CompositeServiceId := E_Chamber1_ServiceId.ModuleInitial,
-		Coordinator := _ServiceCoordinator);
-END_IF
+_InitialSrv.Arms := _ArmNozCupDrainTable.Arms;
+_InitialSrv.Cups := _ArmNozCupDrainTable.Cups;
+_InitialSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.ModuleInitial,
+	Coordinator := _ServiceCoordinator);
 
 _SingleProcessSrv.Cups := _ArmNozCupDrainTable.Cups;
 _SingleProcessSrv.SideVentOpenIds := cOpenServiceIds;
@@ -1668,6 +1673,7 @@ VAR
 	nVent : UINT;
 	nNozzle : UINT;
 	CylinderConfig : ST_CylinderConfig;
+	DrainValveConfig : ST_CylinderConfig;
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -1695,6 +1701,23 @@ _HolderVacuum(
 CylinderConfig.e_CylinderSensorMode := E_CylinderSensorMode.Both;
 CylinderConfig.e_CylinderCoilMode := E_CylinderCoilMode.HoldAtTarget;
 CylinderConfig.e_CylinderErrorReaction := E_CylinderErrorReaction.KeepLastPosition;
+CylinderConfig.tExtendTimeout := UDINT_TO_TIME(_ECID.OutsideRingLiftTimeout);
+CylinderConfig.tRetractTimeout := CylinderConfig.tExtendTimeout;
+
+_OutsideRingDuoCylinder(
+	bExtendedSensor1 := SignalIn.OutsideRingExtendedSensor1,
+	bRetractedSensor1 := SignalIn.OutsideRingRetractedSensor1,
+	bExtendedSensor2 := SignalIn.OutsideRingExtendedSensor2,
+	bRetractedSensor2 := SignalIn.OutsideRingRetractedSensor2,
+	st_CylinderConfig := CylinderConfig,
+	bExtendSolenoid => SignalOut.OutsideRingExtendSolenoid,
+	bRetractSolenoid => SignalOut.OutsideRingRetractSolenoid,
+	bExtended => SignalOut.OutsideRingExtended,
+	bRetracted => SignalOut.OutsideRingRetracted,
+	bMoving => SignalOut.OutsideRingMoving,
+	Cylinder1Feedback => SignalOut.OutsideRingCylinder1Feedback,
+	Cylinder2Feedback => SignalOut.OutsideRingCylinder2Feedback);
+
 CylinderConfig.tExtendTimeout := UDINT_TO_TIME(_ECID.SideVentTimeout);
 CylinderConfig.tRetractTimeout := CylinderConfig.tExtendTimeout;
 
@@ -1709,6 +1732,23 @@ FOR nVent := 1 TO GVL_Constant.MaxSideVentCount DO
 		bRetracted => SignalOut.SideVentRetracted[nVent],
 		bMoving => SignalOut.SideVentMoving[nVent]);
 END_FOR
+
+// NozzlePort 排液閥無到位輸入，Base Unit 依線圈狀態推定通道。
+DrainValveConfig.e_CylinderSensorMode := E_CylinderSensorMode.BothNone;
+DrainValveConfig.e_CylinderCoilMode := E_CylinderCoilMode.HoldAtTarget;
+DrainValveConfig.e_CylinderErrorReaction := E_CylinderErrorReaction.KeepLastPosition;
+
+_Arm1NozzlePortDrain(
+	ValveConfigCh1 := DrainValveConfig,
+	ValveConfigCh2 := DrainValveConfig,
+	ValveOnCh1 => SignalOut.Arm1NozzlePortDrainValveOnCh1,
+	ValveOnCh2 => SignalOut.Arm1NozzlePortDrainValveOnCh2);
+
+_Arm2NozzlePortDrain(
+	ValveConfigCh1 := DrainValveConfig,
+	ValveConfigCh2 := DrainValveConfig,
+	ValveOnCh1 => SignalOut.Arm2NozzlePortDrainValveOnCh1,
+	ValveOnCh2 => SignalOut.Arm2NozzlePortDrainValveOnCh2);
 
 FOR nNozzle := 1 TO GVL_Constant.MaxNozzlePortNozzleCount DO
 	_Arm1NozzlePortNozzle[nNozzle](
@@ -1779,17 +1819,15 @@ _ForceOutputSrv(
 	ForceOutputs := SignalOut.ForceOutputs,
 	Status => ServiceStatus.ModuleForceOutput);
 
-IF cOutsideRingServicesRegistered THEN
-	_InitialSrv(
-		Ctrl := _EffectiveServiceCtrl.ModuleInitial,
-		Context := _ServiceContext,
-		ServiceId := E_Chamber1_ServiceId.ModuleInitial,
-		Param := _EffectiveServiceParam.ModuleInitial,
-		Timeout := UDINT_TO_TIME(_ECID.InitialTimeout),
-		CurrentMode := _CurrentMode,
-		IsInitialized := _IsInitialized,
-		Status => ServiceStatus.ModuleInitial);
-END_IF
+_InitialSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleInitial,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleInitial,
+	Param := _EffectiveServiceParam.ModuleInitial,
+	Timeout := UDINT_TO_TIME(_ECID.InitialTimeout),
+	CurrentMode := _CurrentMode,
+	IsInitialized := _IsInitialized,
+	Status => ServiceStatus.ModuleInitial);
 
 _SingleProcessSrv(
 	Ctrl := _EffectiveServiceCtrl.ModuleSingleProcess,
@@ -1820,10 +1858,12 @@ M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
 M_UpdateNozzleSupplyServices();
 M_UpdateArmNozzlePortSupplyServices();
+M_UpdateArmNozzlePortDrainServices();
 M_UpdateCupDrainServices();
 M_UpdateCupLiftServices();
 M_UpdateHolderRotateServices();
 M_UpdateHolderVacuumServices();
+M_UpdateOutsideRingServices();
 M_UpdateSideVentServices();
 M_UpdateExhaustServices();]]></ST>
       </Implementation>
@@ -2186,6 +2226,29 @@ M_RegisterService(
 	UpperParam := ServiceParam.Arm4LiftDownPos,
 	EffectiveParam := _EffectiveServiceParam.Arm4LiftDownPos,
 	Status := ServiceStatus.Arm4LiftDownPos);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterArmNozzlePortDrainServices" Id="{be59761d-9a86-4815-af39-2badf12cf891}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterArmNozzlePortDrainServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1NozzlePortDrainSelect,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm1NozzlePortDrainSelect,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1NozzlePortDrainSelect,
+	UpperParam := ServiceParam.Arm1NozzlePortDrainSelect,
+	EffectiveParam := _EffectiveServiceParam.Arm1NozzlePortDrainSelect,
+	Status := ServiceStatus.Arm1NozzlePortDrainSelect);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2NozzlePortDrainSelect,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Arm2NozzlePortDrainSelect,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2NozzlePortDrainSelect,
+	UpperParam := ServiceParam.Arm2NozzlePortDrainSelect,
+	EffectiveParam := _EffectiveServiceParam.Arm2NozzlePortDrainSelect,
+	Status := ServiceStatus.Arm2NozzlePortDrainSelect);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_RegisterArmNozzlePortSupplyServices" Id="{b1909c3a-f13a-435b-888b-9f05b3d6f5c8}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -2988,6 +3051,29 @@ M_RegisterService(
 	Status := ServiceStatus.FixedNozzleBackside2);]]></ST>
       </Implementation>
     </Method>
+    <Method Name="M_RegisterOutsideRingServices" Id="{39c59b75-0a33-42ef-822e-b747f45f66e5}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterOutsideRingServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.OutsideRingLiftTopPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.OutsideRingLiftTopPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.OutsideRingLiftTopPos,
+	UpperParam := ServiceParam.OutsideRingLiftTopPos,
+	EffectiveParam := _EffectiveServiceParam.OutsideRingLiftTopPos,
+	Status := ServiceStatus.OutsideRingLiftTopPos);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.OutsideRingLiftDownPos,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.OutsideRingLiftDownPos,
+	EffectiveCtrl := _EffectiveServiceCtrl.OutsideRingLiftDownPos,
+	UpperParam := ServiceParam.OutsideRingLiftDownPos,
+	EffectiveParam := _EffectiveServiceParam.OutsideRingLiftDownPos,
+	Status := ServiceStatus.OutsideRingLiftDownPos);]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="M_RegisterSideVentServices" Id="{44937333-4a61-4c82-b96b-cd9a81dffe31}" FolderPath="Private\ServiceRegisterAndUpdate\">
       <Declaration><![CDATA[METHOD PRIVATE M_RegisterSideVentServices
 
@@ -3261,6 +3347,29 @@ _ArmLiftDownPositionSrv[4](
 	Dec := _ECID.Arm4LiftDec,
 	Timeout := UDINT_TO_TIME(_ECID.Arm4LiftTimeout),
 	Status => ServiceStatus.Arm4LiftDownPos);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateArmNozzlePortDrainServices" Id="{6f2c014e-295b-445e-9c64-65efbbc75ddd}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateArmNozzlePortDrainServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Arm1NpDrainSrv(
+	Ctrl := _EffectiveServiceCtrl.Arm1NozzlePortDrainSelect,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1NozzlePortDrainSelect,
+	ValveY := _Arm1NozzlePortDrain,
+	Channel := _EffectiveServiceParam.Arm1NozzlePortDrainSelect.Channel,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1NozzlePortDrainTimeout),
+	Status => ServiceStatus.Arm1NozzlePortDrainSelect);
+
+_Arm2NpDrainSrv(
+	Ctrl := _EffectiveServiceCtrl.Arm2NozzlePortDrainSelect,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2NozzlePortDrainSelect,
+	ValveY := _Arm2NozzlePortDrain,
+	Channel := _EffectiveServiceParam.Arm2NozzlePortDrainSelect.Channel,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2NozzlePortDrainTimeout),
+	Status => ServiceStatus.Arm2NozzlePortDrainSelect);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_UpdateArmNozzlePortSupplyServices" Id="{766daf22-02e9-4a72-8ad6-6ee417556ff2}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -4455,6 +4564,27 @@ _BacksideFixedNoz2SupplySrv(
 	FlowPositiveDeviationLimitLpm := _ECID.FixedNozzle3FlowPositiveDevLimit,
 	FlowNegativeDeviationLimitLpm := _ECID.FixedNozzle3FlowNegativeDevLimit,
 	Status => ServiceStatus.FixedNozzleBackside2);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateOutsideRingServices" Id="{a931ebf8-970e-4310-8367-437ad3fc6d0e}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateOutsideRingServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_OutsideRingLiftUpSrv(
+	Ctrl := _EffectiveServiceCtrl.OutsideRingLiftTopPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.OutsideRingLiftTopPos,
+	Cylinder := _OutsideRingDuoCylinder,
+	Timeout := UDINT_TO_TIME(_ECID.OutsideRingLiftTimeout),
+	Status => ServiceStatus.OutsideRingLiftTopPos);
+
+_OutsideRingLiftDownSrv(
+	Ctrl := _EffectiveServiceCtrl.OutsideRingLiftDownPos,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.OutsideRingLiftDownPos,
+	Cylinder := _OutsideRingDuoCylinder,
+	Timeout := UDINT_TO_TIME(_ECID.OutsideRingLiftTimeout),
+	Status => ServiceStatus.OutsideRingLiftDownPos);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_UpdateSideVentServices" Id="{25ecaadc-18c0-4cd8-992e-4a75ab5061e6}" FolderPath="Private\ServiceRegisterAndUpdate\">
