@@ -87,6 +87,7 @@ FOR i := 1 TO GVL_Constant.MaxRecipeSpeedPointCount DO
 	END_IF
 END_FOR
 
+MoveRecipe.Recipe[MoveRecipe.StartIndex].Dwell := T#100MS;	// 起點到位後等待
 MoveRecipe.Recipe[1].StepType := E_AxisRecipeStepType.Start;
 MoveRecipe.Recipe[GVL_Constant.MaxRecipeSpeedPointCount].StepType := E_AxisRecipeStepType.Reverse;
 MoveRecipe.Recipe[GVL_Constant.MaxRecipeSpeedPointCount].CycleCount := UINT#65535;
