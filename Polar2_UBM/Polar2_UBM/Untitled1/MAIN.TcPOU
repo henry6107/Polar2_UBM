@@ -40,6 +40,10 @@ END_VAR
       <Implementation>
         <ST><![CDATA[_Chamber1.SignalIn.HolderVacuumReachedSensor := _Chamber1.SignalOut.HolderVacuumValve AND bPanelExist_Test;	// 輸出接回輸入，測試用
 
+// Cup Drain 測試回接：線圈斷電時，閥回到通道 1。
+_Chamber1.SignalIn.Cup1DrainChl1Sensor := NOT _Chamber1.SignalOut.Cup1DrainValveOn;
+_Chamber1.SignalIn.Cup3DrainChl1Sensor := NOT _Chamber1.SignalOut.Cup3DrainValveOn;
+
 // Nozzle Supply 測試回接，使用上一個 scan 的設備命令。
 _Chamber1.SignalIn.Arm1Nozzle2LfcActualFlow := _Chamber1.SignalOut.Arm1Nozzle2LfcCommandFlow;
 _Chamber1.SignalIn.Arm1Nozzle2LfcDeviceRunning := _Chamber1.SignalOut.Arm1Nozzle2LfcStartCommand;

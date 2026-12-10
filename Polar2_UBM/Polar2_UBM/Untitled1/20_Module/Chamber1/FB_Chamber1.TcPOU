@@ -182,9 +182,9 @@ VAR
 	_Cup4LiftMiddlePositionSrv : FB_AxisMoveAbsSrv;
 	
 	// Cup Drain
-	//_Cup1DrainSrv : FB_ValveYOperationSrv;
+	_Cup1DrainSrv : FB_ValveYOperationSrv;
 	//_Cup2DrainSrv : FB_ValveEOperationSrv;
-	//_Cup3DrainSrv : FB_ValveYOperationSrv;
+	_Cup3DrainSrv : FB_ValveYOperationSrv;
 
 	// Holder Rotate
 	_HolderRotateOprSrv : FB_AxisHomeSrv;
@@ -253,9 +253,9 @@ VAR
 	_ArmRotatePosition : ARRAY[1..GVL_Constant.MaxArmCount] OF LREAL; // [deg]
 	_ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;	// Cylinder Axis
 	
-	//_Cup1Drain : FB_ValveY_Temp;
+	_Cup1Drain : FB_ValveY_Temp;
 	//_Cup2Drain : FB_ValveE_3OnOff_Temp;
-	//_Cup3Drain : FB_ValveY_Temp;
+	_Cup3Drain : FB_ValveY_Temp;
 	
 	_HolderVacuum : FB_VacuumControl;
 	
@@ -1586,6 +1586,7 @@ M_RegisterArmLiftServices();
 M_RegisterArmRotateServices();
 M_RegisterNozzleSupplyServices();
 M_RegisterArmNozzlePortSupplyServices();
+M_RegisterCupDrainServices();
 M_RegisterCupLiftServices();
 M_RegisterHolderRotateServices();
 M_RegisterHolderVacuumServices();
@@ -1672,6 +1673,16 @@ END_VAR
       <Implementation>
         <ST><![CDATA[M_UpdateAxisBaseUnits();
 M_UpdateNozzleSupplyBaseUnits();
+
+_Cup1Drain(
+	ValveNoSensorInput := SignalIn.Cup1DrainChl1Sensor,
+	SelectTimeout := UDINT_TO_TIME(_ECID.Cup1DrainSelectTimeout),
+	ValveOn => SignalOut.Cup1DrainValveOn);
+
+_Cup3Drain(
+	ValveNoSensorInput := SignalIn.Cup3DrainChl1Sensor,
+	SelectTimeout := UDINT_TO_TIME(_ECID.Cup3DrainSelectTimeout),
+	ValveOn => SignalOut.Cup3DrainValveOn);
 
 _HolderVacuum(
 	bVacuumReachedSensor := SignalIn.HolderVacuumReachedSensor,
@@ -1809,6 +1820,7 @@ M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();
 M_UpdateNozzleSupplyServices();
 M_UpdateArmNozzlePortSupplyServices();
+M_UpdateCupDrainServices();
 M_UpdateCupLiftServices();
 M_UpdateHolderRotateServices();
 M_UpdateHolderVacuumServices();
@@ -2629,6 +2641,29 @@ M_RegisterService(
 	UpperParam := ServiceParam.Arm4RotateMoveRecipe,
 	EffectiveParam := _EffectiveServiceParam.Arm4RotateMoveRecipe,
 	Status := ServiceStatus.Arm4RotateMoveRecipe);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterCupDrainServices" Id="{95dce7c5-3ba6-4538-9081-73c519c1eaf0}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_RegisterCupDrainServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Cup1DrainSelect,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Cup1DrainSelect,
+	EffectiveCtrl := _EffectiveServiceCtrl.Cup1DrainSelect,
+	UpperParam := ServiceParam.Cup1DrainSelect,
+	EffectiveParam := _EffectiveServiceParam.Cup1DrainSelect,
+	Status := ServiceStatus.Cup1DrainSelect);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Cup3DrainSelect,
+	AllowCompositeCall := TRUE,
+	UpperCtrl := ServiceCtrl.Cup3DrainSelect,
+	EffectiveCtrl := _EffectiveServiceCtrl.Cup3DrainSelect,
+	UpperParam := ServiceParam.Cup3DrainSelect,
+	EffectiveParam := _EffectiveServiceParam.Cup3DrainSelect,
+	Status := ServiceStatus.Cup3DrainSelect);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_RegisterCupLiftServices" Id="{9b1f439d-c6e5-41ab-8565-79939d7955bf}" FolderPath="Private\ServiceRegisterAndUpdate\">
@@ -3893,6 +3928,29 @@ AxisControl(
 	bPositiveLimit := FALSE,
 	bNegativeLimit := FALSE,
 	bAbsoluteReferenceValid := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateCupDrainServices" Id="{517d5922-682b-4fd4-a13b-453cee4e2a83}" FolderPath="Private\ServiceRegisterAndUpdate\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateCupDrainServices
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_Cup1DrainSrv(
+	Ctrl := _EffectiveServiceCtrl.Cup1DrainSelect,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Cup1DrainSelect,
+	ValveY := _Cup1Drain,
+	Channel := _EffectiveServiceParam.Cup1DrainSelect.Channel,
+	Timeout := UDINT_TO_TIME(_ECID.Cup1DrainSelectTimeout),
+	Status => ServiceStatus.Cup1DrainSelect);
+
+_Cup3DrainSrv(
+	Ctrl := _EffectiveServiceCtrl.Cup3DrainSelect,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Cup3DrainSelect,
+	ValveY := _Cup3Drain,
+	Channel := _EffectiveServiceParam.Cup3DrainSelect.Channel,
+	Timeout := UDINT_TO_TIME(_ECID.Cup3DrainSelectTimeout),
+	Status => ServiceStatus.Cup3DrainSelect);]]></ST>
       </Implementation>
     </Method>
     <Method Name="M_UpdateCupLiftServices" Id="{934d53bf-4a30-4a9d-8109-29ebe6578cc8}" FolderPath="Private\ServiceRegisterAndUpdate\">

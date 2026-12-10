@@ -70,6 +70,9 @@ STRUCT
 
 	BacksideNozzle2OpenFeedback : BOOL;
 	BacksideNozzle2ClosedFeedback : BOOL;
+
+	Cup1DrainChl1Sensor : BOOL;
+	Cup3DrainChl1Sensor : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

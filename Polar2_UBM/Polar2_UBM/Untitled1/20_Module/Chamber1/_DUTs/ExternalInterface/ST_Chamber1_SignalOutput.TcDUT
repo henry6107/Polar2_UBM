@@ -68,6 +68,9 @@ STRUCT
 	BacksideNozzle2Closed : BOOL;
 
 	ForceOutputs : ARRAY[1..GVL_Constant.MaxForceOutputCount] OF BOOL;
+
+	Cup1DrainValveOn : BOOL;
+	Cup3DrainValveOn : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>
