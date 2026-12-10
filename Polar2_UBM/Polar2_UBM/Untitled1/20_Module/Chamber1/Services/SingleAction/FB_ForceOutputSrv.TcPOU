@@ -1,16 +1,94 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_ForceOutputSrv" Id="{8f78b436-a7da-4022-95d3-d5d072df99e4}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_ForceOutputSrv EXTENDS FB_ServiceBase
 VAR_INPUT
+	Param : ST_Chamber1_ForceOutputParam;
+	ForceOutputs : REFERENCE TO ARRAY[1..GVL_Constant.MaxForceOutputCount] OF BOOL;
 END_VAR
-VAR_OUTPUT
-END_VAR
+
 VAR
+	_ActiveParam : ST_Chamber1_ForceOutputParam;
+END_VAR
+
+VAR CONSTANT
+	cMissingOutputReference : UDINT := 1;
+	cInvalidTargetOutput : UDINT := 2;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[]]></ST>
+      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
     </Implementation>
+    <Folder Name="Hook" Id="{733c9461-9576-4c1f-ab70-b4e88098c17d}" />
+    <Folder Name="Private" Id="{239fb401-ada8-4b97-bf84-675d5ac47d3e}" />
+    <Method Name="H_OnClearing" Id="{12aae35e-339e-4f90-8f8d-3a96e8fbb741}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnClearing : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ClearAllError();
+H_OnClearing := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnExecute" Id="{8e5f5639-66b0-4b36-96fc-613405f7f71e}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnExecute := E_PackMLHookResult.Busy;
+
+IF bFirstScan THEN
+	IF NOT M_CheckOutputReference() THEN
+		RETURN;
+	END_IF
+
+	ForceOutputs[TO_UINT(_ActiveParam.TargetOutput)] := _ActiveParam.TargetValue;
+END_IF
+
+H_OnExecute := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnStarting" Id="{1264059e-eb5e-403d-aef8-fadc8a877930}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnStarting := E_PackMLHookResult.Busy;
+
+IF bFirstScan THEN
+	_ActiveParam := Param;
+
+	IF NOT M_CheckOutputReference() THEN
+		RETURN;
+	END_IF
+
+	IF (_ActiveParam.TargetOutput = E_Chamber1_TargetOutput.None)
+		OR (TO_UINT(_ActiveParam.TargetOutput) > GVL_Constant.MaxForceOutputCount) THEN
+		M_AddError(cInvalidTargetOutput, TO_UDINT(_ActiveParam.TargetOutput), 'Force output target is out of range.');
+		RequestCommand(E_PackMLCommand.Abort);
+		RETURN;
+	END_IF
+END_IF
+
+H_OnStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CheckOutputReference" Id="{8f1f475e-3af8-47ce-8d50-45af1199f325}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_CheckOutputReference : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_CheckOutputReference := __ISVALIDREF(ForceOutputs);
+IF NOT M_CheckOutputReference THEN
+	M_AddError(cMissingOutputReference, 0, 'Force output array reference is invalid.');
+	RequestCommand(E_PackMLCommand.Abort);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>

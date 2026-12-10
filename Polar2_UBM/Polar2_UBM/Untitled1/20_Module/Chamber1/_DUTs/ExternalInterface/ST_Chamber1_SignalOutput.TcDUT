@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <DUT Name="ST_Chamber1_SignalOutput" Id="{ac0a86fc-d172-4071-89d0-9512f4de0343}">
     <Declaration><![CDATA[TYPE ST_Chamber1_SignalOutput :
 STRUCT
@@ -66,6 +66,8 @@ STRUCT
 	BacksideNozzle2OpenCommand : BOOL;
 	BacksideNozzle2Open : BOOL;
 	BacksideNozzle2Closed : BOOL;
+
+	ForceOutputs : ARRAY[1..GVL_Constant.MaxForceOutputCount] OF BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

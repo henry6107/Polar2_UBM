@@ -1560,6 +1560,14 @@ M_RegisterService(
 	EffectiveParam := _EffectiveServiceParam.ModuleSetMode,
 	Status := ServiceStatus.ModuleSetMode);
 
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleForceOutput,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleForceOutput,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleForceOutput,
+	UpperParam := ServiceParam.ModuleForceOutput,
+	EffectiveParam := _EffectiveServiceParam.ModuleForceOutput,
+	Status := ServiceStatus.ModuleForceOutput);
 
 M_RegisterArmLiftServices();
 M_RegisterArmRotateServices();
@@ -1696,6 +1704,13 @@ _SetModeSrv(
 	CurrentMode:= _CurrentMode, 
 	IsInitialized:= _IsInitialized);
 
+_ForceOutputSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleForceOutput,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleForceOutput,
+	Param := _EffectiveServiceParam.ModuleForceOutput,
+	ForceOutputs := SignalOut.ForceOutputs,
+	Status => ServiceStatus.ModuleForceOutput);
 
 _SingleProcessSrv(
 	Ctrl := _EffectiveServiceCtrl.ModuleSingleProcess,

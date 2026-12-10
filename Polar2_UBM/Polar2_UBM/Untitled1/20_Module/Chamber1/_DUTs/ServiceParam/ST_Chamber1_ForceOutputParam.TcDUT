@@ -4,6 +4,7 @@
     <Declaration><![CDATA[TYPE ST_Chamber1_ForceOutputParam :
 STRUCT
 	TargetOutput : E_Chamber1_TargetOutput;
+	TargetValue : BOOL;
 END_STRUCT
 END_TYPE
 ]]></Declaration>
