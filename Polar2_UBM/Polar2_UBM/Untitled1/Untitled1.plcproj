@@ -225,6 +225,12 @@
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_NozzleCleanStep.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ST_Chamber1_InterlockChecks.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_FlowCalibrationStep.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_NozzlePreflushStep.TcDUT">
       <SubType>Code</SubType>
     </Compile>

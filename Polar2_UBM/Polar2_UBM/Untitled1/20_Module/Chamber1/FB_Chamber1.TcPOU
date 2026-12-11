@@ -16,6 +16,7 @@ END_VAR
 VAR
 	_EffectiveServiceCtrl : ST_Chamber1_ServiceCtrl;
 	_EffectiveServiceParam : ST_Chamber1_ServiceParam;
+	_InterlockChecks : ST_Chamber1_InterlockChecks;
 
 {region "Relation Table"}
 	_ArmNozCupDrainTable : ST_Chamber1_ArmNozCupDrainTable := (
@@ -262,6 +263,8 @@ VAR
 	_HolderRotateAxis : FB_AxisControl;
 	_ArmRotateAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;
 	_ArmRotatePosition : ARRAY[1..GVL_Constant.MaxArmCount] OF LREAL; // [deg]
+	_RotatePositionTolerance : LREAL; // [deg] From the configured rotary profile
+	_LiftPositionTolerance : LREAL; // [mm] From the configured linear profile
 	_ArmLiftAxis : ARRAY[1..GVL_Constant.MaxArmCount] OF FB_AxisControl;	// Cylinder Axis
 	
 	_Cup1Drain : FB_ValveY_Temp;
@@ -1714,6 +1717,19 @@ _ArmTestSrv.M_RegisterDefinition(
 	Coordinator := _ServiceCoordinator);
 
 M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleFlowCalibration,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleFlowCalibration,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleFlowCalibration,
+	UpperParam := ServiceParam.ModuleFlowCalibration,
+	EffectiveParam := _EffectiveServiceParam.ModuleFlowCalibration,
+	Status := ServiceStatus.ModuleFlowCalibration);
+_FlowCalibrationSrv.Arms := _ArmNozCupDrainTable.Arms;
+_FlowCalibrationSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.ModuleFlowCalibration,
+	Coordinator := _ServiceCoordinator);
+
+M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.ModuleArmAlignTest,
 	AllowCompositeCall := FALSE,
 	UpperCtrl := ServiceCtrl.ModuleArmAlignTest,
@@ -1962,6 +1978,15 @@ _ArmTestSrv(
 	Param := _EffectiveServiceParam.ModuleArmTest,
 	ECID := _ECID,
 	Status => ServiceStatus.ModuleArmTest);
+
+_FlowCalibrationSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleFlowCalibration,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleFlowCalibration,
+	Param := _EffectiveServiceParam.ModuleFlowCalibration,
+	ArmRotateAtNozzlePort := _InterlockChecks.ArmRotateAtNozzlePort,
+	ArmLiftAtDown := _InterlockChecks.ArmLiftAtDown,
+	Status => ServiceStatus.ModuleFlowCalibration);
 
 _ArmAlignTestSrv(
 	Ctrl := _EffectiveServiceCtrl.ModuleArmAlignTest,
@@ -4126,6 +4151,45 @@ _ArmRotateMoveRecipeSrv[4](
 	Status => ServiceStatus.Arm4RotateMoveRecipe);]]></ST>
       </Implementation>
     </Method>
+    <Method Name="M_UpdateArmInterlockChecks" Id="{2accb8f7-3c1c-4774-afa2-fb141b5cbb18}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_UpdateArmInterlockChecks
+VAR_INPUT
+	ArmIndex : UINT;
+END_VAR
+VAR
+	portPos, downPos, difference : LREAL;
+	axisStatus : ST_AxisControlStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE ArmIndex OF
+	1:
+		portPos := _ECID.Arm1RotateNozzlePortPos;
+		downPos := _ECID.Arm1LiftDownPos;
+	2:
+		portPos := _ECID.Arm2RotateNozzlePortPos;
+		downPos := _ECID.Arm2LiftDownPos;
+	3:
+		portPos := _ECID.Arm3RotateNozzlePortPos;
+		downPos := _ECID.Arm3LiftDownPos;
+	4:
+		portPos := _ECID.Arm4RotateNozzlePortPos;
+		downPos := _ECID.Arm4LiftDownPos;
+ELSE
+	RETURN;
+END_CASE
+
+axisStatus := _ArmRotateAxis[ArmIndex].Status;
+_InterlockChecks.ArmRotateAtNozzlePort[ArmIndex] := axisStatus.FeedbackValid AND axisStatus.ReferenceValid
+	AND_THEN F_AxisFiniteDifference(A := axisStatus.NcData.ActPos, B := portPos, Result => difference)
+	AND_THEN (ABS(difference) <= _RotatePositionTolerance);
+
+axisStatus := _ArmLiftAxis[ArmIndex].Status;
+_InterlockChecks.ArmLiftAtDown[ArmIndex] := axisStatus.FeedbackValid AND axisStatus.ReferenceValid
+	AND_THEN F_AxisFiniteDifference(A := axisStatus.NcData.ActPos, B := downPos, Result => difference)
+	AND_THEN (ABS(difference) <= _LiftPositionTolerance);]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="M_UpdateAxisBaseUnits" Id="{ba26aaa9-979a-47ec-93a8-139b111c868d}" FolderPath="Private\">
       <Declaration><![CDATA[METHOD M_UpdateAxisBaseUnits
 VAR_INST
@@ -4161,6 +4225,7 @@ END_VAR]]></Declaration>
 	
 	stNcStatus := _ArmRotateAxis[nIndex].Status;
 	_ArmRotatePosition[nIndex] := stNcStatus.NcData.ActPos;
+	M_UpdateArmInterlockChecks(ArmIndex := nIndex);
 END_FOR
 
 FOR nIndex := 1 TO GVL_Constant.MaxCupCount DO
@@ -4201,8 +4266,10 @@ END_VAR
 	AxisControl.Axis REF= AxisReference;
 	IF Rotary THEN
 		Config := F_DemoRotateAxisConfig();
+		_RotatePositionTolerance := Config.PositionTolerance;
 	ELSE
 		Config := F_DemoLinearAxisConfig();
+		_LiftPositionTolerance := Config.PositionTolerance;
 	END_IF
 	Configured := AxisControl.M_Configure(
 		Config := Config,

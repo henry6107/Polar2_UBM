@@ -6,6 +6,7 @@ STRUCT
 	ArmIndex : UINT;
 	NozzleIndex : UINT; // 1-based
 	TestTime : UDINT; // [ms] Must be > 0.
+	TestFlow : LREAL; // [L/min] Per channel, finite and > 0.
 END_STRUCT
 END_TYPE
 ]]></Declaration>

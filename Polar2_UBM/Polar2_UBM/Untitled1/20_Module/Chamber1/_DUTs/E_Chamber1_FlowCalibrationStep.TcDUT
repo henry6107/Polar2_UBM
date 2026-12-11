@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_Chamber1_FlowCalibrationStep" Id="{d730f237-d6ce-4499-9ca8-158b75b8be58}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_Chamber1_FlowCalibrationStep :
+(
+	Idle,
+	StartSupply,
+	TimedSupply,
+	StopSupply,
+	Finish
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="ST_Chamber1_InterlockChecks" Id="{eaa7244f-9a39-46b6-85e7-6ad588ebb661}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_InterlockChecks :
+STRUCT
+	ArmRotateAtNozzlePort : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+	ArmLiftAtDown : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

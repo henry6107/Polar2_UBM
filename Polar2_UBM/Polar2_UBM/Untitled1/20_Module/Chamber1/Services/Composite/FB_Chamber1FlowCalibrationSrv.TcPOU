@@ -1,17 +1,157 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber1FlowCalibrationSrv" Id="{5ce50dc8-888e-42d2-9bd3-669381c8cbb2}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1FlowCalibrationSrv EXTENDS FB_CompositeServiceBase
 VAR_INPUT
 	Param : ST_Chamber1_FlowCalibrationParam;
+	Arms : ARRAY[1..GVL_Constant.MaxArmCount] OF ST_Chamber1_ArmRelation;
 END_VAR
-VAR_OUTPUT
+VAR_IN_OUT CONSTANT
+	ArmRotateAtNozzlePort : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
+	ArmLiftAtDown : ARRAY[1..GVL_Constant.MaxArmCount] OF BOOL;
 END_VAR
 VAR
+	_Step : E_Chamber1_FlowCalibrationStep;
+	_ActiveParam : ST_Chamber1_FlowCalibrationParam;
+	_SupplyId : E_Chamber1_ServiceId;
+	_TestTimer : TON;
+	_FlowParam : ST_Chamber1_FlowParam;
+	_SoftSprayParam : ST_Chamber1_SoftSprayFlowParam;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+      <ST><![CDATA[M_UpdateCompositeService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
     </Implementation>
+    <Folder Name="Hook" Id="{197eef5f-9ba3-494d-8758-696d6f15d934}" />
+    <Folder Name="Private" Id="{ed7c02e7-f330-4158-a16d-5fed20871390}" />
+    <Method Name="H_DeclareServices" Id="{b80860c2-b179-4fb8-91a6-076cb3c6d609}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
+VAR
+	a, n : UINT;
+	supplyId : E_Chamber1_ServiceId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR a := 1 TO GVL_Constant.MaxArmCount DO
+	FOR n := 1 TO GVL_Constant.MaxArmNozzleCount DO
+		supplyId := Arms[a].Nozzles[n].SupplyServiceId;
+		IF M_SupplyRegistered(SupplyId := supplyId) THEN
+			M_AddDependency(ServiceId := supplyId);
+		END_IF
+	END_FOR
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeExecute" Id="{b2178925-a8fa-4f86-83aa-ec7663b54bfe}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	result : E_CompositeDependencyCallResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Busy;
+
+CASE _Step OF
+	E_Chamber1_FlowCalibrationStep.StartSupply:
+		IF _SupplyId = E_Chamber1_ServiceId.Arm3Nozzle2Supply THEN
+			result := M_RunDependencyStart(ServiceId := _SupplyId, Parameters := _SoftSprayParam,
+				WaitUntil := E_CompositeDependencyWaitCondition.ServiceExecute, OperationName := 'Start flow test soft spray');
+		ELSE
+			result := M_RunDependencyStart(ServiceId := _SupplyId, Parameters := _FlowParam,
+				WaitUntil := E_CompositeDependencyWaitCondition.ServiceExecute, OperationName := 'Start flow test supply');
+		END_IF
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			_TestTimer(IN := TRUE, PT := UDINT_TO_TIME(_ActiveParam.TestTime));
+			_Step := E_Chamber1_FlowCalibrationStep.TimedSupply;
+		END_IF
+
+	E_Chamber1_FlowCalibrationStep.TimedSupply:
+		_TestTimer(IN := TRUE, PT := UDINT_TO_TIME(_ActiveParam.TestTime));
+		IF _TestTimer.Q THEN
+			_Step := E_Chamber1_FlowCalibrationStep.StopSupply;
+		END_IF
+
+	E_Chamber1_FlowCalibrationStep.StopSupply:
+		IF M_RunDependencyStopThenReset(ServiceId := _SupplyId,
+			OperationName := 'Stop flow test supply') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_FlowCalibrationStep.Finish;
+		END_IF
+
+	E_Chamber1_FlowCalibrationStep.Finish:
+		H_OnCompositeExecute := E_PackMLHookResult.Done;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeStarting" Id="{a316b1e9-e896-4950-b2fc-2ffe61ddc771}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	problem : STRING(80);
+	failedId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeStarting := E_PackMLHookResult.Busy;
+_Step := E_Chamber1_FlowCalibrationStep.Idle;
+_TestTimer(IN := FALSE);
+_ActiveParam := Param;
+_SupplyId := E_Chamber1_ServiceId.None;
+failedId := ServiceId;
+
+IF (_ActiveParam.ArmIndex < 1) OR (_ActiveParam.ArmIndex > GVL_Constant.MaxArmCount)
+	OR (_ActiveParam.NozzleIndex < 1) OR (_ActiveParam.NozzleIndex > GVL_Constant.MaxArmNozzleCount) THEN
+	problem := 'Invalid flow test arm or nozzle index.';
+ELSE
+	_SupplyId := Arms[_ActiveParam.ArmIndex].Nozzles[_ActiveParam.NozzleIndex].SupplyServiceId;
+	IF _SupplyId = E_Chamber1_ServiceId.None THEN
+		problem := 'No nozzle at the selected arm and nozzle index.';
+	ELSIF NOT M_SupplyRegistered(SupplyId := _SupplyId) THEN
+		failedId := _SupplyId;
+		problem := 'Selected nozzle supply is not registered.';
+	ELSIF _ActiveParam.TestTime = 0 THEN
+		problem := 'TestTime must be positive.';
+	ELSIF NOT F_AxisFinite(_ActiveParam.TestFlow) OR_ELSE (_ActiveParam.TestFlow <= 0.0) THEN
+		problem := 'TestFlow must be finite and positive.';
+	ELSIF NOT (ArmRotateAtNozzlePort[_ActiveParam.ArmIndex] OR ArmLiftAtDown[_ActiveParam.ArmIndex]) THEN
+		problem := 'Flow test requires Rotate at Nozzle Port or Lift at Down.';
+	END_IF
+END_IF
+
+IF problem <> '' THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := failedId, SourceErrorId := 0, Message := problem);
+	RETURN;
+END_IF
+
+_FlowParam.Flow := _ActiveParam.TestFlow;
+_SoftSprayParam.Flow[1] := _ActiveParam.TestFlow;
+_SoftSprayParam.Flow[2] := _ActiveParam.TestFlow;
+_Step := E_Chamber1_FlowCalibrationStep.StartSupply;
+H_OnCompositeStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SupplyRegistered" Id="{a29731f3-994b-448e-8c26-9cfd641478d7}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_SupplyRegistered : BOOL
+VAR_INPUT
+	SupplyId : E_Chamber1_ServiceId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// 臨時 Method，因部分 Service 尚未建立
+CASE SupplyId OF
+	E_Chamber1_ServiceId.Arm1Nozzle2Supply, E_Chamber1_ServiceId.Arm2Nozzle2Supply,
+	E_Chamber1_ServiceId.Arm3Nozzle1Supply, E_Chamber1_ServiceId.Arm3Nozzle2Supply,
+	E_Chamber1_ServiceId.Arm4Nozzle1Supply:
+		M_SupplyRegistered := TRUE;
+ELSE
+	M_SupplyRegistered := FALSE;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>
