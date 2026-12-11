@@ -189,6 +189,8 @@ STRUCT
 
 	// Module test services
 	ModuleAllHome : ST_EmptyServiceParam;
+
+	Arm3DoNozzlePreflush : ST_EmptyServiceParam;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

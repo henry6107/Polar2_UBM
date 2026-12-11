@@ -97,6 +97,7 @@ TYPE E_Chamber1_ServiceId :
 	Arm3LiftOPR := 413,
 	Arm3RotateMoveAbsolute := 414,
 	Arm3RotateMoveRecipe := 415,
+	Arm3DoNozzlePreflush := 416,
 
 	// Arm4
 	Arm4LiftTopPos := 500,

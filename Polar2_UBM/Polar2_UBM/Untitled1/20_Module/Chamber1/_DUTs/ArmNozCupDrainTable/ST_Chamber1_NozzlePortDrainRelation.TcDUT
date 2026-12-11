@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="ST_Chamber1_NozzlePortDrainRelation" Id="{eb6807eb-52f4-47fb-bf8c-e038468f5130}">
+    <Declaration><![CDATA[TYPE ST_Chamber1_NozzlePortDrainRelation :
+STRUCT
+	DrainSelectServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	DrainNames : ARRAY[1..GVL_Constant.MaxNozzlePortDrainChlCount] OF STRING(80);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

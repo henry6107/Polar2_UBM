@@ -1,21 +1,227 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber1DoArmNozzlePreflushSrv" Id="{d54ba5f6-0405-42c1-b4fc-820d4f6098be}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1DoArmNozzlePreflushSrv EXTENDS FB_CompositeServiceBase
 VAR_INPUT
-	FlowLpm : REAL;	// 單位：LPM；同一 Arm 的所有 Preflush supply 共用。
-	FlushTime : DINT;	// 單位：ms
-	Timeout : DINT;	// 單位：ms
+	Arm : ST_Chamber1_ArmRelation;
+	FlowLpm : LREAL;
+	FlushTime : DINT; // ms per nozzle
+	Timeout : DINT; // ms for the complete sequence
 END_VAR
-
-VAR_OUTPUT
-END_VAR
-
 VAR
+	_Step : E_Chamber1_NozzlePreflushStep;
+	_ActiveArm : ST_Chamber1_ArmRelation;
+	_ActiveFlushTime : TIME;
+	_ActiveTimeout : TIME;
+	_OverallTimer : TON;
+	_FlushTimer : TON;
+	_NozzleIndex : UINT;
+	_SupplyId : E_Chamber1_ServiceId;
+	_EmptyParam : ST_EmptyServiceParam;
+	_DrainParam : ST_Chamber1_TwoChannelDrainParam;
+	_FlowParam : ST_Chamber1_FlowParam;
+	_SoftSprayParam : ST_Chamber1_SoftSprayFlowParam;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+      <ST><![CDATA[M_UpdateCompositeService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);
+
+IF Status.PackMLOut.eStateCurrent = E_PackMLState.Idle THEN
+	_Step := E_Chamber1_NozzlePreflushStep.Idle;
+	_OverallTimer(IN := FALSE);
+	_FlushTimer(IN := FALSE);
+END_IF]]></ST>
     </Implementation>
+    <Folder Name="Hook" Id="{d1b7431e-d0b1-4c8c-912e-a21f576f46bc}" />
+    <Method Name="H_DeclareServices" Id="{55e803cd-8d36-46eb-a7ed-4e635db5f46e}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
+VAR
+	n : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_AddDependency(ServiceId := Arm.LiftTopPosServiceId);
+M_AddDependency(ServiceId := Arm.RotateNozzlePortPosServiceId);
+M_AddDependency(ServiceId := Arm.LiftDownPosServiceId);
+IF Arm.NozzlePortDrain.DrainSelectServiceId <> E_Chamber1_ServiceId.None THEN
+	M_AddDependency(ServiceId := Arm.NozzlePortDrain.DrainSelectServiceId);
+END_IF
+FOR n := 1 TO GVL_Constant.MaxArmNozzleCount DO
+	IF Arm.Nozzles[n].SupplyServiceId <> E_Chamber1_ServiceId.None THEN
+		M_AddDependency(ServiceId := Arm.Nozzles[n].SupplyServiceId);
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeExecute" Id="{33b6ef8b-d0ab-4572-8267-7f9fb9dd13aa}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	result : E_CompositeDependencyCallResult;
+	failedId : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Busy;
+
+_OverallTimer(IN := TRUE, PT := _ActiveTimeout);
+IF _OverallTimer.Q THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := 0,
+		Message := CONCAT('Preflush timed out at ', TO_STRING(_Step)));
+	RETURN;
+END_IF
+
+CASE _Step OF
+	E_Chamber1_NozzlePreflushStep.LiftTop:
+		IF M_RunDependencyStartThenReset(ServiceId := _ActiveArm.LiftTopPosServiceId, Parameters := _EmptyParam,
+			OperationName := 'LiftTop') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzlePreflushStep.RotateToPort;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.RotateToPort:
+		IF M_RunDependencyStartThenReset(ServiceId := _ActiveArm.RotateNozzlePortPosServiceId, Parameters := _EmptyParam,
+			OperationName := 'RotateToPort') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzlePreflushStep.LiftDown;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.LiftDown:
+		IF M_RunDependencyStartThenReset(ServiceId := _ActiveArm.LiftDownPosServiceId, Parameters := _EmptyParam,
+			OperationName := 'LiftDown') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzlePreflushStep.NextNozzle;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.NextNozzle:
+		IF _NozzleIndex > GVL_Constant.MaxArmNozzleCount THEN
+			_Step := E_Chamber1_NozzlePreflushStep.ReturnTop;
+		ELSE
+			_SupplyId := _ActiveArm.Nozzles[_NozzleIndex].SupplyServiceId;
+			IF _SupplyId = E_Chamber1_ServiceId.None THEN
+				_NozzleIndex := _NozzleIndex + 1;
+			ELSE
+				CASE _ActiveArm.Nozzles[_NozzleIndex].PreflushDrainIndex OF
+					0:
+						_Step := E_Chamber1_NozzlePreflushStep.StartSupply;
+					1:
+						_DrainParam.Channel := E_ValveY_Chl.Chl_1;
+						_Step := E_Chamber1_NozzlePreflushStep.SelectDrain;
+					2:
+						_DrainParam.Channel := E_ValveY_Chl.Chl_2;
+						_Step := E_Chamber1_NozzlePreflushStep.SelectDrain;
+				END_CASE
+			END_IF
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.SelectDrain:
+		IF M_RunDependencyStartThenReset(ServiceId := _ActiveArm.NozzlePortDrain.DrainSelectServiceId,
+			Parameters := _DrainParam, OperationName := 'Select preflush drain') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzlePreflushStep.StartSupply;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.StartSupply:
+		IF _SupplyId = E_Chamber1_ServiceId.Arm3Nozzle2Supply THEN
+			result := M_RunDependencyStart(ServiceId := _SupplyId, Parameters := _SoftSprayParam,
+				WaitUntil := E_CompositeDependencyWaitCondition.ServiceExecute, OperationName := 'Start preflush soft spray');
+		ELSE
+			result := M_RunDependencyStart(ServiceId := _SupplyId, Parameters := _FlowParam,
+				WaitUntil := E_CompositeDependencyWaitCondition.ServiceExecute, OperationName := 'Start preflush supply');
+		END_IF
+		IF result = E_CompositeDependencyCallResult.Done THEN
+			_FlushTimer(IN := TRUE, PT := _ActiveFlushTime);
+			_Step := E_Chamber1_NozzlePreflushStep.Flush;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.Flush:
+		_FlushTimer(IN := TRUE, PT := _ActiveFlushTime);
+		IF _FlushTimer.Q THEN
+			_Step := E_Chamber1_NozzlePreflushStep.StopSupply;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.StopSupply:
+		IF M_RunDependencyStopThenReset(ServiceId := _SupplyId,
+			OperationName := 'Stop preflush supply') = E_CompositeDependencyCallResult.Done THEN
+			_FlushTimer(IN := FALSE);
+			_NozzleIndex := _NozzleIndex + 1;
+			_Step := E_Chamber1_NozzlePreflushStep.NextNozzle;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.ReturnTop:
+		IF M_RunDependencyStartThenReset(ServiceId := _ActiveArm.LiftTopPosServiceId, Parameters := _EmptyParam,
+			OperationName := 'ReturnTop') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzlePreflushStep.Finish;
+		END_IF
+
+	E_Chamber1_NozzlePreflushStep.Finish:
+		H_OnCompositeExecute := E_PackMLHookResult.Done;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeStarting" Id="{35797fc7-0f85-483f-b0d0-df09b914e586}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	n : UINT;
+	drainIndex : DINT;
+	problem : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeStarting := E_PackMLHookResult.Busy;
+_NozzleIndex := 1;
+_SupplyId := E_Chamber1_ServiceId.None;
+_FlushTimer(IN := FALSE);
+_OverallTimer(IN := FALSE);
+
+IF FlushTime = 0 THEN
+	_Step := E_Chamber1_NozzlePreflushStep.Finish;
+	H_OnCompositeStarting := E_PackMLHookResult.Done;
+	RETURN;
+END_IF
+
+IF FlushTime < 0 THEN
+	problem := 'Preflush time must be non-negative.';
+ELSIF Timeout <= 0 THEN
+	problem := 'Preflush timeout must be positive.';
+ELSIF NOT F_AxisFinite(FlowLpm) OR (FlowLpm <= 0.0) THEN
+	problem := 'Preflush flow must be finite and positive.';
+END_IF
+IF problem <> '' THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := 0, Message := problem);
+	RETURN;
+END_IF
+
+_ActiveArm := Arm;
+FOR n := 1 TO GVL_Constant.MaxArmNozzleCount DO
+	IF _ActiveArm.Nozzles[n].SupplyServiceId <> E_Chamber1_ServiceId.None THEN
+		drainIndex := _ActiveArm.Nozzles[n].PreflushDrainIndex;
+		IF (drainIndex < 0) OR (drainIndex > GVL_Constant.MaxNozzlePortDrainChlCount) THEN
+			problem := 'Invalid preflush drain index for nozzle ';
+		ELSIF (drainIndex <> 0) AND (_ActiveArm.NozzlePortDrain.DrainSelectServiceId = E_Chamber1_ServiceId.None) THEN
+			problem := 'Missing preflush drain select service for nozzle ';
+		END_IF
+		IF problem <> '' THEN
+			M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+				FailedServiceId := _ActiveArm.Nozzles[n].SupplyServiceId, SourceErrorId := 0,
+				Message := CONCAT(problem, UINT_TO_STRING(n)));
+			RETURN;
+		END_IF
+	END_IF
+END_FOR
+
+_FlowParam.Flow := FlowLpm;
+_SoftSprayParam.Flow[1] := FlowLpm;
+_SoftSprayParam.Flow[2] := FlowLpm;
+_ActiveFlushTime := DINT_TO_TIME(FlushTime);
+_ActiveTimeout := DINT_TO_TIME(Timeout);
+_OverallTimer(IN := TRUE, PT := _ActiveTimeout);
+_Step := E_Chamber1_NozzlePreflushStep.LiftTop;
+H_OnCompositeStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>

@@ -102,6 +102,10 @@ TYPE E_Chamber1_ECID :
 	Arm1LiftSpeedOPR := 282,
 	Arm1LiftOPROffset := 283,
 	Arm1LiftTimeoutOPR := 284,
+	Arm1NozzlePreflushFlushFlow := 285,
+	Arm1Nozzle1PreflushDrainIndex := 286,
+	Arm1Nozzle2PreflushDrainIndex := 287,
+	Arm1Nozzle3PreflushDrainIndex := 288,
 
 	// Arm2
 	Arm2LiftSpeed := 300,
@@ -189,6 +193,10 @@ TYPE E_Chamber1_ECID :
 	Arm2LiftSpeedOPR := 382,
 	Arm2LiftOPROffset := 383,
 	Arm2LiftTimeoutOPR := 384,
+	Arm2NozzlePreflushFlushFlow := 385,
+	Arm2Nozzle1PreflushDrainIndex := 386,
+	Arm2Nozzle2PreflushDrainIndex := 387,
+	Arm2Nozzle3PreflushDrainIndex := 388,
 
 	// Arm3
 	Arm3LiftSpeed := 400,
@@ -230,6 +238,11 @@ TYPE E_Chamber1_ECID :
 	Arm3LiftSpeedOPR := 436,
 	Arm3LiftOPROffset := 437,
 	Arm3LiftTimeoutOPR := 438,
+	Arm3NozzlePreflushEnable := 439,
+	Arm3NozzlePreflushIdleTime := 440,
+	Arm3NozzlePreflushFlushTime := 441,
+	Arm3NozzlePreflushFlushFlow := 442,
+	Arm3NozzlePreflushTimeout := 443,
 
 	// Arm4
 	Arm4LiftSpeed := 500,

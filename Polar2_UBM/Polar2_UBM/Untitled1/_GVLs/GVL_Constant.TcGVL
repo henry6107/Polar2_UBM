@@ -14,12 +14,13 @@ VAR_GLOBAL CONSTANT
 	MaxChemicalCount : UINT := 10;
 	MaxExhaustFanCount : UINT := 4;
 	MaxSideVentCount : UINT := 4;
-	MaxDrainChannelCount : UINT := 3;
+	MaxCupDrainChlCount : UINT := 3;
 	MaxProcessStepCount : UINT := 50;
 	MaxRecipeCount : UINT := 50;
 	MaxRecipeSpeedPointCount : UINT := 50;
 	FlowParamPerNozzleCount : UINT := 2;
 	MaxForceOutputCount : UINT := 100;
+	MaxNozzlePortDrainChlCount : UINT := 2;
 
 	cRpmToDegPerSec : LREAL := 6.0;
 	

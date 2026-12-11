@@ -456,6 +456,23 @@ STRUCT
 	Cup4LiftSpeedOPR : LREAL := 100.0; // [mm/s]
 	Cup4LiftOPROffset : LREAL := 0.0; // [mm]
 	Cup4LiftTimeoutOPR : UDINT := 30000; // [ms]
+
+	// Nozzle preflush
+	Arm1NozzlePreflushFlushFlow : LREAL := 0.0; // [L/min]
+	Arm1Nozzle1PreflushDrainIndex : DINT := 1;
+	Arm1Nozzle2PreflushDrainIndex : DINT := 0;
+	Arm1Nozzle3PreflushDrainIndex : DINT := 2;
+
+	Arm2NozzlePreflushFlushFlow : LREAL := 0.0; // [L/min]
+	Arm2Nozzle1PreflushDrainIndex : DINT := 1;
+	Arm2Nozzle2PreflushDrainIndex : DINT := 0;
+	Arm2Nozzle3PreflushDrainIndex : DINT := 2;
+
+	Arm3NozzlePreflushEnable : BOOL := FALSE;
+	Arm3NozzlePreflushIdleTime : UDINT := 60000; // [ms]
+	Arm3NozzlePreflushFlushTime : UDINT := 1000; // [ms]
+	Arm3NozzlePreflushFlushFlow : LREAL := 0.0; // [L/min]
+	Arm3NozzlePreflushTimeout : UDINT := 30000; // [ms]
 END_STRUCT
 END_TYPE
 ]]></Declaration>

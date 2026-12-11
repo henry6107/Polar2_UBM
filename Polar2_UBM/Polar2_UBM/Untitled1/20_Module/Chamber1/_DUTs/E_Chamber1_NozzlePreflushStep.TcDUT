@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_Chamber1_NozzlePreflushStep" Id="{d01ac784-2fce-4ab6-9418-a492f13766c9}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_Chamber1_NozzlePreflushStep :
+(
+	Idle,
+	LiftTop,
+	RotateToPort,
+	LiftDown,
+	NextNozzle,
+	SelectDrain,
+	StartSupply,
+	Flush,
+	StopSupply,
+	ReturnTop,
+	Finish
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

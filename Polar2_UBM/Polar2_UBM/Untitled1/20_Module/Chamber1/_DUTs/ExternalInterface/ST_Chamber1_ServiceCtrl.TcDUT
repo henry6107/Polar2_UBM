@@ -189,6 +189,8 @@ STRUCT
 
 	// Module test services
 	ModuleAllHome : ST_ServiceCtrl;
+
+	Arm3DoNozzlePreflush : ST_ServiceCtrl;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

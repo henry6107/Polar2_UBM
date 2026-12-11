@@ -198,6 +198,9 @@
     <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_ArmNozzleRelation.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_NozzlePortDrainRelation.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\ArmNozCupDrainTable\ST_Chamber1_NamedNozzleRelation.TcDUT">
       <SubType>Code</SubType>
     </Compile>
@@ -220,6 +223,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_NozzleCleanStep.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_NozzlePreflushStep.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="20_Module\Chamber1\_DUTs\E_Chamber1_InitialStep.TcDUT">

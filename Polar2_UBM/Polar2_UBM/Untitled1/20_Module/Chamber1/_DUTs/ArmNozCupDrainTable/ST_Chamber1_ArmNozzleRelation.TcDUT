@@ -6,6 +6,7 @@ STRUCT
 	ChemicalIndex : DINT; // 1-based; 0 = unconfigured.
 	SupplyServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	CenterPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	PreflushDrainIndex : DINT; // 0 keeps the current drain channel.
 END_STRUCT
 END_TYPE
 ]]></Declaration>

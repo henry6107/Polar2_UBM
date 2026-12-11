@@ -31,6 +31,7 @@ VAR
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzlePortPos,
 				RotateMoveAbsoluteServiceId := E_Chamber1_ServiceId.Arm1RotateMoveAbsolute,
 				RotateMoveRecipeServiceId := E_Chamber1_ServiceId.Arm1RotateMoveRecipe,
+				NozzlePortDrain := (DrainSelectServiceId := E_Chamber1_ServiceId.Arm1NozzlePortDrainSelect),
 				Nozzles := [
 					(SupplyServiceId := E_Chamber1_ServiceId.Arm1Nozzle1Supply,
 					 CenterPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzle1CenterPos),
@@ -55,6 +56,7 @@ VAR
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzlePortPos,
 				RotateMoveAbsoluteServiceId := E_Chamber1_ServiceId.Arm2RotateMoveAbsolute,
 				RotateMoveRecipeServiceId := E_Chamber1_ServiceId.Arm2RotateMoveRecipe,
+				NozzlePortDrain := (DrainSelectServiceId := E_Chamber1_ServiceId.Arm2NozzlePortDrainSelect),
 				Nozzles := [
 					(SupplyServiceId := E_Chamber1_ServiceId.Arm2Nozzle1Supply,
 					 CenterPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzle1CenterPos),
@@ -226,8 +228,9 @@ VAR
 	_Arm1NpDrainSrv : FB_ValveYOperationSrv;
 	_Arm2NpDrainSrv : FB_ValveYOperationSrv;
 	
-	// Arm1 Nozzle Clean/Preflush
+	// Arm nozzle clean/preflush
 	_Arm1DoNozzlePreflushSrv : FB_Chamber1DoArmNozzlePreflushSrv;
+	_Arm3DoNozzlePreflushSrv : FB_Chamber1DoArmNozzlePreflushSrv;
 	_Arm1ConfigNozPreflushAndCleanSrv : FB_NozConfigPreflushSrv;
 	_Arm1DoNozzleCleanSrv : FB_Chamber1DoArmNozzleCleanSrv;
 	_Arm2DoNozzleCleanSrv : FB_Chamber1DoArmNozzleCleanSrv;
@@ -575,6 +578,18 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushIdleTime,
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushFlushTime,
 	Name := 'Arm1 Nozzle Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm1NozzlePreflushFlushTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushFlushFlow,
+	Name := 'Arm1 Nozzle Preflush Flush Flow', Unit := 'L/min', Variable := _ECID.Arm1NozzlePreflushFlushFlow,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle1PreflushDrainIndex,
+	Name := 'Arm1 Nozzle1 Preflush Drain Index', Unit := '', Variable := _ECID.Arm1Nozzle1PreflushDrainIndex,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 2);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle2PreflushDrainIndex,
+	Name := 'Arm1 Nozzle2 Preflush Drain Index', Unit := '', Variable := _ECID.Arm1Nozzle2PreflushDrainIndex,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 2);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1Nozzle3PreflushDrainIndex,
+	Name := 'Arm1 Nozzle3 Preflush Drain Index', Unit := '', Variable := _ECID.Arm1Nozzle3PreflushDrainIndex,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 2);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1NozzlePreflushTimeout,
 	Name := 'Arm1 Nozzle Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm1NozzlePreflushTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
@@ -832,6 +847,18 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushIdleTime,
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushFlushTime,
 	Name := 'Arm2 Nozzle Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm2NozzlePreflushFlushTime,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushFlushFlow,
+	Name := 'Arm2 Nozzle Preflush Flush Flow', Unit := 'L/min', Variable := _ECID.Arm2NozzlePreflushFlushFlow,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle1PreflushDrainIndex,
+	Name := 'Arm2 Nozzle1 Preflush Drain Index', Unit := '', Variable := _ECID.Arm2Nozzle1PreflushDrainIndex,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 2);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle2PreflushDrainIndex,
+	Name := 'Arm2 Nozzle2 Preflush Drain Index', Unit := '', Variable := _ECID.Arm2Nozzle2PreflushDrainIndex,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 2);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2Nozzle3PreflushDrainIndex,
+	Name := 'Arm2 Nozzle3 Preflush Drain Index', Unit := '', Variable := _ECID.Arm2Nozzle3PreflushDrainIndex,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 2);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2NozzlePreflushTimeout,
 	Name := 'Arm2 Nozzle Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm2NozzlePreflushTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
@@ -999,6 +1026,22 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle2FlowPositiveDevLimit,
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3Nozzle2FlowNegativeDevLimit,
 	Name := 'Arm3 Nozzle2 Flow -Dev Limit', Unit := 'L/min', Variable := _ECID.Arm3Nozzle2FlowNegativeDevLimit,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 5);
+
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3NozzlePreflushEnable,
+	Name := 'Arm3 Nozzle Preflush Enable', Unit := '', Variable := _ECID.Arm3NozzlePreflushEnable,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3NozzlePreflushIdleTime,
+	Name := 'Arm3 Nozzle Preflush Idle Time', Unit := 'ms', Variable := _ECID.Arm3NozzlePreflushIdleTime,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 604800000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3NozzlePreflushFlushTime,
+	Name := 'Arm3 Nozzle Preflush Flush Time', Unit := 'ms', Variable := _ECID.Arm3NozzlePreflushFlushTime,
+	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 600000);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3NozzlePreflushFlushFlow,
+	Name := 'Arm3 Nozzle Preflush Flush Flow', Unit := 'L/min', Variable := _ECID.Arm3NozzlePreflushFlushFlow,
+	HasLimits := FALSE);
+M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3NozzlePreflushTimeout,
+	Name := 'Arm3 Nozzle Preflush Timeout', Unit := 'ms', Variable := _ECID.Arm3NozzlePreflushTimeout,
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 
 // Arm4
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftSpeedOPR,
@@ -1605,6 +1648,20 @@ M_RegisterOutsideRingServices();
 M_RegisterSideVentServices();
 M_RegisterExhaustServices();
 
+// Arm1/2 preflush can be registered once their Nozzle1 and Nozzle3 supplies are available.
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm3DoNozzlePreflush,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.Arm3DoNozzlePreflush,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm3DoNozzlePreflush,
+	UpperParam := ServiceParam.Arm3DoNozzlePreflush,
+	EffectiveParam := _EffectiveServiceParam.Arm3DoNozzlePreflush,
+	Status := ServiceStatus.Arm3DoNozzlePreflush);
+_Arm3DoNozzlePreflushSrv.Arm := _ArmNozCupDrainTable.Arms[3];
+_Arm3DoNozzlePreflushSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.Arm3DoNozzlePreflush,
+	Coordinator := _ServiceCoordinator);
+
 M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.Arm1DoNozzleClean,
 	AllowCompositeCall := FALSE,
@@ -1917,6 +1974,16 @@ _ArmAlignTestSrv(
 
 M_RefreshRelationTableFromECID();
 
+_Arm3DoNozzlePreflushSrv(
+	Ctrl := _EffectiveServiceCtrl.Arm3DoNozzlePreflush,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm3DoNozzlePreflush,
+	Arm := _ArmNozCupDrainTable.Arms[3],
+	FlowLpm := _ECID.Arm3NozzlePreflushFlushFlow,
+	FlushTime := UDINT_TO_DINT(_ECID.Arm3NozzlePreflushFlushTime),
+	Timeout := UDINT_TO_DINT(_ECID.Arm3NozzlePreflushTimeout),
+	Status => ServiceStatus.Arm3DoNozzlePreflush);
+
 _Arm1DoNozzleCleanSrv(
 	Ctrl := _EffectiveServiceCtrl.Arm1DoNozzleClean,
 	Context := _ServiceContext,
@@ -2146,12 +2213,22 @@ _ArmNozCupDrainTable.Arms[1].Nozzles[2].ChemicalIndex := _ECID.Arm1Nozzle2Chemic
 _ArmNozCupDrainTable.Arms[1].Nozzles[3].ChemicalIndex := _ECID.Arm1Nozzle3ChemicalIndex;
 _ArmNozCupDrainTable.Arms[1].NozzlePortNozzles[1].Name := _ECID.Arm1NozzlePortNozzle1ChemicalName;
 _ArmNozCupDrainTable.Arms[1].NozzlePortNozzles[2].Name := _ECID.Arm1NozzlePortNozzle2ChemicalName;
+_ArmNozCupDrainTable.Arms[1].Nozzles[1].PreflushDrainIndex := _ECID.Arm1Nozzle1PreflushDrainIndex;
+_ArmNozCupDrainTable.Arms[1].Nozzles[2].PreflushDrainIndex := _ECID.Arm1Nozzle2PreflushDrainIndex;
+_ArmNozCupDrainTable.Arms[1].Nozzles[3].PreflushDrainIndex := _ECID.Arm1Nozzle3PreflushDrainIndex;
+_ArmNozCupDrainTable.Arms[1].NozzlePortDrain.DrainNames[1] := _ECID.Arm1NozzlePortDrain1Name;
+_ArmNozCupDrainTable.Arms[1].NozzlePortDrain.DrainNames[2] := _ECID.Arm1NozzlePortDrain2Name;
 
 _ArmNozCupDrainTable.Arms[2].Nozzles[1].ChemicalIndex := _ECID.Arm2Nozzle1ChemicalIndex;
 _ArmNozCupDrainTable.Arms[2].Nozzles[2].ChemicalIndex := _ECID.Arm2Nozzle2ChemicalIndex;
 _ArmNozCupDrainTable.Arms[2].Nozzles[3].ChemicalIndex := _ECID.Arm2Nozzle3ChemicalIndex;
 _ArmNozCupDrainTable.Arms[2].NozzlePortNozzles[1].Name := _ECID.Arm2NozzlePortNozzle1ChemicalName;
 _ArmNozCupDrainTable.Arms[2].NozzlePortNozzles[2].Name := _ECID.Arm2NozzlePortNozzle2ChemicalName;
+_ArmNozCupDrainTable.Arms[2].Nozzles[1].PreflushDrainIndex := _ECID.Arm2Nozzle1PreflushDrainIndex;
+_ArmNozCupDrainTable.Arms[2].Nozzles[2].PreflushDrainIndex := _ECID.Arm2Nozzle2PreflushDrainIndex;
+_ArmNozCupDrainTable.Arms[2].Nozzles[3].PreflushDrainIndex := _ECID.Arm2Nozzle3PreflushDrainIndex;
+_ArmNozCupDrainTable.Arms[2].NozzlePortDrain.DrainNames[1] := _ECID.Arm2NozzlePortDrain1Name;
+_ArmNozCupDrainTable.Arms[2].NozzlePortDrain.DrainNames[2] := _ECID.Arm2NozzlePortDrain2Name;
 
 _ArmNozCupDrainTable.Arms[3].Nozzles[1].ChemicalIndex := _ECID.Arm3Nozzle1ChemicalIndex;
 _ArmNozCupDrainTable.Arms[3].Nozzles[2].ChemicalIndex := _ECID.Arm3Nozzle2ChemicalIndex;
