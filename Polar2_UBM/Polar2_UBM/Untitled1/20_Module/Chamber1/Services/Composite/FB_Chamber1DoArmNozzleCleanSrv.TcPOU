@@ -1,21 +1,221 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber1DoArmNozzleCleanSrv" Id="{9b55c281-d1a0-4ccb-ae96-667b0a3c8ab6}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1DoArmNozzleCleanSrv EXTENDS FB_CompositeServiceBase
 VAR_INPUT
-	SupplyTime : DINT;	// 單位：ms
+	Arm : ST_Chamber1_ArmRelation;
+	DICO2SupplyTime : TIME;
 	UpDownCycleCount : DINT;
-	Timeout : DINT;	// 單位：ms
+	PosUp : LREAL;
+	PosDown : LREAL;
+	Timeout : TIME;
 END_VAR
-
-VAR_OUTPUT
-END_VAR
-
 VAR
+	_Step : E_Chamber1_NozzleCleanStep;
+	_ActiveTimeout : TIME;
+	_ActiveDoseTime : TIME;
+	_Cycle : ST_Chamber1_LiftCycleUpDownParam;
+	_Ports : ARRAY[1..GVL_Constant.MaxNozzlePortNozzleCount] OF ST_Chamber1_NamedNozzleRelation;
+	_DICO2PortIndex : UINT;
+	_N2PortIndex : UINT;
+	_OverallTimer : TON;
+	_DoseTimer : TON;
+	_EmptyParam : ST_EmptyServiceParam;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[M_UpdateService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+      <ST><![CDATA[M_UpdateCompositeService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);
+
+IF Status.PackMLOut.eStateCurrent = E_PackMLState.Idle THEN
+	_Step := E_Chamber1_NozzleCleanStep.Idle;
+	_OverallTimer(IN := FALSE);
+	_DoseTimer(IN := FALSE);
+END_IF]]></ST>
     </Implementation>
+    <Folder Name="Hook" Id="{e9f31398-a9f1-4311-a1a2-24e3ea897d2b}" />
+    <Folder Name="Private" Id="{0a90e56f-a388-4476-afc1-50eeaaf1115a}" />
+    <Method Name="H_DeclareServices" Id="{3a3f2489-63c3-43cb-a25b-b05ad89861e3}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
+VAR
+	n : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_AddDependency(ServiceId := Arm.LiftTopPosServiceId);
+M_AddDependency(ServiceId := Arm.RotateNozzlePortPosServiceId);
+M_AddDependency(ServiceId := Arm.LiftDownPosServiceId);
+M_AddDependency(ServiceId := Arm.LiftCycleUpDownServiceId);
+FOR n := 1 TO GVL_Constant.MaxNozzlePortNozzleCount DO
+	M_AddDependency(ServiceId := Arm.NozzlePortNozzles[n].SupplyServiceId);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeExecute" Id="{051e7616-a79f-438e-8e41-bb5a0d529d83}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Busy;
+
+_OverallTimer(IN := TRUE, PT := _ActiveTimeout);
+IF _OverallTimer.Q THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := TO_UDINT(_Step),
+		Message := CONCAT('Nozzle clean timed out at ', TO_STRING(_Step)));
+	RETURN;
+END_IF
+
+CASE _Step OF
+	E_Chamber1_NozzleCleanStep.LiftTop:
+		IF M_MoveDone(Arm.LiftTopPosServiceId) THEN
+			_Step := E_Chamber1_NozzleCleanStep.RotateToPort;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.RotateToPort:
+		IF M_MoveDone(Arm.RotateNozzlePortPosServiceId) THEN
+			_Step := E_Chamber1_NozzleCleanStep.LiftDown;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.LiftDown:
+		IF M_MoveDone(Arm.LiftDownPosServiceId) THEN
+			IF _ActiveDoseTime = T#0ms THEN
+				_Step := E_Chamber1_NozzleCleanStep.StartN2;
+			ELSE
+				_Step := E_Chamber1_NozzleCleanStep.StartDICO2;
+			END_IF
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.StartDICO2:
+		IF M_RunDependencyStart(ServiceId := _Ports[_DICO2PortIndex].SupplyServiceId,
+			Parameters := _EmptyParam, WaitUntil := E_CompositeDependencyWaitCondition.ServiceExecute,
+			OperationName := 'Start DICO2 supply') = E_CompositeDependencyCallResult.Done THEN
+			_DoseTimer(IN := TRUE, PT := _ActiveDoseTime);
+			_Step := E_Chamber1_NozzleCleanStep.DoseDICO2;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.DoseDICO2:
+		_DoseTimer(IN := TRUE, PT := _ActiveDoseTime);
+		IF _DoseTimer.Q THEN
+			_Step := E_Chamber1_NozzleCleanStep.StopDICO2;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.StopDICO2:
+		IF M_RunDependencyStopThenReset(ServiceId := _Ports[_DICO2PortIndex].SupplyServiceId,
+			OperationName := 'Stop DICO2 supply') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzleCleanStep.StartN2;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.StartN2:
+		IF M_RunDependencyStart(ServiceId := _Ports[_N2PortIndex].SupplyServiceId,
+			Parameters := _EmptyParam, WaitUntil := E_CompositeDependencyWaitCondition.ServiceExecute,
+			OperationName := 'Start N2 supply') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzleCleanStep.CycleWithN2;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.CycleWithN2:
+		IF M_RunDependencyStart(ServiceId := Arm.LiftCycleUpDownServiceId, Parameters := _Cycle,
+			WaitUntil := E_CompositeDependencyWaitCondition.ServiceComplete,
+			OperationName := 'Nozzle clean lift cycle') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzleCleanStep.StopN2;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.StopN2:
+		IF M_RunDependencyStopThenReset(ServiceId := _Ports[_N2PortIndex].SupplyServiceId,
+			OperationName := 'Stop N2 supply') = E_CompositeDependencyCallResult.Done THEN
+			_Step := E_Chamber1_NozzleCleanStep.ReturnTop;
+		END_IF
+
+	E_Chamber1_NozzleCleanStep.ReturnTop:
+		IF M_MoveDone(Arm.LiftTopPosServiceId) THEN
+			H_OnCompositeExecute := E_PackMLHookResult.Done;
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeStarting" Id="{a8768f7e-6fb4-4112-bbfd-cd4a26f1f67a}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeStarting : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	problem : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeStarting := E_PackMLHookResult.Busy;
+
+_Ports := Arm.NozzlePortNozzles;
+_N2PortIndex := M_FindPort('N2');
+_DICO2PortIndex := M_FindPort('DICO2');
+
+IF (UpDownCycleCount < 1) OR (UpDownCycleCount > 100) THEN
+	problem := 'Nozzle clean cycle count must be 1..100.';
+ELSIF NOT F_AxisFinite(PosUp) OR NOT F_AxisFinite(PosDown) OR (PosUp = PosDown) THEN
+	problem := 'Nozzle clean lift positions must be finite and distinct.';
+ELSIF Timeout <= T#0ms THEN
+	problem := 'Nozzle clean timeout must be positive.';
+ELSIF _N2PortIndex = 0 THEN
+	problem := 'Nozzle clean requires one N2 supply port.';
+ELSIF DICO2SupplyTime > T#0ms THEN
+	IF _DICO2PortIndex = 0 THEN
+		problem := 'Nozzle clean requires one DICO2 supply port.';
+	ELSIF _Ports[_DICO2PortIndex].SupplyServiceId = _Ports[_N2PortIndex].SupplyServiceId THEN
+		problem := 'Nozzle clean requires separate DICO2 and N2 services.';
+	END_IF
+END_IF
+
+IF problem <> '' THEN
+	M_FailSequence(ErrorCode := E_FrameworkServiceErrorCode.Composite_SequenceFailed,
+		FailedServiceId := ServiceId, SourceErrorId := 0, Message := problem);
+	RETURN;
+END_IF
+
+_Cycle.PosUp := PosUp;
+_Cycle.PosDown := PosDown;
+_Cycle.CycleCount := DINT_TO_UINT(UpDownCycleCount);
+_ActiveDoseTime := DICO2SupplyTime;
+_ActiveTimeout := Timeout;
+
+_DoseTimer(IN := FALSE);
+_OverallTimer(IN := TRUE, PT := _ActiveTimeout);
+_Step := E_Chamber1_NozzleCleanStep.LiftTop;
+H_OnCompositeStarting := E_PackMLHookResult.Done;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FindPort" Id="{1199600c-7a80-4da1-970f-59791eec3d68}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_FindPort : UINT
+VAR_INPUT
+	ChemicalName : STRING(80);
+END_VAR
+VAR
+	n : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_FindPort := 0;
+FOR n := 1 TO GVL_Constant.MaxNozzlePortNozzleCount DO
+	IF _Ports[n].Name = ChemicalName THEN
+		IF (M_FindPort <> 0) OR (_Ports[n].SupplyServiceId = E_Chamber1_ServiceId.None) THEN
+			M_FindPort := 0;
+			RETURN;
+		END_IF
+		M_FindPort := n;
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_MoveDone" Id="{25ac2c92-7d50-47ca-ac09-668a355425d8}" FolderPath="Private\">
+      <Declaration><![CDATA[METHOD PRIVATE M_MoveDone : BOOL
+VAR_INPUT
+	ChildId : E_Chamber1_ServiceId;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_MoveDone := M_RunDependencyStartThenReset(ServiceId := ChildId,
+	Parameters := _EmptyParam, OperationName := TO_STRING(_Step)) = E_CompositeDependencyCallResult.Done;]]></ST>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>

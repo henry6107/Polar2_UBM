@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="E_Chamber1_NozzleCleanStep" Id="{406f3161-d8e0-45fe-a03c-f9f2408d2077}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_Chamber1_NozzleCleanStep :
+(
+	Idle,
+	LiftTop,
+	RotateToPort,
+	LiftDown,
+	StartDICO2,
+	DoseDICO2,
+	StopDICO2,
+	StartN2,
+	CycleWithN2,
+	StopN2,
+	ReturnTop
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

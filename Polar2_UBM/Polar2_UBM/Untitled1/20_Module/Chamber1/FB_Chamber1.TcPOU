@@ -25,6 +25,7 @@ VAR
 			(
 				LiftTopPosServiceId := E_Chamber1_ServiceId.Arm1LiftTopPos,
 				LiftDownPosServiceId := E_Chamber1_ServiceId.Arm1LiftDownPos,
+				LiftCycleUpDownServiceId := E_Chamber1_ServiceId.Arm1LiftCycleUpDown,
 				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm1RotateNegativeLimitPos,
 				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm1RotatePositiveLimitPos,
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm1RotateNozzlePortPos,
@@ -48,6 +49,7 @@ VAR
 			(
 				LiftTopPosServiceId := E_Chamber1_ServiceId.Arm2LiftTopPos,
 				LiftDownPosServiceId := E_Chamber1_ServiceId.Arm2LiftDownPos,
+				LiftCycleUpDownServiceId := E_Chamber1_ServiceId.Arm2LiftCycleUpDown,
 				RotateNegativeLimitPosServiceId := E_Chamber1_ServiceId.Arm2RotateNegativeLimitPos,
 				RotatePositiveLimitPosServiceId := E_Chamber1_ServiceId.Arm2RotatePositiveLimitPos,
 				RotateNozzlePortPosServiceId := E_Chamber1_ServiceId.Arm2RotateNozzlePortPos,
@@ -228,6 +230,7 @@ VAR
 	_Arm1DoNozzlePreflushSrv : FB_Chamber1DoArmNozzlePreflushSrv;
 	_Arm1ConfigNozPreflushAndCleanSrv : FB_NozConfigPreflushSrv;
 	_Arm1DoNozzleCleanSrv : FB_Chamber1DoArmNozzleCleanSrv;
+	_Arm2DoNozzleCleanSrv : FB_Chamber1DoArmNozzleCleanSrv;
 	_Arm1ConfigNozzleCleanSrv : FB_Chamber1ConfigArmNozzleCleanSrv;
 
 	// Side Vent
@@ -335,9 +338,7 @@ END_VAR
 _Arm3Nozzle1Lfc := _Arm1Nozzle2Lfc;
 _Arm4Nozzle1Mfc := _Arm3Nozzle2Mfc;
 
-M_UpdateModule();
-
-M_RefreshRelationTableFromECID();]]></ST>
+M_UpdateModule();]]></ST>
     </Implementation>
     <Folder Name="Private" Id="{cc8b9dda-3bd9-4665-82f5-4dbf027e7ddf}">
       <Folder Name="ServiceRegisterAndUpdate" Id="{130909d0-683b-42ed-8fc0-0383b3fc5603}" />
@@ -1605,6 +1606,32 @@ M_RegisterSideVentServices();
 M_RegisterExhaustServices();
 
 M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm1DoNozzleClean,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.Arm1DoNozzleClean,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm1DoNozzleClean,
+	UpperParam := ServiceParam.Arm1DoNozzleClean,
+	EffectiveParam := _EffectiveServiceParam.Arm1DoNozzleClean,
+	Status := ServiceStatus.Arm1DoNozzleClean);
+_Arm1DoNozzleCleanSrv.Arm := _ArmNozCupDrainTable.Arms[1];
+_Arm1DoNozzleCleanSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.Arm1DoNozzleClean,
+	Coordinator := _ServiceCoordinator);
+
+M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.Arm2DoNozzleClean,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.Arm2DoNozzleClean,
+	EffectiveCtrl := _EffectiveServiceCtrl.Arm2DoNozzleClean,
+	UpperParam := ServiceParam.Arm2DoNozzleClean,
+	EffectiveParam := _EffectiveServiceParam.Arm2DoNozzleClean,
+	Status := ServiceStatus.Arm2DoNozzleClean);
+_Arm2DoNozzleCleanSrv.Arm := _ArmNozCupDrainTable.Arms[2];
+_Arm2DoNozzleCleanSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.Arm2DoNozzleClean,
+	Coordinator := _ServiceCoordinator);
+
+M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.ModuleAllHome,
 	AllowCompositeCall := FALSE,
 	UpperCtrl := ServiceCtrl.ModuleAllHome,
@@ -1887,6 +1914,32 @@ _ArmAlignTestSrv(
 	ECID := _ECID,
 	ArmRotatePosition := _ArmRotatePosition,
 	Status => ServiceStatus.ModuleArmAlignTest);
+
+M_RefreshRelationTableFromECID();
+
+_Arm1DoNozzleCleanSrv(
+	Ctrl := _EffectiveServiceCtrl.Arm1DoNozzleClean,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm1DoNozzleClean,
+	Arm := _ArmNozCupDrainTable.Arms[1],
+	DICO2SupplyTime := UDINT_TO_TIME(_ECID.Arm1NozzleCleanDICO2SupplyTime),
+	UpDownCycleCount := _ECID.Arm1NozzleCleanUpDownCycle,
+	PosUp := _ECID.Arm1NozzleCleanUpPos,
+	PosDown := _ECID.Arm1LiftDownPos,
+	Timeout := UDINT_TO_TIME(_ECID.Arm1NozzleCleanTimeout),
+	Status => ServiceStatus.Arm1DoNozzleClean);
+
+_Arm2DoNozzleCleanSrv(
+	Ctrl := _EffectiveServiceCtrl.Arm2DoNozzleClean,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.Arm2DoNozzleClean,
+	Arm := _ArmNozCupDrainTable.Arms[2],
+	DICO2SupplyTime := UDINT_TO_TIME(_ECID.Arm2NozzleCleanDICO2SupplyTime),
+	UpDownCycleCount := _ECID.Arm2NozzleCleanUpDownCycle,
+	PosUp := _ECID.Arm2NozzleCleanUpPos,
+	PosDown := _ECID.Arm2LiftDownPos,
+	Timeout := UDINT_TO_TIME(_ECID.Arm2NozzleCleanTimeout),
+	Status => ServiceStatus.Arm2DoNozzleClean);
 
 M_UpdateArmLiftServices();
 M_UpdateArmRotateServices();

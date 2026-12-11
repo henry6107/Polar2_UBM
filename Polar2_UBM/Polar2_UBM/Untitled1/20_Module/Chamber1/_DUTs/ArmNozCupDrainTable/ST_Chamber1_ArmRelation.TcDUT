@@ -5,6 +5,7 @@
 STRUCT
 	LiftTopPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	LiftDownPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
+	LiftCycleUpDownServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	RotateNegativeLimitPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	RotatePositiveLimitPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
 	RotateNozzlePortPosServiceId : E_Chamber1_ServiceId := E_Chamber1_ServiceId.None;
