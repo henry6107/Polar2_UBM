@@ -22,6 +22,7 @@ TYPE E_Chamber1_ServiceId :
 	ModuleFlowCalibration := 108,
 	ModuleCupClean := 109,
 	ModuleMultiCupMove := 110,
+	ModuleAllHome := 111,
 
 	// Arm1
 	Arm1LiftTopPos := 200,

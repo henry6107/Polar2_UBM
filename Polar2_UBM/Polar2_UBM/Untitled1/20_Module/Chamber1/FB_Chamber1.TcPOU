@@ -151,6 +151,7 @@ VAR
 	_SetConfigParamSrv : FB_SetConfigParamService;
 	_ArmAlignTestSrv : FB_Chamber1ArmAlignTestSrv;
 	_ArmTestSrv : FB_Chamber1ArmTestSrv;
+	_AllHomeSrv : FB_Chamber1AllHomeSrv;
 	_FlowCalibrationSrv : FB_Chamber1FlowCalibrationSrv;
 	_CupCleanSrv : FB_Chamber1CupCleanSrv;
 	_MultiCupMoveSrv : FB_Chamber1MultiCupMoveSrv;
@@ -1604,6 +1605,18 @@ M_RegisterSideVentServices();
 M_RegisterExhaustServices();
 
 M_RegisterService(
+	ServiceId := E_Chamber1_ServiceId.ModuleAllHome,
+	AllowCompositeCall := FALSE,
+	UpperCtrl := ServiceCtrl.ModuleAllHome,
+	EffectiveCtrl := _EffectiveServiceCtrl.ModuleAllHome,
+	UpperParam := ServiceParam.ModuleAllHome,
+	EffectiveParam := _EffectiveServiceParam.ModuleAllHome,
+	Status := ServiceStatus.ModuleAllHome);
+_AllHomeSrv.M_RegisterDefinition(
+	CompositeServiceId := E_Chamber1_ServiceId.ModuleAllHome,
+	Coordinator := _ServiceCoordinator);
+
+M_RegisterService(
 	ServiceId := E_Chamber1_ServiceId.ModuleArmTest,
 	AllowCompositeCall := FALSE,
 	UpperCtrl := ServiceCtrl.ModuleArmTest,
@@ -1851,6 +1864,12 @@ _SingleProcessSrv(
 	Param := _EffectiveServiceParam.ModuleSingleProcess,
 	Timeout := UDINT_TO_TIME(_ECID.SingleProcessTimeout),
 	Status => ServiceStatus.ModuleSingleProcess);
+
+_AllHomeSrv(
+	Ctrl := _EffectiveServiceCtrl.ModuleAllHome,
+	Context := _ServiceContext,
+	ServiceId := E_Chamber1_ServiceId.ModuleAllHome,
+	Status => ServiceStatus.ModuleAllHome);
 
 _ArmTestSrv(
 	Ctrl := _EffectiveServiceCtrl.ModuleArmTest,

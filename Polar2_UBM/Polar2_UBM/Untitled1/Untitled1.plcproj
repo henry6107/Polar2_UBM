@@ -36,6 +36,9 @@
     <Compile Include="20_Module\Chamber1\Services\Composite\FB_Chamber1EmgsSrv.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="20_Module\Chamber1\Services\Composite\FB_Chamber1AllHomeSrv.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="20_Module\Chamber1\Services\Composite\F_Chamber1BuildArmTestRecipe.TcPOU">
       <SubType>Code</SubType>
     </Compile>

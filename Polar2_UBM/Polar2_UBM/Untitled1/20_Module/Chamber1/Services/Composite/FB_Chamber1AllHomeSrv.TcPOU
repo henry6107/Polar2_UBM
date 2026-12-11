@@ -1,0 +1,74 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_Chamber1AllHomeSrv" Id="{ae8136f6-c71b-43e4-ab2a-144b918b7c16}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber1AllHomeSrv EXTENDS FB_CompositeServiceBase
+VAR CONSTANT
+	cAxisCount : UINT := 13;
+	cOprIds : ARRAY[1..cAxisCount] OF E_Chamber1_ServiceId := [
+		E_Chamber1_ServiceId.Arm1LiftOPR, E_Chamber1_ServiceId.Arm1RotateOPR,
+		E_Chamber1_ServiceId.Arm2LiftOPR, E_Chamber1_ServiceId.Arm2RotateOPR,
+		E_Chamber1_ServiceId.Arm3LiftOPR, E_Chamber1_ServiceId.Arm3RotateOPR,
+		E_Chamber1_ServiceId.Arm4LiftOPR, E_Chamber1_ServiceId.Arm4RotateOPR,
+		E_Chamber1_ServiceId.Cup1LiftOPR, E_Chamber1_ServiceId.Cup2LiftOPR,
+		E_Chamber1_ServiceId.Cup3LiftOPR, E_Chamber1_ServiceId.Cup4LiftOPR,
+		E_Chamber1_ServiceId.HolderRotateOPR];
+END_VAR
+VAR
+	_Completed : ARRAY[1..cAxisCount] OF BOOL;
+	_EmptyParam : ST_EmptyServiceParam;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[M_UpdateCompositeService(CompletionBehavior := E_ServiceCompletionBehavior.NaturalCompletion);]]></ST>
+    </Implementation>
+    <Folder Name="Hook" Id="{113ec6e2-fcd6-4a86-8eef-6b32c44efd60}" />
+    <Method Name="H_DeclareServices" Id="{fbc3c5ad-939b-4f0f-a945-71cc595e5206}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_DeclareServices
+VAR
+	nAxis : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nAxis := 1 TO cAxisCount DO
+	M_AddDependency(ServiceId := cOprIds[nAxis]);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="H_OnCompositeExecute" Id="{73d97bc3-2430-4702-99e1-91d33f5ddccf}" FolderPath="Hook\">
+      <Declaration><![CDATA[METHOD PROTECTED H_OnCompositeExecute : E_PackMLHookResult
+VAR_INPUT
+	bFirstScan : BOOL;
+END_VAR
+VAR
+	nAxis : UINT;
+	eResult : E_CompositeDependencyCallResult;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[H_OnCompositeExecute := E_PackMLHookResult.Done;
+FOR nAxis := 1 TO cAxisCount DO
+	
+	IF bFirstScan THEN
+		_Completed[nAxis] := FALSE;
+	END_IF
+	
+	IF NOT _Completed[nAxis] THEN
+		eResult := M_RunDependencyStartThenReset(
+			ServiceId := cOprIds[nAxis],
+			Parameters := _EmptyParam,
+			OperationName := TO_STRING(cOprIds[nAxis]));
+		_Completed[nAxis] := eResult = E_CompositeDependencyCallResult.Done;
+		
+		IF NOT _Completed[nAxis] THEN
+			H_OnCompositeExecute := E_PackMLHookResult.Busy;
+			IF eResult = E_CompositeDependencyCallResult.Failed THEN
+				RETURN;
+			END_IF
+		END_IF
+		
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

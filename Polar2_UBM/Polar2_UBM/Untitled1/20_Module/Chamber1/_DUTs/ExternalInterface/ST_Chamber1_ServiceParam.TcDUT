@@ -186,6 +186,9 @@ STRUCT
 
 	// Holder Vacuum
 	HolderEmptyCheck : ST_EmptyServiceParam;
+
+	// Module test services
+	ModuleAllHome : ST_EmptyServiceParam;
 END_STRUCT
 END_TYPE
 ]]></Declaration>
