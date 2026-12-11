@@ -401,13 +401,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateSpeedNormal,
 	Name := 'Arm1 Rotate Speed (Normal)', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedNormal,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateSpeedJog,
 	Name := 'Arm1 Rotate Speed (Jog)', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedJog,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateSpeedOPR,
 	Name := 'Arm1 Rotate Speed (OPR)', Unit := 'rpm', Variable := _ECID.Arm1RotateSpeedOPR,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm1RotateOPROffset,
 	Name := 'Arm1 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm1RotateOPROffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
@@ -658,13 +658,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateSpeedNormal,
 	Name := 'Arm2 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedNormal,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateSpeedJog,
 	Name := 'Arm2 Rotate Speed_Jog', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedJog,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateSpeedOPR,
 	Name := 'Arm2 Rotate Speed_OPR', Unit := 'rpm', Variable := _ECID.Arm2RotateSpeedOPR,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm2RotateOPROffset,
 	Name := 'Arm2 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm2RotateOPROffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
@@ -915,13 +915,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateSpeedNormal,
 	Name := 'Arm3 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedNormal,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateSpeedJog,
 	Name := 'Arm3 Rotate Speed_Jog', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedJog,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateSpeedOPR,
 	Name := 'Arm3 Rotate Speed_OPR', Unit := 'rpm', Variable := _ECID.Arm3RotateSpeedOPR,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm3RotateOPROffset,
 	Name := 'Arm3 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm3RotateOPROffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
@@ -1034,13 +1034,13 @@ M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4LiftTimeout,
 	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 600000);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateSpeedNormal,
 	Name := 'Arm4 Rotate Speed_Normal', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedNormal,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateSpeedJog,
 	Name := 'Arm4 Rotate Speed_Jog', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedJog,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateSpeedOPR,
 	Name := 'Arm4 Rotate Speed_OPR', Unit := 'rpm', Variable := _ECID.Arm4RotateSpeedOPR,
-	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 60);
+	HasLimits := TRUE, LowerLimit := 1, UpperLimit := 500);
 M_RegisterConfigParam(Id := E_Chamber1_ECID.Arm4RotateOPROffset,
 	Name := 'Arm4 Rotate OPR Offset', Unit := 'deg', Variable := _ECID.Arm4RotateOPROffset,
 	HasLimits := TRUE, LowerLimit := 0, UpperLimit := 359);
